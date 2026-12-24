@@ -1,11 +1,12 @@
 import { sfx } from './audio/sound.ts';
+import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import { claimGoal, currentGoal } from './sim/goals.ts';
-import { makeRequest, type Request } from './sim/requests.ts';
+import { gradeOfProduct, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
 import { notify, open, pop, replaceState, save, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
@@ -61,6 +62,7 @@ export const game = {
   unpack(dept: number, shelf: number, x = innerWidth / 2, y = innerHeight * .4) { const n = act.unpack(state, dept, shelf); if (!n) return; sfx.thud(); setTimeout(sfx.tap, 90); pop('+' + n, x, y - 20); changed(); },
   unlock(dept: number, shelf: number) { if (!act.unlock(state, dept, shelf)) return; sfx.fanfare(); changed(); toast(`New on the shelf: ${deptDef(state.depts[dept]!).products[shelf]!.name}. Three to get you started.`); },
   upgrade(dept: number, id: UpgradeId) { if (act.upgrade(state, dept, id)) { sfx.good(); changed(); } },
+  improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${deptDef(d).products[shelf]!.name}: now ${g.name} quality. ${g.blurb}`); },
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {
@@ -69,7 +71,7 @@ export const game = {
     const request = makeRequest(state, actor.dept, Math.random, lastClue); scene.crowd.serve(actor);
     if (!request) return open({ kind: 'empty', actor }); lastClue = request.clue; open({ kind: 'request', actor, request });
   },
-  answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null); changed(); return paid; },
+  answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted)); changed(); return paid; },
   tune(actor: Actor, good: boolean) { const tip = act.tune(state, good); scene.crowd.done(actor, null); changed(); return tip; },
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },

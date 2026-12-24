@@ -3,6 +3,7 @@ import { building, outline, tree, van } from '../art/buildings.ts';
 import { person, type Look } from '../art/people.ts';
 import { art } from '../art/sprites.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
+import { GRADES } from '../content/grades.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
@@ -72,9 +73,9 @@ function garage(f: Frame, x: number, gy: number) {
 
 function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
   const { g, state: s, time, still, dt } = f, d = s.depts[i]!, sh = d.shelves[j]!, p = deptDef(d).products[j]!, H = 9, top = gy - H;
-  R(g, x - 13, top - 1, 26, H + 2, INK); R(g, x - 12, top, 24, H, '#d9b98a'); R(g, x - 12, top, 24, 3, '#fff1d0');
+  R(g, x - 13, top - 1, 26, H + 2, INK); R(g, x - 12, top, 24, H, '#d9b98a'); R(g, x - 12, top, 24, 3, sh.open ? GRADES[sh.grade]!.color : '#fff1d0');
   if (sh.open) { const full = orderSize(d, p); R(g, x - 9, gy - 4, 18, 3, '#0004'); R(g, x - 9, gy - 4, Math.round(18 * Math.min(1, sh.stock / full)), 3, sh.stock < full * .25 ? '#e8344e' : '#1f9d63'); }
-  g.globalAlpha = sh.open ? sh.stock > 0 ? 1 : .28 : .2; g.drawImage(art(p.id), x - 12, top - 22); g.globalAlpha = 1;
+  g.globalAlpha = sh.open ? sh.stock > 0 ? 1 : .28 : .2; g.drawImage(art(p.id, sh.grade), x - 12, top - 22); g.globalAlpha = 1;
   if (!sh.open) { R(g, x - 5, top - 11, 10, 8, INK); R(g, x - 3, top - 14, 6, 4, INK); R(g, x - 2, top - 13, 4, 3, '#fff1d0'); R(g, x - 1, top - 9, 2, 3, GOLD); }
   const coming = d.order?.shelf == j;
   if (coming) { R(g, x - 13, top - 27, 26, 5, INK); R(g, x - 12, top - 26, 24, 3, '#fff'); R(g, x - 12, top - 26, Math.round(24 * (1 - d.order!.left / d.order!.total)), 3, '#3aa7f0'); }
@@ -89,7 +90,7 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
 function customer(f: Frame, a: Actor, x: number, y: number) {
   const { g } = f, walking = a.mode == 'in' || a.mode == 'out'; g.globalAlpha = a.fade;
   R(g, x - 6, y - 1, 12, 2, '#0003'); g.save(); g.translate(x, y - 25); if (a.dir < 0) g.scale(-1, 1); g.drawImage(person(a.look, walking ? 1 + Math.floor(a.step) % 2 : 0), -9, 0); g.restore();
-  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought), x - 8, y - 41, 16, 16); g.globalAlpha = 1;
+  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16); g.globalAlpha = 1;
 }
 
 export function drawStreet(f: Frame) {

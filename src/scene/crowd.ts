@@ -6,7 +6,7 @@ import { deptDef, fameLevel, type State } from '../sim/state.ts';
 export interface Actor {
   look: Look; dept: number; x: number; to: number; dir: 1 | -1;
   mode: 'in' | 'look' | 'ask' | 'busy' | 'out'; kind: 'browse' | 'help' | 'tune';
-  wait: number; bought: string | null; fade: number; step: number;
+  wait: number; bought: string | null; grade: number; fade: number; step: number;
 }
 
 const LEFT = 4, RIGHT = 166, BROWSERS = 2;
@@ -19,7 +19,7 @@ export class Crowd {
 
   private add(dept: number, kind: Actor['kind'], to: number, extra: Partial<Actor> = {}) {
     const fromLeft = Math.random() < .5;
-    const a: Actor = { look: randomLook(), dept, x: fromLeft ? LEFT : RIGHT, to, dir: fromLeft ? 1 : -1, mode: 'in', kind, wait: 0, bought: null, fade: 0, step: Math.random() * 9, ...extra };
+    const a: Actor = { look: randomLook(), dept, x: fromLeft ? LEFT : RIGHT, to, dir: fromLeft ? 1 : -1, mode: 'in', kind, wait: 0, bought: null, grade: 0, fade: 0, step: Math.random() * 9, ...extra };
     this.actors.push(a); return a;
   }
   private leave(a: Actor) { a.mode = 'out'; a.dir = Math.random() < .5 ? 1 : -1; }
@@ -52,10 +52,10 @@ export class Crowd {
   /** The simulation sold something: let someone carry it out. Returns where it happened. */
   sold(s: State, dept: number, shelf: number): Actor {
     const a = this.actors.find(a => a.dept == dept && a.mode == 'look') ?? this.add(dept, 'browse', 0, { x: 32 + shelf * 33, fade: .2 });
-    a.bought = deptDef(s.depts[dept]!).products[shelf]!.id; this.leave(a); return a;
+    a.bought = deptDef(s.depts[dept]!).products[shelf]!.id; a.grade = s.depts[dept]!.shelves[shelf]!.grade; this.leave(a); return a;
   }
   serve(a: Actor) { a.mode = 'busy'; }
-  done(a: Actor, bought: string | null) { a.bought = bought; this.leave(a); }
+  done(a: Actor, bought: string | null, grade = 0) { a.bought = bought; a.grade = grade; this.leave(a); }
   /** Closed the request without answering: they keep waiting. */
   back(a: Actor) { if (a.mode == 'busy') a.mode = 'ask'; }
 }

@@ -1,13 +1,16 @@
 // Plays the real rules with simple robot players and reports when each milestone is reached.
 // `npm run balance` prints the results, and tests/balance.test.ts holds them to the plan.
-import { deptDef, fameLevel, newGame, type State } from '../src/sim/state.ts';
+import type { Product } from '../src/content/departments.ts';
+import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type State } from '../src/sim/state.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
-import { help, nextDepartment, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { help, improve, nextDepartment, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { claimGoal } from '../src/sim/goals.ts';
 import { FIRST_REQUESTS, inStock, REQUEST_EVERY } from '../src/sim/requests.ts';
-import { orderCost, orderSize, upgradeCost } from '../src/sim/rules.ts';
+import { gradeCost, orderCost, orderSize, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL } from '../src/content/fame.ts';
+
+const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
 
 export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean }
 export interface Mark { played: number; clock: number; level: number }
@@ -39,14 +42,18 @@ export function play(bot: Bot, maxHours: number): Record<string, Mark> {
     s.depts.forEach((d, i) => {
       if (d.order) return;
       const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= orderCost(d, x.p));
-      const best = low.sort((a, b) => (b.p.sell - b.p.buy) * orderSize(d, b.p) - (a.p.sell - a.p.buy) * orderSize(d, a.p))[0];
+      const best = low.sort((a, b) => profit(d, b) - profit(d, a))[0];
       if (best) order(s, i, best.j);
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
     const next = nextUnlock(s);
     if (next && s.cash >= next.cost * 1.1 && next.buy()) mark(next.name, t);
-    const ups = s.depts.flatMap((d, i) => UPGRADES.map(u => ({ i, id: u.id, cost: upgradeCost(d, u.id) ?? Infinity }))).sort((a, b) => a.cost - b.cost)[0]!;
-    if (ups.cost < (next ? next.cost * 0.3 : Infinity) && s.cash > ups.cost * 1.5 && upgrade(s, ups.i, ups.id)) { longest = Math.max(longest, played - gap); gap = played; }
+    const ups = s.depts.flatMap((d, i) => [
+      ...UPGRADES.map(u => ({ cost: upgradeCost(d, u.id) ?? Infinity, worth: 0.3, buy: () => upgrade(s, i, u.id) })),
+      // better quality pays back faster, so players accept a bigger share of what they are saving for
+      ...d.shelves.map((sh, j) => ({ cost: sh.open ? gradeCost(d, j) ?? Infinity : Infinity, worth: 0.6, buy: () => improve(s, i, j) })),
+    ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
+    if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
     if (!next && marks['Band arrives']) break;
   }

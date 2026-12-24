@@ -1,10 +1,14 @@
 import { DEPARTMENTS } from '../content/departments.ts';
+import { MAX_GRADE } from '../content/grades.ts';
 import { MAX_UPGRADE } from '../content/upgrades.ts';
 import { newGame, SAVE_VERSION, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
-const MIGRATIONS: Record<number, (old: any) => any> = {};
+const MIGRATIONS: Record<number, (old: any) => any> = {
+  // 2: products have a quality grade, and the first quality goal was added in seventh place
+  1: old => ({ ...old, v: 2, depts: old.depts.map((d: any) => ({ ...d, shelves: d?.shelves?.map?.((sh: any) => ({ ...sh, grade: 0 })) })), goal: { ...old.goal, index: old.goal?.index >= 6 ? old.goal.index + 1 : old.goal?.index } }),
+};
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
 
@@ -22,7 +26,7 @@ export function parseSave(raw: unknown): State | null {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {
         id: x.id, upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
-        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, 0, 1) })),
+        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, 0, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
         order: o && Number.isInteger(o.shelf) && products[o.shelf] ? { shelf: o.shelf, units: Math.floor(num(o.units, 1)), total: num(o.total, 1), left: num(o.left, 0, num(o.total, 1)) } : null,
       };
     }),

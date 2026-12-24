@@ -13,6 +13,8 @@ export interface Product {
   interval: number;
   /** Cost to add it to the shelf. 0 = comes with the department. */
   unlock: number;
+  /** Cost of the first quality upgrade. Later ones cost more, see grades.ts. */
+  gradeCost: number;
   blurb: string;
   /** Each clue must point clearly at this one product: a wrong pick costs the sale. */
   clues: string[];
@@ -34,7 +36,7 @@ export const DEPARTMENTS: Department[] = [
     colors: { wall: '#ffb59c', stripe: '#ffa588', trim: '#d9553f' },
     products: [
       {
-        id: 'ukulele', name: 'Ukulele', buy: 10, sell: 18, batch: 10, delivery: 15, interval: 8, unlock: 0,
+        id: 'ukulele', name: 'Ukulele', buy: 10, sell: 18, batch: 10, delivery: 15, interval: 8, unlock: 0, gradeCost: 80,
         blurb: 'Legally, it cannot sound sad.',
         clues: [
           'Something small and stringy for the beach. My parrot is the judge.',
@@ -44,7 +46,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'acoustic', name: 'Acoustic guitar', buy: 40, sell: 70, batch: 12, delivery: 90, interval: 20, unlock: 250,
+        id: 'acoustic', name: 'Acoustic guitar', buy: 40, sell: 70, batch: 12, delivery: 90, interval: 20, unlock: 250, gradeCost: 250,
         blurb: 'Comes with one free campfire standoff.',
         clues: [
           'I know one song and I have six strings to play it on. Where is the campfire?',
@@ -54,7 +56,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'electric', name: 'Electric guitar', buy: 130, sell: 225, batch: 12, delivery: 360, interval: 45, unlock: 700,
+        id: 'electric', name: 'Electric guitar', buy: 130, sell: 225, batch: 12, delivery: 360, interval: 45, unlock: 700, gradeCost: 700,
         blurb: 'Goes to eleven. Neighbours go to court.',
         clues: [
           'My neighbours are too happy. What has strings and plugs into a huge amp?',
@@ -70,7 +72,7 @@ export const DEPARTMENTS: Department[] = [
     colors: { wall: '#ffe08a', stripe: '#ffd669', trim: '#d98a1e' },
     products: [
       {
-        id: 'tambourine', name: 'Tambourine', buy: 14, sell: 26, batch: 15, delivery: 30, interval: 9, unlock: 0,
+        id: 'tambourine', name: 'Tambourine', buy: 14, sell: 26, batch: 15, delivery: 30, interval: 9, unlock: 0, gradeCost: 500,
         blurb: 'Ninety percent jingle, ten percent attitude.',
         clues: [
           'I want to be in a band but I refuse to practise. Can I just shake something?',
@@ -80,7 +82,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'bongos', name: 'Bongos', buy: 70, sell: 125, batch: 15, delivery: 180, interval: 25, unlock: 1800,
+        id: 'bongos', name: 'Bongos', buy: 70, sell: 125, batch: 15, delivery: 180, interval: 25, unlock: 1800, gradeCost: 1500,
         blurb: 'Poetry sold separately.',
         clues: [
           'I just bought a beret. What do I tap while reading poetry?',
@@ -90,7 +92,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'drums', name: 'Drum kit', buy: 300, sell: 520, batch: 12, delivery: 900, interval: 70, unlock: 5000,
+        id: 'drums', name: 'Drum kit', buy: 300, sell: 520, batch: 12, delivery: 900, interval: 70, unlock: 5000, gradeCost: 4500,
         blurb: 'Some assembly. Much regret.',
         clues: [
           "A gift for my sister's kids. We are in a feud. It needs cymbals.",

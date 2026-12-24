@@ -13,6 +13,7 @@ export function currentGoal(s: State): GoalView | null {
     case 'product': return view(s.depts.some(d => d.shelves.some((sh, i) => sh.open && deptDef(d).products[i]!.id == t.id)) ? 1 : 0, 1);
     case 'department': return view(s.depts.some(d => d.id == t.id) ? 1 : 0, 1);
     case 'upgrades': return view(upgradesOwned(s), t.n);
+    case 'grade': return view(s.depts.reduce((n, d) => n + d.shelves.filter(sh => sh.open && sh.grade >= t.grade).length, 0), t.n);
     case 'fame': return view(fameLevel(s.fame), t.level);
   }
 }

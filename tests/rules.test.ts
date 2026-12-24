@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
+import { hasFinishes } from '../src/art/sprites.ts';
+import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
-import { help, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { help, improve, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
 import { claimGoal, currentGoal } from '../src/sim/goals.ts';
 import { makeRequest } from '../src/sim/requests.ts';
-import { deliveryTime, orderCost, upgradeCost } from '../src/sim/rules.ts';
+import { deliveryTime, gradeCost, orderCost, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { deptDef, fameLevel, newGame } from '../src/sim/state.ts';
 
 const HOUR = 3600;
@@ -43,7 +45,7 @@ describe('ordering', () => {
       const s = newGame(0);
       for (let i = 0; i < 150; i++) {
         const d = Math.floor(rnd() * s.depts.length), sh = Math.floor(rnd() * 3);
-        upgrade(s, d, (['van', 'shelves', 'window'] as const)[sh]!); if (rnd() < .5) { unlock(s, d, sh); openDepartment(s); }
+        upgrade(s, d, (['van', 'shelves', 'window'] as const)[sh]!); improve(s, d, sh); if (rnd() < .5) { unlock(s, d, sh); openDepartment(s); }
         const sold = s.stats.sold; s.depts.forEach((x, k) => x.shelves.forEach((_, n) => order(s, k, n))); advance(s, 1000); s.depts.forEach((x, k) => x.shelves.forEach((_, n) => unpack(s, k, n))); advance(s, 200);
         expect(s.stats.sold).toBeGreaterThan(sold);
       }
@@ -61,6 +63,23 @@ describe('ordering', () => {
   it('applies upgrades and stops at the last level', () => {
     const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; for (let i = 0; i < 5; i++) { upgrade(s, 0, 'van'); upgrade(s, 0, 'shelves'); }
     expect(deliveryTime(d, p)).toBeCloseTo(7.5); expect(orderCost(d, p)).toBe(300); expect(upgradeCost(d, 'van')).toBeNull(); expect(upgrade(s, 0, 'van')).toBe(false);
+  });
+});
+
+describe('quality', () => {
+  it('raises the cost and the price for orders, sales and helped customers', () => {
+    const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; expect(improve(s, 0, 0)).toBe(true);
+    expect(orderCost(d, p)).toBe(150);
+    let cash = s.cash; expect(help(s, 'ukulele', 'ukulele')).toBe(27); expect(s.cash).toBe(cash + 27);
+    cash = s.cash; const e = advance(s, 9); expect(s.cash).toBe(cash + 27); expect(e[0]).toMatchObject({ type: 'sale', cash: 27 });
+  });
+  it('stops at Custom, costs more each time, and needs the product unlocked', () => {
+    const s = rich(), costs = GRADES.map(() => { const c = gradeCost(s.depts[0]!, 0); improve(s, 0, 0); return c; });
+    expect(costs.at(-1)).toBeNull(); expect(costs.slice(0, -1)).toEqual([...costs.slice(0, -1)].sort((a, b) => a! - b!)); expect(s.depts[0]!.shelves[0]!.grade).toBe(MAX_GRADE);
+    expect(improve(s, 0, 1)).toBe(false); expect(improve(newGame(0), 0, 2)).toBe(false);
+  });
+  it('makes every grade of every product more profitable, with its own finish', () => {
+    for (const p of Object.values(PRODUCTS)) { const profit = GRADES.map((_, g) => unitPrice(p, g) - unitCost(p, g)); for (let g = 1; g < GRADES.length; g++) expect(profit[g]).toBeGreaterThan(profit[g - 1]!); expect(hasFinishes(p.id), p.id).toBe(true); }
   });
 });
 

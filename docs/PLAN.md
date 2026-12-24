@@ -77,8 +77,8 @@ Occasional special visitors use the same tap:
 
 ### Quality and rarity
 
-- **Bulk stock** has a quality grade per product: Student, Standard, Pro, Custom. Upgrading the grade raises its price.
-- **Rare finds** are single items with a rarity (Common to Legendary), a condition and a silly backstory. The player can sell one, display it for a shop bonus, or give it to a band member.
+- **Bulk stock** has a quality grade per product: Student, Standard, Pro, Custom. *Built.* Each grade looks different on the shelf: a new color, then pearl and gold, then midnight purple with gold stars. Band members will play better with better grades.
+- **Rare finds** (M4) are single items with a rarity (Common to Legendary), a condition and a silly backstory. The player can sell one, display it for a shop bonus, or give it to a band member.
 - Supply grows in stages: supplier orders, then repairing junk finds, then crafting custom instruments.
 - A **collection book** records every instrument found.
 
@@ -159,7 +159,17 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 | | Trumpet | $220 | $390 | 15 | 8 min | 40 s | $9,000 |
 | | Tuba | $900 | $1,560 | 12 | 40 min | 2 min | $25,000 |
 
-- A normal sale gives 1 fame and helping a customer gives 2. Fame Levels 2–5 need 40, 130, 340 and 750 total fame.
+**Pricing policy:**
+
+- Each department sells three items: cheap and quick, middling, and expensive and slow.
+- Items sell for about 75–85% more than they cost. The cheapest item has the best markup.
+- Cheap items earn the most for the van's time, which suits active play. Expensive ones earn the most per minute on the shelf, which suits checking in.
+- Each department has one van, so what to restock next is the main decision.
+- Prices are fixed. Players raise them by improving quality.
+
+**Quality** multiplies both cost and price, by 1.5 (Standard), 2.2 (Pro) and 3.2 (Custom). Markup, delivery and sales speed stay the same. Stock already bought improves too. The first grade costs $80, $250 and $700 for the three Strings items and $500, $1,500 and $4,500 for Percussion. Each further grade costs three times more.
+
+- A normal sale gives 1 fame and helping a customer gives 2. Fame Levels 2–5 need 40, 130, 340 and 650 total fame.
 - Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
 - If cash is short, an order is smaller. If the shop has no stock, no deliveries and not enough cash for one unit, the supplier sends five of the first product for free. **The player can never get stuck.**
 
@@ -167,11 +177,11 @@ Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 13 min | 28 min | **37 min** |
-| Plays constantly, never helps | 23 min | 48 min | **59 min** |
-| 10 minutes, then 3 minutes every 45 | 12 min | 28 min | **34 min** (6.8 h by the clock) |
+| Plays constantly, helps customers | 10 min | 32 min | **37 min** |
+| Plays constantly, never helps | 17 min | 48 min | **58 min** |
+| 10 minutes, then 3 minutes every 45 | 12 min | 24 min | **30 min** (5.3 h by the clock) |
 
-Times are minutes of actual play unless noted. The robots buy something new at least every 12 to 15 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 30–60.
+Times are minutes of actual play unless noted. The robots buy something new at least every 6 to 11 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 30–60.
 
 **Watch this:** the wait for the electric guitar is the longest early gap. Check in playtests whether it drags.
 
@@ -213,7 +223,7 @@ Each one ends with something playable and a check-in before the next.
 - Street view with Strings and Percussion, using the table above
 - Ordering, shelving, automatic sales and offline progress with a "while you were away" summary
 - Customer requests and guitar tuning
-- 18 goals that start as the tutorial, plus three upgrades per shop
+- 21 goals that start as the tutorial, three upgrades per shop, and quality grades
 - First-pass art, basic sounds, saving, export/import
 - A playtest speed switch in Settings, included only when built with `VITE_PLAYTEST=1`
 
@@ -230,7 +240,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### M3: room to grow
 
-- Brass and Woodwind, special visitors, staff automation, quality grades
+- Brass and Woodwind, special visitors, staff automation
 - Stage 2 venues, more members, audition minigame, lineup bonuses
 
 ### M4: treasures and tours

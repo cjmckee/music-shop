@@ -1,4 +1,4 @@
-import { saleRate } from './rules.ts';
+import { saleRate, unitPrice } from './rules.ts';
 import { deptDef, type State } from './state.ts';
 
 export type SimEvent =
@@ -19,8 +19,9 @@ function step(s: State, dt: number, events: SimEvent[]) {
       const units = Math.min(sh.stock, Math.floor(sh.progress));
       if (units <= 0) return;
       sh.progress = sh.stock > units ? sh.progress - units : 0;
-      sh.stock -= units; s.cash += units * p.sell; s.fame += units; s.stats.sold += units; s.stats.earned += units * p.sell;
-      events.push({ type: 'sale', dept: i, shelf: j, units, cash: units * p.sell });
+      const cash = units * unitPrice(p, sh.grade);
+      sh.stock -= units; s.cash += cash; s.fame += units; s.stats.sold += units; s.stats.earned += cash;
+      events.push({ type: 'sale', dept: i, shelf: j, units, cash });
     });
     deliver(s, i, dt, events);
   });

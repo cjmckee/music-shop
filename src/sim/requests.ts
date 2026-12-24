@@ -16,6 +16,11 @@ export function inStock(s: State, dept?: number): string[] {
   return s.depts.flatMap((d, i) => dept != null && i != dept ? [] : d.shelves.flatMap((sh, j) => sh.open && sh.stock > 0 ? [deptDef(d).products[j]!.id] : []));
 }
 
+export function gradeOfProduct(s: State, id: string): number {
+  for (const d of s.depts) { const i = deptDef(d).products.findIndex(p => p.id == id); if (i >= 0) return d.shelves[i]!.grade; }
+  return 0;
+}
+
 /** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. */
 export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = ''): Request | null {
   const all = inStock(s), here = inStock(s, dept), from = here.length ? here : all;

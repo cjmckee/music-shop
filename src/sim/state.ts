@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface ShelfState {
   open: boolean;
@@ -11,6 +11,8 @@ export interface ShelfState {
   crate: number;
   /** Progress towards the next automatic sale, 0 to 1. */
   progress: number;
+  /** Quality, an index into GRADES. */
+  grade: number;
 }
 
 export interface Order {
@@ -46,7 +48,7 @@ export function newDept(id: string, stock: number): DeptState {
   const d = DEPARTMENTS.find(d => d.id == id)!;
   return {
     id, order: null, upgrades: { van: 0, shelves: 0, window: 0 },
-    shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0 })),
+    shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0, grade: 0 })),
   };
 }
 

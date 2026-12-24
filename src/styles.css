@@ -79,3 +79,6 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes gone{99%{opacity:1}to{opacity:0}}
 @media(min-width:900px){#app{padding:20px;align-items:center}#game{max-width:440px;height:min(860px,100%);border:5px solid var(--ink);border-radius:26px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#pops b{animation:gone 1s forwards!important}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--tint)}
+.tabs button{min-height:44px;border-radius:9px;font:400 21px/1 var(--px);color:var(--soft)}
+.tabs [aria-selected=true]{background:var(--ink);color:#fff}

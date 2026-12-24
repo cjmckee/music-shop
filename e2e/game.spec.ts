@@ -88,7 +88,10 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await start(page, s => { s.cash = 5000; });
   await tapStreet(page, 32, 12);
   await page.getByRole('button', { name: /^Unlock/ }).first().click();
+  await page.getByRole('tab', { name: 'Upgrades' }).click();
   await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
+  await page.getByRole('button', { name: /Make Ukulele Standard/ }).click();
+  await expect(page.locator('.row').first()).toContainText('Standard sells for $27');
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
@@ -96,7 +99,7 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await tapStreet(page, 32, 12);
   await expect(page.getByRole('heading', { name: 'Percussion' })).toBeVisible();
   const s = await saved(page);
-  expect([s.depts.length, s.depts[0]!.shelves[1]!.open, s.depts[0]!.upgrades.van]).toEqual([2, true, 1]);
+  expect([s.depts.length, s.depts[0]!.shelves[1]!.open, s.depts[0]!.upgrades.van, s.depts[0]!.shelves[0]!.grade]).toEqual([2, true, 1, 1]);
 });
 
 test('the shop survives closing and reports the time away', async ({ page }) => {
@@ -128,6 +131,16 @@ test('a save code moves the shop, and a broken one is refused', async ({ page, b
   await expect(other.locator('#cash')).toContainText('4,321');
   expect((await saved(other)).depts).toHaveLength(2);
   await context.close();
+});
+
+test('a save from the first release still opens', async ({ page }) => {
+  await start(page, s => {
+    s.cash = 1234; s.v = 1; s.goal.index = 9; s.depts[0]!.shelves.forEach(x => { x.stock = 0; delete (x as Partial<typeof x>).grade; });
+  });
+  await expect(page.locator('#cash')).toContainText('1,234');
+  await expect(page.locator('#goal')).toContainText('Reach fame level 4');
+  const s = await saved(page);
+  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([2, 0]);
 });
 
 test('works when the browser blocks storage', async ({ page }) => {

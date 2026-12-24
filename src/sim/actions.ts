@@ -1,6 +1,6 @@
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
-import { deliveryTime, quote, upgradeCost } from './rules.ts';
+import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from './rules.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
 // Every action returns whether it happened, and changes nothing when it did not.
@@ -50,11 +50,19 @@ export function upgrade(s: State, dept: number, id: UpgradeId): boolean {
   return true;
 }
 
+/** Raises a product's quality. Stock already on the shelf or on its way improves too. */
+export function improve(s: State, dept: number, shelf: number): boolean {
+  const d = s.depts[dept], sh = d?.shelves[shelf], cost = sh?.open ? gradeCost(d!, shelf) : null;
+  if (!sh || cost == null || !pay(s, cost)) return false;
+  sh.grade++;
+  return true;
+}
+
 /** Right: the item sells at its normal price with 2 fame. Wrong: no sale at all. */
 export function help(s: State, wanted: string, picked: string): number {
   const sh = s.depts.flatMap(d => d.shelves.map((shelf, i) => ({ shelf, id: deptDef(d).products[i]!.id }))).find(x => x.id == wanted)?.shelf;
   if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
-  const price = PRODUCTS[wanted]!.sell;
+  const price = unitPrice(PRODUCTS[wanted]!, sh.grade);
   sh.stock--; s.cash += price; s.fame += 2; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
   return price;
 }

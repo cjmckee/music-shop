@@ -27,10 +27,34 @@ const ART = {
 } as const;
 
 export type SpriteId = keyof typeof ART;
+
+// Better grades repaint the same drawing: Standard gets a new color, Pro is pearl and gold,
+// and Custom is midnight purple with gold stars. The first list holds the original colors.
+const PEARL = '#f1ebff', PEARL_DARK = '#b9a9e6', NIGHT = '#5a46b8', NIGHT_DARK = '#3b2d85';
+const FINISH: Record<string, { from: string[]; to: [string[], string[], string[]]; stars: [number, number][] }> = {
+  ukulele: { from: ['#38c7c0', '#1f9a9c', '#c9fff5', '#ff8fb8'], to: [['#ff8a5c', '#d9603a', '#ffe0cc', '#fff1d0'], [PEARL, PEARL_DARK, '#fff', GOLD], [NIGHT, NIGHT_DARK, GOLD, GOLD]], stars: [[14, 14], [14, 18]] },
+  acoustic: { from: ['#f2a344', '#c26a24', '#7a4022'], to: [['#5fb0ee', '#2f78b8', '#7a4022'], [PEARL, PEARL_DARK, GOLD_DARK], [NIGHT, NIGHT_DARK, GOLD_DARK]], stars: [[9, 11], [15, 16], [8, 18]] },
+  electric: { from: ['#e8344e', '#b01e3e', '#ff9aa8', '#fff'], to: [['#2fa8c8', '#1d7594', '#b8f0fa', '#fff'], [PEARL, PEARL_DARK, '#fff', GOLD], [NIGHT, NIGHT_DARK, GOLD, GOLD_LIGHT]], stars: [[15, 16], [8, 20]] },
+  tambourine: { from: ['#d9743a', '#ffe2a8'], to: [['#2fa89a', '#d8f5e4'], [PEARL_DARK, '#fff'], [NIGHT, GOLD_LIGHT]], stars: [[8, 6], [18, 17]] },
+  bongos: { from: ['#e2603b', '#b8432a', '#f0913a', '#c76d24'], to: [['#38a7c7', '#23809c', '#5cc4a0', '#3a9878'], [PEARL, PEARL_DARK, PEARL, PEARL_DARK], [NIGHT, NIGHT_DARK, '#7a64d6', NIGHT]], stars: [[5, 14], [15, 15]] },
+  drums: { from: ['#3aa7f0', '#2478d0', '#ff6a5a'], to: [['#ff8a5c', '#d9483a', '#3aa7f0'], [PEARL_DARK, '#9580d0', GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[9, 10], [15, 10], [4, 17]] },
+};
+export const hasFinishes = (id: string) => FINISH[id]?.to.length == 3;
+
+function repaint(p: Pen, id: string, grade: number): Pen {
+  const f = FINISH[id];
+  if (!f || !grade) return p;
+  const c = (color: string) => f.to[grade - 1]![f.from.indexOf(color)] ?? color;
+  return { r: (x, y, w, h, k) => p.r(x, y, w, h, c(k)), e: (x, y, rx, ry, k) => p.e(x, y, rx, ry, c(k)), l: (x0, y0, x1, y1, t, k) => p.l(x0, y0, x1, y1, t, c(k)) };
+}
+
 const cache = new Map<string, HTMLCanvasElement>(), urls = new Map<string, string>();
-export function art(id: string): HTMLCanvasElement {
-  let c = cache.get(id);
-  if (!c) { const draw = ART[id as SpriteId]; if (!draw) throw new Error(`No sprite called ${id}`); cache.set(id, c = sprite(24, 24, draw)); }
+export function art(id: string, grade = 0): HTMLCanvasElement {
+  const key = id + grade; let c = cache.get(key);
+  if (!c) {
+    const draw = ART[id as SpriteId]; if (!draw) throw new Error(`No sprite called ${id}`);
+    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); }));
+  }
   return c;
 }
-export function artUrl(id: string): string { let u = urls.get(id); if (!u) urls.set(id, u = art(id).toDataURL()); return u; }
+export function artUrl(id: string, grade = 0): string { const key = id + grade; let u = urls.get(key); if (!u) urls.set(key, u = art(id, grade).toDataURL()); return u; }
