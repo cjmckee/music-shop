@@ -10,7 +10,7 @@ import { canChange, canMove, choices, cleanName, memberSound, newFaces, nextSpot
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
-import { Act, CrowdSize, Fame, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+import { Act, CrowdSize, Fame, FameGain, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -53,7 +53,7 @@ export function ShowsSheet() {
   const b = state.band!;
   return <><Title>Play a show</Title><div class="ladder">{VENUES.map((v, i) => {
     const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues;
-    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3><CrowdSize n={v.crowd} />{open && <><Stars n={stars} /><small>{money(pay.cash)}, {pay.fame} fame</small></>}</div>
+    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3><CrowdSize n={v.crowd} />{open && <><Stars n={stars} /><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
       {open ? <Act kind="hot" cost={v.cost ? money(v.cost) : 'Free'} time={showTime(b, v)} disabled={!!b.show || state.cash < v.cost} aria-label={`Go to the ${v.name.toLowerCase()}, ${v.cost ? money(v.cost) : 'free'}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
         : i == b.venues && <button class="btn act" disabled aria-label={`Opens after ${OPENS_NEXT} stars at the ${VENUES[i - 1]!.name.toLowerCase()}`}><span class="key">{Array.from({ length: OPENS_NEXT }, (_, n) => <Pic key={n} id="star" size={20} />)}</span><small>{VENUES[i - 1]!.name}</small></button>}</div>;
   })}</div></>;
@@ -62,7 +62,7 @@ export function ShowsSheet() {
 export function ReviewSheet({ result: r }: { result: ShowResult }) {
   const [line, who] = r.venue.reviews[r.stars - 1]!;
   return <><h2 id="sheet-title">The band is back!</h2><div class="center"><Stars n={r.stars} size={44} /></div><div class="say">"{line}"<br /><small>{who}</small></div>
-    <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><Fame n={r.fame} /></div></div>
+    <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
     {r.rush && <div class="row rush"><span>{r.rush.products.map(id => <Pic key={id} id={id} size={r.rush!.products.length > 2 ? 32 : 48} grade={gradeOfProduct(state, id)} />)}</span><div class="pay"><Pic id="coin" size={24} alt="Sales " />x{RUSH_SPEED} <Time s={r.rush.left} /></div></div>}
     {r.improved.length > 0 && <div class="row grew">{r.improved.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MEMBERS[id]!.max} /><b class="up">+1</b></div>; })}</div>}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}

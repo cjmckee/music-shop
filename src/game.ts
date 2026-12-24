@@ -55,7 +55,7 @@ function comeBack() {
   if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) open({ kind: 'away', report: r });
 }
 
-function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(`+${fame}`, innerWidth / 2, innerHeight - 90, true), 180); changed(); }
+function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(String(fame), innerWidth / 2, innerHeight - 90, true), 180); changed(); }
 
 export const game = {
   start(s: Scene, inside: Garage) {
@@ -144,7 +144,7 @@ export const game = {
   recruit(id: string, out: string | null = null) {
     const b = state.band!; if (!out && band.isFull(b)) return open({ kind: 'room', id });
     const left = b.members.find(m => m.id == out); if (!band.recruit(state, id, out)) return;
-    sfx.fanfare(); open(null); if (left) { toast(`${MEMBERS[left.id]!.name} goes solo. It was mutual.`); pop(`+${left.skill * GOODBYE_FAME}`, innerWidth / 2, innerHeight * .4, true); } changed();
+    sfx.fanfare(); open(null); if (left) { toast(`${MEMBERS[left.id]!.name} goes solo. It was mutual.`); pop(String(left.skill * GOODBYE_FAME), innerWidth / 2, innerHeight * .4, true); } changed();
   },
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },

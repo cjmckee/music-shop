@@ -14,7 +14,7 @@ import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
 import { BandPanel, FacesSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, RoomSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
-import { Pic } from './bits.tsx';
+import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { JamSheet } from './song.tsx';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
@@ -114,6 +114,6 @@ export function App() {
     {state.band && <Tabs />}
     <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
     {s && <SheetFrame key={sheetKey} s={s} />}
-    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.text}{p.fame && <Pic id="star" size={24} />}</b>)}</div>
+    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>
   </main>;
 }

@@ -18,7 +18,7 @@ import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from '../sim/r
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, newGame } from '../sim/state.ts';
 import { open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Face, Fame, Pic, Pips, Time, Title } from './bits.tsx';
+import { Act, Face, FameGain, Pic, Pips, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -87,7 +87,7 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
       const joke = NOT_FOR_SALE.find(j => j.id == id), mood = !picked ? '' : id == picked ? right ? 'good' : 'bad' : id == request.wanted ? 'was' : 'off';
       return <button key={id} data-item={id} class={'pick ' + mood} disabled={!!picked} onClick={() => { setPaid(game.answer(actor, request, id)); setPicked(id); }}><Pic id={id} grade={gradeOfProduct(state, id)} size={72} />{joke?.name ?? PRODUCTS[id]!.name}<small>{joke ? 'Not for sale' : money(unitPrice(PRODUCTS[id]!, gradeOfProduct(state, id)))}</small></button>;
     })}</div>
-    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <><span class="tip">+{money(paid)}<i aria-hidden="true">+{Math.round(HELP_PRICE * 100 - 100)}%</i></span> <Fame n={HELP_FAME} /></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
+    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <><span class="tip">+{money(paid)}<i aria-hidden="true">+{Math.round(HELP_PRICE * 100 - 100)}%</i></span> <FameGain n={HELP_FAME} /></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
   </>;
 }
 
@@ -99,7 +99,7 @@ export function TuneSheet({ actor }: { actor: Actor }) {
   }, [result]);
   const stop = () => { const off = at.current - 50, good = Math.abs(off) < 7; tone(69 + off / 12, .6, 'triangle', .15); setTimeout(good ? sfx.good : sfx.bad, 450); setResult({ good, tip: game.tune(actor, good) }); };
   return <><Title>Tune it up</Title><div class="ask"><Face look={actor.look} /><div class="say">{ask}</div></div><div class="gauge"><i ref={needle} /></div>
-    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} {result.good && <Fame n={HELP_FAME} />}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop!</button>}</>;
+    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} {result.good && <FameGain n={HELP_FAME} />}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop!</button>}</>;
 }
 
 export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId; offer: Offer | null }) {
@@ -110,7 +110,7 @@ export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId
     if (id == 'roadie' && orders.length) return orders.map(o => <button key={o.dept} class="btn gold wide" onClick={() => { game.rush(actor, o.dept); setResult(`${o.order.units} x ${o.p.name} delivered`); }}>Fetch: {o.p.name}<small><Time s={o.order.left} /></small></button>);
     if (id == 'teacher' && offer && shelf && product && shelf.stock) return <button class="btn gold wide" onClick={() => { const n = shelf.stock; setResult(`+${money(game.sellAll(actor, offer))} for ${n}`); }}>Sell all {shelf.stock}: {product.name}<small>{money(shelf.stock * unitPrice(product, shelf.grade))}</small></button>;
     if (id == 'critic') return <button class="btn gold wide" onClick={() => { game.rave(actor); setResult(<>Sales x2 <Time s={BOOST_SECONDS} /></>); }}>Give them the tour<small>Sales x2 <Time s={BOOST_SECONDS} /></small></button>;
-    return <button class="btn wide" onClick={() => { game.coffee(actor); setResult(<Fame n={COFFEE_FAME} />); }}>Offer a coffee</button>;
+    return <button class="btn wide" onClick={() => { game.coffee(actor); setResult(<FameGain n={COFFEE_FAME} />); }}>Offer a coffee</button>;
   };
   return <><Title>{v.name}</Title><div class="ask"><Face look={v.look} /><div class="say">{result ? thanks : line}</div></div>
     {result ? <div class="ask end" role="status"><div class="pay">{result}</div><button class="btn" onClick={() => open(null)}>Lovely</button></div> : act()}</>;

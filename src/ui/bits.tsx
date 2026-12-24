@@ -9,7 +9,10 @@ export const Face = ({ look }: { look: Look }) => <img class="px" src={person(lo
 export const Title = ({ children }: { children: ComponentChildren }) => <div class="top"><h2 id="sheet-title">{children}</h2><button class="x" aria-label="Close" onClick={() => open(null)}>x</button></div>;
 
 export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{clock(s)}</span>;
-export const Fame = ({ n }: { n: number }) => <em>+{n}<Pic id="star" size={24} alt=" fame" /></em>;
+const FameIcon = () => <svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M4 0h1v2h1v1h3v1H8v1H7v2h1v2H7V8H6V7H3v1H2v1H1V7h1V5H1V4H0V3h3V2h1z" fill="currentColor" /></svg>;
+/** An amount of fame. In one color like the clock, so it is never mistaken for the gold rating stars. */
+export const Fame = ({ n }: { n: number }) => <span class="time" role="img" aria-label={`${n} fame`}><FameIcon />{n.toLocaleString('en-US')}</span>;
+export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} /></em>;
 
 export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
 export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n}</span>;
