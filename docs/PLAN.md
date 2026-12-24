@@ -1,6 +1,6 @@
 # Music Shop: game plan
 
-*Working title. Status: Milestone 1 is built and being playtested. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
+*Working title. Status: Milestone 1, the shop, is done. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
 
 You run a small instrument shop. You stock it, help customers and build more shops along the street. Once the shop has a name for itself, a couple of regulars start a band in your garage. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
@@ -179,6 +179,7 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 - Each department sells three items: cheap and quick, middling, and expensive and slow.
 - Items sell for about 75–85% more than they cost. The cheapest item has the best markup.
 - Cheap items earn the most for the van's time, which suits active play. Expensive ones earn the most per minute on the shelf, which suits checking in.
+- **Cheaper items are in higher demand.** On their own, about 6 in 10 sales are the cheapest item, 3 the middle one and 1 the most expensive. People asking for help follow the same order, more gently: about 5, 3 and 2 in 10.
 - Each department has one van, so what to restock next is the main decision.
 - Prices are fixed. Players raise them by improving quality.
 
@@ -195,9 +196,9 @@ Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 8 min | 24 min | **29 min** |
+| Plays constantly, helps customers | 9 min | 24 min | **29 min** |
 | Plays constantly, never helps | 17 min | 45 min | **57 min** |
-| 10 minutes, then 3 minutes every 45 | 8 min | 21 min | **26 min** (4.5 h by the clock) |
+| 10 minutes, then 3 minutes every 45 | 9 min | 19 min | **26 min** (4.5 h by the clock) |
 
 Times are minutes of actual play unless noted. The robots never wait more than about 4 to 7 minutes to buy something new. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
 
@@ -236,7 +237,7 @@ e2e/        browser tests at phone size
 
 Each one ends with something playable and a check-in before the next.
 
-### M1: a shop worth tapping (built, being playtested)
+### M1: a shop worth tapping (done)
 
 - Street view with Strings and Percussion, using the table above
 - Ordering, shelving, automatic sales and offline progress with a "while you were away" summary
