@@ -28,37 +28,33 @@
 
 The shop costs $90,000 and its upgrades start at $6,000. Good holes sing a note and the leaky one hisses out a puff.
 
-| Musician | Favorite | Skill | Limit | Charm | Joke | Quirk |
-|---|---|---|---|---|---|---|
-| Pip | Saxophone | 3 | 5 | 5 | Winks mid-solo. Has walked off a stage. | +15% fame |
-| Opal | Clarinet | 4 | 5 | 2 | Taught by a snake. The snake was stricter. | Everyone learns x2 |
-| Wim | Recorder | 1 | 5 | 4 | Only plays Hot Cross Buns. It is devastating. | +1 Sound per string player |
-
-They answer posters from Fame Level 11. Seven goals follow the Brass ones.
+Its musician is Wim. Seven goals follow the Brass ones.
 
 **When the robots get there, in minutes played.** `tests/balance.test.ts` holds them to this within 20%.
 
-| Player | Brass | Woodwind | Saxophone | Everything bought |
+| Player | Brass | Woodwind | Saxophone | All eight shops bought |
 |---|---|---|---|---|
-| Plays constantly, helps | 77 | 145 | 178 | 266 |
-| Plays constantly, never helps | 124 | 222 | 258 | 378 |
-| 10 minutes, then 3 every 45 | 52 | 88 | 100 | 132 |
+| Plays constantly, helps | 69 | 124 | 154 | 710 |
+| Plays constantly, never helps | 113 | 194 | 229 | 1,041 |
+| 10 minutes, then 3 every 45 | 46 | 73 | 91 | 274 |
 
 ## Keys, Electronic, Folk and Orchestra, as built
 
-Products, clues, repairs, musicians and goals are in `src/content/shops/`. Prices follow Woodwind's pattern, each shop earning about 1.9 times the one before. There are 26 musicians in all, and with many shops open a musician's card shows the best instrument from each shop.
+Products, clues, repairs, musicians and goals are in `src/content/shops/`. Prices follow Woodwind's pattern, each shop earning about 1.9 times the one before. Each shop has one musician, eight in all: see `docs/band/README.md`.
 
 | Shop | Cost | Opens, constant player who helps | Never helps | Checks in |
 |---|---|---|---|---|
-| Keys | $220,000 | 210 min | 307 | 112 |
-| Electronic | $500,000 | 288 | 420 | 140 |
-| Folk | $1,100,000 | 381 | 559 | 175 |
-| Orchestra | $2,500,000 | 492 | 723 | 211 |
-| Everything bought | | 733 | 1,084 | 283 |
+| Keys | $220,000 | 184 min | 277 | 104 |
+| Electronic | $500,000 | 267 | 386 | 136 |
+| Folk | $1,100,000 | 354 | 528 | 169 |
+| Orchestra | $2,500,000 | 467 | 696 | 205 |
+| Everything bought | | 710 | 1,041 | 274 |
 
 These are before the pacing review. `tests/balance.test.ts` checks up to Keys.
 
-## To decide: the band does not pay for itself
+## The band now pays for itself, but only just
+
+**With one musician for each shop and no posters to pay for, a constant player with a band opens Woodwind at 124 minutes and one without it at 131.** Keys: 184 and 199. The rest of this section is from before that change.
 
 The plan is that the shop earns the money and the band's fame speeds up the shop. Right now it does not: a constant player who ignores the band opens Woodwind at 131 minutes, and one who runs it opens it at 145. Posters and stage spots cost more than the extra Fame Levels bring in.
 
@@ -77,6 +73,6 @@ Speeding up every Fame Level helps players without a band almost as much, becaus
 2. **More fame brings more people.** Today fame only makes stock sell faster by itself. More customers should come to the door, and the street should visibly fill up.
 
 3. **Three more venues, eight in all to match the eight shops:** town hall, county fair and concert hall. Each follows the two rules for venues: 2 stars need more Sound than 4 stars at the one before, and its fame per minute is about 2.5 times higher.
-4. **New ways to raise Sound, or nobody could earn stars there.** The best possible band reaches 89 today and the music club already asks 88 for 5 stars. Candidates: a fourth and fifth song in the setlist, and a sixth stage spot. Work out the best possible Sound with all eight shops first, and check that 4 stars can be reached at every venue.
+4. **New ways to raise Sound, or nobody could earn stars there.** The best possible band reached 89 with the old cast (the eight reach 92), and the music club already asks 88 for 5 stars. Candidates: a fourth and fifth song in the setlist, and a sixth stage spot. Work out the best possible Sound with all eight shops first, and check that 4 stars can be reached at every venue.
 
 On hold: fame that pays actively, such as better tips, bigger orders, or a band member pulling a crowd to the shop that sells their instrument.

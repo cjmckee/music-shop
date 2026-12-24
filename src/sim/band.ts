@@ -1,14 +1,13 @@
 import {
-  BIG_CROWD, CAST, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, MAX_SLOTS, MEMBERS, NAME_LENGTH, POSTER_ANSWERS, POSTER_COST, POSTER_GROWTH, POSTER_MAX, POSTER_SECONDS,
-  PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
+  BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, MAX_SKILL, MAX_SLOTS, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
 } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
-import { shuffled } from './requests.ts';
-import { deptDef, fameLevel, type BandMember, type BandState, type State } from './state.ts';
+import { arrive, welcome } from './roster.ts';
+import { fameLevel, type BandMember, type BandState, type State } from './state.ts';
 
 // The band. Like the shop's actions, everything here returns whether it happened and changes nothing when it did not.
 // Nothing about the lineup can change between sending the band off and collecting the show.
@@ -18,16 +17,14 @@ export const bandWaiting = (s: State) => !s.band && s.depts.length > 1 && fameLe
 /** Shown as plain text everywhere. Counts whole characters, so an emoji is never cut in half. */
 export const cleanName = (name: string) => [...name.replace(/\s+/g, ' ').trim()].slice(0, NAME_LENGTH).join('').trim();
 
-const arrive = (id: string, stage: boolean): BandMember => ({ id, skill: MEMBERS[id]!.skill, practice: 0, product: MEMBERS[id]!.plays, grade: 0, stage });
-
 export function formBand(s: State, typed: string): boolean {
   const name = cleanName(typed);
   if (!bandWaiting(s) || !name) return false;
   s.band = {
     name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }],
-    show: null, writing: null, poster: null, posters: 0, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, recruits: 0 },
+    show: null, writing: null, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0 },
   };
-  s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
+  welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
 }
 
@@ -36,14 +33,16 @@ export function formBand(s: State, typed: string): boolean {
 export const onStage = (b: BandState) => b.members.filter(m => m.stage);
 export const onSofa = (b: BandState) => b.members.filter(m => !m.stage);
 export const setlist = (b: BandState) => b.songs.slice(0, b.slots);
-const soldAt = (dept: string, product: string) => !!DEPARTMENTS.find(d => d.id == dept)?.products.some(p => p.id == product);
+/** The shop someone belongs to, which sells everything they can play. */
+const shopOf = (id: string) => DEPARTMENTS.findIndex(d => d.products.some(p => p.id == MEMBERS[id]!.plays));
+export const canPlay = (id: string, product: string) => DEPARTMENTS[shopOf(id)]!.products.some(p => p.id == product);
 
 /** What one person adds, before the setlist and quirks. */
 export const memberSound = (m: BandMember) => m.skill + m.grade + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
 
 export function sound(b: BandState, crowd = 0): number {
-  const on = onStage(b), strings = on.filter(m => soldAt('strings', m.product));
-  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (q.solo && strings.length == 1 && strings[0] == m ? q.solo : 0) + (q.crowd && crowd > BIG_CROWD ? q.crowd : 0) + (q.fan ? on.filter(m => soldAt(q.fan!, m.product)).length : 0); }, 0);
+  const on = onStage(b);
+  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
   const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
   // whole numbers until the end, so rounding down is exact
   return Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
@@ -77,9 +76,9 @@ export function collectShow(s: State): ShowResult | null {
   if (!b || !show || show.left > 0) return null;
   const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), improved: string[] = [], on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
   for (const m of on) {
-    const def = MEMBERS[m.id]!, before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * (def.quirk.learn ?? 1) * coach;
-    while (m.skill < def.max && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
-    if (m.skill >= def.max) m.practice = 0;
+    const before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * coach;
+    while (m.skill < MAX_SKILL && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
+    if (m.skill >= MAX_SKILL) m.practice = 0;
     if (m.skill > before) improved.push(m.id);
   }
   let rush: BandState['rush'] = null;
@@ -136,32 +135,22 @@ const find = (b: BandState | null, id: string) => b?.members.find(m => m.id == i
 /** The band can only be changed while everyone is in the garage. */
 export const canChange = (b: BandState | null): b is BandState => !!b && !b.show;
 
-/** Where a product is sold, open or not. */
-function shelfOf(s: State, product: string) {
-  for (const d of s.depts) { const i = deptDef(d).products.findIndex(p => p.id == product); if (i >= 0) return d.shelves[i]!; }
-  return null;
-}
+/** The shelf a product comes from, open or not. */
+const shelfOf = (s: State, id: string, product: string) => { const i = shopOf(id); return s.depts[i]?.shelves[DEPARTMENTS[i]!.products.findIndex(p => p.id == product)]; };
 
-const MANY = 7;
-/** What someone could play instead of what they hold: anything in stock that differs from it. held: the one a customer is being offered. */
+/** What someone could play instead of what they hold: anything in stock at their own shop that differs from it. held: the one a customer is being offered. */
 export function choices(s: State, id: string, held: string | null = null): { product: string; grade: number }[] {
-  const m = find(s.band, id);
-  if (!m) return [];
-  return s.depts.flatMap(d => d.shelves.flatMap((sh, i) => { const product = deptDef(d).products[i]!.id; return sh.open && sh.stock > (product == held ? 1 : 0) && (product != m.product || sh.grade != m.grade) ? [{ product, grade: sh.grade }] : []; }));
-}
-/** What to show of those. With many shops open that would be a wall of instruments, so each shop only offers its best for this person. */
-export function offers(s: State, id: string): { product: string; grade: number }[] {
-  const all = choices(s, id), m = find(s.band, id); if (!m || all.length <= MANY) return all;
-  const worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c });
-  return s.depts.flatMap(d => { const own = deptDef(d).products.map(p => p.id), here = all.filter(c => own.includes(c.product)); return here.length ? [here.reduce((a, b) => worth(b) >= worth(a) ? b : a)] : []; });
+  const m = find(s.band, id), shop = m && s.depts[shopOf(id)];
+  if (!m || !shop) return [];
+  return shop.shelves.flatMap((sh, i) => { const product = DEPARTMENTS[shopOf(id)]!.products[i]!.id; return sh.open && sh.stock > (product == held ? 1 : 0) && (product != m.product || sh.grade != m.grade) ? [{ product, grade: sh.grade }] : []; });
 }
 
 /** Takes one from the shelf, and the old one goes back in its place. */
 export function give(s: State, id: string, product: string, held: string | null = null): boolean {
   const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product);
   if (!canChange(b) || !m || !c) return false;
-  const before = memberSound(m), old = shelfOf(s, m.product);
-  shelfOf(s, product)!.stock--; if (old) old.stock++;
+  const before = memberSound(m), old = shelfOf(s, id, m.product);
+  shelfOf(s, id, product)!.stock--; if (old) old.stock++;
   m.product = product; m.grade = c.grade; if (memberSound(m) > before) b.stats.gifts++;
   return true;
 }
@@ -185,37 +174,12 @@ export function trade(s: State, one: string, other: string): boolean {
   return true;
 }
 
+/** A spot with nobody to stand on it would be money wasted. */
+export const wantsSpot = (b: BandState) => b.members.length > b.spots;
 export const nextSpot = (b: BandState) => SPOTS_FOR_SALE[b.spots - FIRST_SPOTS] ?? null;
 export function openSpot(s: State): boolean {
   const b = s.band, next = b && nextSpot(b);
-  if (!b || !next || fameLevel(s.fame) < next.level || !pay(s, next.cost)) return false;
+  if (!b || !next || !wantsSpot(b) || fameLevel(s.fame) < next.level || !pay(s, next.cost)) return false;
   b.spots++;
-  return true;
-}
-
-// ---- Finding new ones ----
-
-export const posterCost = (b: BandState) => Math.min(POSTER_MAX, POSTER_COST * POSTER_GROWTH ** b.posters);
-/** Who might answer a poster now. */
-export const newFaces = (s: State): string[] => s.band ? CAST.filter(m => fameLevel(s.fame) >= m.level && !find(s.band, m.id) && s.depts.some(d => soldAt(d.id, m.plays))).map(m => m.id) : [];
-
-export function putUpPoster(s: State, rnd: () => number): boolean {
-  const b = s.band, who = newFaces(s);
-  if (!b || b.poster || !who.length || !pay(s, posterCost(b))) return false;
-  b.poster = { total: POSTER_SECONDS, left: POSTER_SECONDS, answers: shuffled(who, rnd).slice(0, POSTER_ANSWERS) }; b.posters++;
-  return true;
-}
-/** Pick nobody. They may answer a later poster. */
-export function turnDown(s: State): boolean {
-  if (!s.band?.poster || s.band.poster.left > 0) return false;
-  s.band.poster = null;
-  return true;
-}
-
-/** Takes on someone who answered. They get a free stage spot, or else join the others on the sofa. */
-export function recruit(s: State, id: string): boolean {
-  const b = s.band, p = b?.poster;
-  if (!canChange(b) || !p || p.left > 0 || !p.answers.includes(id) || find(b, id)) return false;
-  b.members.push(arrive(id, freeStage(b))); b.poster = null; b.stats.recruits++;
   return true;
 }

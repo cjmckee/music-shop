@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface ShelfState {
   open: boolean;
@@ -51,14 +51,11 @@ export interface BandState {
   /** Stars are settled when they leave. Everything is paid on collecting. */
   show: (Timer & { venue: string; stars: number }) | null;
   writing: Timer | null;
-  poster: (Timer & { answers: string[] }) | null;
-  /** Put up so far, which sets the price. */
-  posters: number;
   /** What the last crowd wants to buy. */
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */
   goal: number;
-  stats: { shows: number; songs: number; gifts: number; recruits: number };
+  stats: { shows: number; songs: number; gifts: number };
 }
 
 export interface State {

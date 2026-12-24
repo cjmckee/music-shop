@@ -4,7 +4,7 @@ import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
-import { MEMBERS } from './content/band.ts';
+import { CAST, MEMBERS } from './content/band.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
@@ -23,7 +23,8 @@ import { money } from './ui/format.ts';
 
 /** A longer gap than this is time away, not a slow frame. */
 const AWAY_AFTER = 5, REPORT_AFTER = 60, SAVE_EVERY = 5;
-let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = false;
+let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = false, newcomer = '';
+const NOBODY = 'Nobody is free. The next shop will bring someone.';
 
 /** Run after anything that changes the game. */
 function changed() {
@@ -68,7 +69,8 @@ export const game = {
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
       // customers wait while the player is busy elsewhere, but the street itself never stops
-      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); }
+      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); if (state.band) newcomer = CAST[state.depts.length - 1]!.id; }
+      if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
       if (onBand()) garage.draw(state); else scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
       if ((sinceSave += dt) > SAVE_EVERY) { sinceSave = 0; save(); }
@@ -103,7 +105,7 @@ export const game = {
   invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
   /** Playtest only. */
   cheat: {
-    timers() { state.depts.forEach(d => { if (d.order) d.order.left = 0; }); const b = state.band; for (const t of [b?.show, b?.writing, b?.poster]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
+    timers() { state.depts.forEach(d => { if (d.order) d.order.left = 0; }); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
     cash() { state.cash += 50_000; changed(); },
     fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
   },
@@ -138,11 +140,9 @@ export const game = {
   /** To the sofa or the stage, asking who makes room when there is none. */
   move(id: string) { if (band.move(state, id)) { sfx.thud(); open(null); changed(); } else open({ kind: 'swap', id }); },
   swap(id: string | null, other: string) { if (!(id ? band.trade(state, id, other) : band.move(state, other))) return; sfx.thud(); open(null); changed(); },
-  tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast('Nobody is free. A poster might help.'); },
+  tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast(NOBODY); },
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
-  putUpPoster() { if (!band.putUpPoster(state, Math.random)) return; sfx.coin(); changed(); },
-  turnDown() { if (!band.turnDown(state)) return; sfx.tap(); open(null); changed(); },
-  recruit(id: string) { if (!band.recruit(state, id)) return; sfx.fanfare(); open(null); changed(); },
+  tapBox() { sfx.tap(); if (band.wantsSpot(state.band!)) open({ kind: 'spot' }); else toast(NOBODY); },
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },

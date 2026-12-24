@@ -49,11 +49,7 @@ export const keys: Shop = {
     ],
     bad: ['I never used that note anyway.', 'Now there is a gap. It smiles like my uncle.'],
   },
-  members: [
-  { id: 'cosima', name: 'Cosima', plays: 'grand', skill: 3, max: 5, charm: 5, level: 13, line: 'Bows for ten minutes. Plays for four.', quirk: { cash: .2 }, quirkText: '+20% cash', look: { skin: '#6b3f2a', hair: '#d8d4e8', style: 1, top: '#e8344e', legs: '#4a4468' } },
-  { id: 'olaf', name: 'Olaf', plays: 'accordion', skill: 4, max: 5, charm: 2, level: 13, line: 'Trained by nuns. Feared by nuns.', quirk: { fan: 'percussion' }, quirkText: '+1 Sound per percussion player', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#4a4468', legs: '#7a5a3a' } },
-  { id: 'tilly', name: 'Tilly', plays: 'melodica', skill: 1, max: 5, charm: 4, level: 13, line: 'Always breathes in when she should breathe out.', quirk: { songs: 1 }, quirkText: '+1 star for songs', look: { skin: '#c98253', hair: '#a06bf0', style: 2, top: '#ffc53d', legs: '#3f4a80' } },
-  ],
+  member: { id: 'cosima', name: 'Cosima', plays: 'grand', skill: 3, charm: 5, line: 'Bows for ten minutes. Plays for four.', quirk: { rush: 2 }, quirkText: 'Sales rush lasts x2', look: { skin: '#6b3f2a', hair: '#d8d4e8', style: 1, top: '#e8344e', legs: '#4a4468' } },
   goals: [
   { text: 'Open the Keys shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'keys' }, cash: 40000, fame: 700 },
   { text: 'Repair something in 5 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 5 }, cash: 40000, fame: 800 },

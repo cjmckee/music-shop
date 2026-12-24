@@ -48,11 +48,7 @@ export const electronic: Shop = {
     ],
     bad: ['It went pop, and now it smells of toast. I like toast.', 'Well, it did stop humming.'],
   },
-  members: [
-  { id: 'vee', name: 'Vee', plays: 'synth', skill: 4, max: 5, charm: 1, level: 15, line: 'May be a robot. Nobody has asked.', quirk: { fan: 'electronic' }, quirkText: '+1 Sound per electronic player', look: { skin: '#c3cfe0', hair: '#3aa7f0', style: 3, top: '#f4f1ff', legs: '#4a4468' } },
-  { id: 'tick', name: 'Tick', plays: 'drummachine', skill: 1, max: 5, charm: 4, level: 15, line: 'Pressed play in March. Has not stopped it since.', quirk: { rush: 2 }, quirkText: 'Sales rush lasts x2', look: { skin: '#c98253', hair: '#f2b33d', style: 5, top: '#ff8fb8', legs: '#3f4a80' } },
-  { id: 'mags', name: 'Mags', plays: 'decks', skill: 3, max: 5, charm: 5, level: 15, line: 'In bed by nine. In the morning.', quirk: { crowd: 3 }, quirkText: '+3 Sound for crowds over 50', look: { skin: '#f0b083', hair: '#d8d4e8', style: 6, top: '#a06bf0', legs: '#5b3a4a' } },
-  ],
+  member: { id: 'vee', name: 'Vee', plays: 'synth', skill: 3, charm: 1, line: 'May be a robot. Nobody has asked.', quirk: { crowd: 3 }, quirkText: '+3 Sound for crowds over 50', look: { skin: '#c3cfe0', hair: '#3aa7f0', style: 3, top: '#f4f1ff', legs: '#4a4468' } },
   goals: [
   { text: 'Open the Electronic shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'electronic' }, cash: 80000, fame: 1500 },
   { text: 'Repair something in 6 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 6 }, cash: 80000, fame: 1500 },

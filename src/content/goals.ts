@@ -69,11 +69,11 @@ export const NOISE_GOAL = { text: 'Find out what that noise is', cash: 500, fame
 // The band has a list of its own, so nobody has to finish the shop's goals first. Work already done always counts,
 // so no goal can become impossible.
 export type BandTest =
-  | { kind: 'count'; stat: 'shows' | 'songs' | 'gifts' | 'recruits' }
+  | { kind: 'count'; stat: 'shows' | 'songs' | 'gifts' }
   /** 4 stars there, which opens the next one. */
   | { kind: 'venue'; id: string }
-  /** Someone else has taken a founder's place on stage. */
-  | { kind: 'replace' };
+  /** This many people in the band. */
+  | { kind: 'members'; n: number };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
@@ -83,8 +83,8 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Give someone a better instrument', hint: 'Tap someone in the band.', test: { kind: 'count', stat: 'gifts' }, cash: 600, fame: 25 },
   { text: 'Get 4 stars at the shop floor', hint: BETTER, test: { kind: 'venue', id: 'floor' }, cash: 800, fame: 40 },
   { text: 'Get 4 stars at the backyard party', hint: BETTER, test: { kind: 'venue', id: 'yard' }, cash: 1500, fame: 60 },
-  { text: 'Find a third member', hint: 'Put up a poster. People answer from fame level 6.', test: { kind: 'count', stat: 'recruits' }, cash: 1500, fame: 60 },
+  { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
-  { text: 'Replace Dot or Moe', hint: 'Someone else on stage, one of them on the sofa.', test: { kind: 'replace' }, cash: 3000, fame: 80 },
+  { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
 ];

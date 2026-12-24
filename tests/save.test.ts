@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAST } from '../src/content/band.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { openDepartment, order } from '../src/sim/actions.ts';
 import { fromCode, parseSave, toCode } from '../src/sim/save.ts';
@@ -17,15 +18,19 @@ const V4 = {
 };
 const V5 = { ...structuredClone(V4), v: 5, stats: { ...V4.stats, tuned: 7 }, depts: V4.depts.map(d => ({ ...d, fixed: 5 })) };
 const { gone: _, ...everyone6 } = structuredClone(V5.band), V6 = { ...structuredClone(V5), v: 6, band: everyone6 };
+// one musician for each shop. Moe takes over from Nan, and Theo hands on to Dot, who was already better. And the poster is paid back
+const { poster: _p, posters: _n, ...band7 } = structuredClone(V6.band), V7 = {
+  ...structuredClone(V6), v: 7, cash: 742 + 16000, band: { ...band7, members: [band7.members[0]!, { ...band7.members[2]!, id: 'moe' }], stats: { shows: 9, songs: 2, gifts: 3 } },
+};
 
 const played = () => { const s = newGame(1000); s.cash = 5000; openDepartment(s); order(s, 1, 0); return s; };
 
 describe('saves', () => {
-  it('loads version 6 exactly', () => expect(parseSave(structuredClone(V6))).toEqual(V6));
-  it('upgrades versions 1 to 5, keeping everything', () => {
-    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 6, depts: old.depts.map(d => ({ ...d, fixed: old.stats.tuned })) });
+  it('loads version 7 exactly', () => expect(parseSave(structuredClone(V7))).toEqual(V7));
+  it('upgrades versions 1 to 6, keeping everything', () => {
+    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 7, depts: old.depts.map(d => ({ ...d, fixed: old.stats.tuned })) });
     const tuned = structuredClone(V4); tuned.stats.tuned = 3; tuned.depts.push({ ...structuredClone(V4.depts[0]!), id: 'percussion', order: null as never }); expect(parseSave(tuned)!.depts.map(d => d.fixed)).toEqual([3, 0]);
-    expect(parseSave(structuredClone(V5))).toEqual(V6); expect(parseSave({ ...structuredClone(V5), band: null })!.band).toBeNull(); expect(parseSave(structuredClone(V4))).toEqual({ ...fixed(V4), band: V6.band }); expect(parseSave(structuredClone(V3))).toEqual({ ...fixed(V3), band: null });
+    expect(parseSave(structuredClone(V6))).toEqual(V7); expect(parseSave(structuredClone(V5))).toEqual(V7); expect(parseSave({ ...structuredClone(V5), band: null })!.band).toBeNull(); expect(parseSave(structuredClone(V4))).toEqual({ ...fixed(V4), cash: V7.cash, band: V7.band }); expect(parseSave(structuredClone(V3))).toEqual({ ...fixed(V3), band: null });
     const now = (old: typeof V1) => ({ ...fixed(old), boost: 0, band: null, stats: { ...old.stats, visitors: 0 }, goal: { ...old.goal, base: { ...old.goal.base, visitors: 0 } } });
     expect(parseSave(structuredClone(V2))).toEqual(now(V2));
     expect(parseSave(structuredClone(V1))).toEqual({ ...now(V1), depts: V1.depts.map(d => ({ ...d, fixed: 0, shelves: d.shelves.map(s => ({ ...s, grade: 0 })) })) });
@@ -35,15 +40,20 @@ describe('saves', () => {
     expect([5, 6, 12, 17, 18].map(i => at(V1, i))).toEqual(['Upgrade the Strings shop', 'Sell 25 instruments', 'Open the Percussion shop', 'Buy 12 upgrades', 'Raise 3 instruments to Pro']);
     expect([6, 12, 13, 19].map(i => at(V2, i))).toEqual(['Raise an instrument to Standard', 'Help 10 customers', 'Open the Percussion shop', 'Raise 3 instruments to Pro']);
   });
+  it('hands skill and quality to the one musician who stays, and adds whoever is missing', () => {
+    const who = (id: string, skill: number, product: string, grade: number, stage: boolean) => ({ id, skill, practice: 1, product, grade, stage }), shop = structuredClone(V6.depts[0]!);
+    const old = { ...structuredClone(V6), depts: ['strings', 'percussion', 'brass'].map(id => ({ ...structuredClone(shop), id, order: null })), band: { ...structuredClone(V6.band), poster: null, spots: 3, members: [who('dot', 2, 'drums', 1, false), who('bex', 4, 'electric', 2, true), who('harold', 4, 'ukulele', 3, true)] } };
+    const s = parseSave(old)!; expect(s.cash).toBe(742); expect(s.band!.members).toEqual([who('dot', 4, 'electric', 2, true), who('moe', 4, 'bongos', 3, true), { id: 'gus', skill: 2, practice: 0, product: 'tuba', grade: 0, stage: false }]);
+  });
   it('survives being stored and read back', () => { const s = played(); expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s); });
   it('moves between devices as a code, even with line breaks', () => { const s = played(), c = toCode(s); expect(fromCode(c)).toEqual(s); expect(fromCode(' ' + c.replace(/(.{40})/g, '$1\n'))).toEqual(s); });
   it('moves a band with any name as a code', () => { const s = parseSave(structuredClone(V4))!; expect(fromCode(toCode(s))).toEqual(s); });
   it('repairs a broken band', () => {
-    const load = (change: object) => parseSave({ ...structuredClone(V4), band: { ...structuredClone(V4.band), ...change } })!.band!, everyone = ['dot', 'moe', 'theo', 'harold', 'nan', 'olive', 'bex'].map(id => ({ id, stage: true }));
-    const full = load({ members: [...everyone, { id: 'dot' }, { id: 'constructor' }, null], spots: 99 }); expect(full.members.map(m => m.id)).toEqual(['dot', 'moe', 'theo', 'harold', 'nan', 'olive', 'bex']); expect(full.members.filter(m => m.stage)).toHaveLength(5);
-    expect(load({ members: [{ id: 'dot', skill: 99, product: 'kazoo', grade: -1 }] }).members).toEqual([{ id: 'dot', skill: 3, practice: 0, product: 'ukulele', grade: 0, stage: true }]);
+    const load = (change: object) => parseSave({ ...structuredClone(V4), band: { ...structuredClone(V4.band), ...change } })!.band!, everyone = CAST.map(m => ({ id: m.id, stage: true }));
+    const full = load({ members: [...everyone, { id: 'dot' }, { id: 'constructor' }, null], spots: 99 }); expect(full.members.map(m => m.id)).toEqual(CAST.map(m => m.id)); expect(full.members.filter(m => m.stage)).toHaveLength(5);
+    expect(load({ members: [{ id: 'dot', skill: 99, product: 'kazoo', grade: -1 }] }).members).toEqual([{ id: 'dot', skill: 5, practice: 0, product: 'ukulele', grade: 0, stage: true }]);
     expect(load({ name: '<b>' + 'x'.repeat(50) }).name).toHaveLength(24); expect(load({ name: null }).name).toBe('The Band');
-    expect(load({ show: { venue: 'moon' }, poster: { answers: ['dot'] }, rush: { products: ['kazoo'], left: 5 }, songs: 3, writing: { left: NaN } })).toMatchObject({ show: null, poster: null, rush: null, songs: [], writing: { total: 1, left: 0 } });
+    expect(load({ show: { venue: 'moon' }, rush: { products: ['kazoo'], left: 5 }, songs: 3, writing: { left: NaN } })).toMatchObject({ show: null, rush: null, songs: [], writing: { total: 1, left: 0 } });
     for (const band of [5, 'x', {}, { members: [{ id: 'nobody' }] }]) expect(parseSave({ ...V4, band })!.band).toBeNull();
   });
   it('refuses codes that are cut short, changed or not ours', () => { const c = toCode(played()); for (const bad of [c.slice(0, -5), c.replace(/.$/, 'x'), '', 'hello', 'MUSICSHOP.1.abc']) expect(fromCode(bad)).toBeNull(); });

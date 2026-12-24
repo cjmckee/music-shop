@@ -48,11 +48,7 @@ export const woodwind: Shop = {
     ],
     bad: ['That was a good hole. It is a bit offended.', 'It squeaks in tune now. I will take it.'],
   },
-  members: [
-  { id: 'pip', name: 'Pip', plays: 'sax', skill: 3, max: 5, charm: 5, level: 11, line: 'Winks mid-solo. Has walked off a stage.', quirk: { fame: .15 }, quirkText: '+15% fame', look: { skin: '#6b3f2a', hair: '#f2b33d', style: 6, top: '#ff8fb8', legs: '#7a5a3a' } },
-  { id: 'opal', name: 'Opal', plays: 'clarinet', skill: 4, max: 5, charm: 2, level: 11, line: 'Taught by a snake. The snake was stricter.', quirk: { coach: 2 }, quirkText: 'Everyone learns x2', look: { skin: '#ffd3ae', hair: '#3b2a3f', style: 1, top: '#4a4468', legs: '#3f4a80' } },
-  { id: 'wim', name: 'Wim', plays: 'recorder', skill: 1, max: 5, charm: 4, level: 11, line: 'Only plays Hot Cross Buns. It is devastating.', quirk: { fan: 'strings' }, quirkText: '+1 Sound per string player', look: { skin: '#f0b083', hair: '#f2b33d', style: 0, top: '#38c7c0', legs: '#5b3a4a' } },
-  ],
+  member: { id: 'wim', name: 'Wim', plays: 'recorder', skill: 2, charm: 4, line: 'Only plays Hot Cross Buns. It is devastating.', quirk: { songs: 1 }, quirkText: '+1 star for songs', look: { skin: '#f0b083', hair: '#f2b33d', style: 0, top: '#38c7c0', legs: '#5b3a4a' } },
   goals: [
   { text: 'Help 100 customers', hint: 'Tap a customer with a speech bubble, then pick what they are describing.', test: { kind: 'count', stat: 'helped', n: 100 }, cash: 10000, fame: 200 },
   { text: 'Buy 45 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 45 }, cash: 15000, fame: 250 },

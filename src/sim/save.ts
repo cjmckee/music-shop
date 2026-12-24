@@ -1,10 +1,11 @@
-import { MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
+import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
 import { MAX_UPGRADE } from '../content/upgrades.ts';
-import { cleanName, sortSongs } from './band.ts';
+import { canPlay, cleanName, sortSongs } from './band.ts';
+import { welcome } from './roster.ts';
 import { newGame, SAVE_VERSION, type BandMember, type BandState, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
@@ -20,6 +21,21 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   4: old => ({ ...old, v: 5, depts: old.depts.map((d: any, i: number) => ({ ...d, fixed: i ? 0 : old.stats?.tuned })) }),
   // 6: the sofa has room for everybody, so nobody leaves any more. Anyone who did may answer a poster again
   5: old => { if (!old.band) return { ...old, v: 6 }; const { gone: _, ...band } = old.band; return { ...old, v: 6, band }; },
+  // 7: one musician for each shop. Everyone hands what they learned, and the quality of their instrument, to whoever stays.
+  // Posters are gone, so one still up is paid back. parseSave adds anyone who is missing
+  6: old => {
+    if (!old.band) return { ...old, v: 7 };
+    const { poster, posters, ...band } = old.band, members = Object.entries(HEIRS).flatMap(([id, before]) => {
+      const all = list(band.members).filter((m: any) => m?.id == id || before.includes(m?.id)); if (!all.length) return [];
+      const best = all.reduce((a, b) => num(b.skill) > num(a.skill) ? b : a);
+      return [{ ...best, id, grade: Math.max(...all.map(m => num(m.grade))), stage: all.some(m => m.stage) }];
+    });
+    return { ...old, v: 7, cash: num(old.cash) + (poster ? Math.min(16000, 1000 * 4 ** (num(posters, 1) - 1)) : 0), band: { ...band, members } };
+  },
+};
+/** Who took over from whom in version 7. */
+const HEIRS: Record<string, string[]> = {
+  dot: ['theo', 'bex', 'vic'], moe: ['harold', 'nan', 'olive'], gus: ['juno', 'bea'], wim: ['pip', 'opal'], cosima: ['olaf', 'tilly'], vee: ['tick', 'mags'], fergus: ['hettie', 'clem'], seraphina: ['florian', 'barnaby'],
 };
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
@@ -36,19 +52,19 @@ function parseBand(b: any): BandState | null {
   for (const m of list(b.members)) {
     if (typeof m?.id != 'string' || !Object.hasOwn(MEMBERS, m.id) || members.some(x => x.id == m.id)) continue;
     const def = MEMBERS[m.id]!, on = !!m.stage && members.filter(x => x.stage).length < spots;
-    members.push({ id: m.id, skill: whole(m.skill, def.skill, def.max), practice: num(m.practice), product: Object.hasOwn(PRODUCTS, m.product) ? m.product : def.plays, grade: whole(m.grade, 0, MAX_GRADE), stage: on });
+    members.push({ id: m.id, skill: whole(m.skill, def.skill, MAX_SKILL), practice: num(m.practice), product: canPlay(m.id, m.product) ? m.product : def.plays, grade: whole(m.grade, 0, MAX_GRADE), stage: on });
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
-  const p = b.poster, answers = unique(p?.answers, MEMBERS).filter(id => !members.some(m => m.id == id)), rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue);
+  const rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue);
   return {
     name: cleanName(String(b.name ?? '')) || 'The Band', members,
-    spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length), posters: whole(b.posters),
+    spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length),
     songs: sortSongs(list(b.songs).filter(x => typeof x?.name == 'string').map(x => ({ name: x.name, stars: whole(x.stars, 1, 5) }))),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5) } : null,
-    writing: b.writing ? timer(b.writing) : null, poster: answers.length ? { ...timer(p), answers } : null,
+    writing: b.writing ? timer(b.writing) : null,
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
-    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), recruits: whole(b.stats?.recruits) },
+    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts) },
   };
 }
 
@@ -60,7 +76,7 @@ export function parseSave(raw: unknown): State | null {
   const base = newGame(num(d.seen)), stats = (x: any) => Object.fromEntries(Object.keys(base.stats).map(k => [k, num(x?.[k])])) as unknown as State['stats'];
   // departments are kept in street order, so entry i must be department i
   if (d.depts.length > DEPARTMENTS.length || d.depts.some((x: any, i: number) => x?.id != DEPARTMENTS[i]!.id || !Array.isArray(x.shelves))) return null;
-  return {
+  const s: State = {
     v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, o = x.order;
@@ -71,6 +87,8 @@ export function parseSave(raw: unknown): State | null {
       };
     }),
   };
+  welcome(s);
+  return s;
 }
 
 const sum = (t: string) => { let h = 5381; for (const c of t) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };

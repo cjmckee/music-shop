@@ -4,7 +4,7 @@ import { deptDef, type State } from './state.ts';
 export type SimEvent =
   | { type: 'sale'; dept: number; shelf: number; units: number; cash: number }
   | { type: 'delivered'; dept: number; shelf: number }
-  | { type: 'show' | 'song' | 'poster' };
+  | { type: 'show' | 'song' };
 
 /** Sales stop after this long away. Deliveries and everything the band is doing always finish. */
 export const OFFLINE_CAP = 4 * 3600;
@@ -36,11 +36,11 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null) {
   runBand(s, dt, events);
 }
 
-/** Shows, songs and posters. A finished one stays at 0 until the player collects it. */
+/** Shows and songs. A finished one stays at 0 until the player collects it. */
 function runBand(s: State, dt: number, events: SimEvent[]) {
   const b = s.band;
   if (!b) return;
-  for (const [type, t] of [['show', b.show], ['song', b.writing], ['poster', b.poster]] as const) {
+  for (const [type, t] of [['show', b.show], ['song', b.writing]] as const) {
     if (!t || t.left <= 0 || (t.left -= dt) > 1e-9) continue;
     t.left = 0; events.push({ type });
   }

@@ -12,7 +12,7 @@ import { woodwind } from './shops/woodwind.ts';
  * Everything a later shop brings, in a file of its own. The first three are spread over departments.ts, repairs.ts,
  * band.ts and goals.ts. A shop also needs its drawings in src/art/shops, and its job in src/ui/jobs.
  */
-export interface Shop { department: Department; repair: Repair; members: Member[]; goals: Goal[] }
+export interface Shop { department: Department; repair: Repair; member: Member; goals: Goal[] }
 
 /** In street order. Saves remember shops and goals by position, so new ones go at the end. */
 export const SHOPS: Shop[] = [woodwind, keys, electronic, folk, orchestra];

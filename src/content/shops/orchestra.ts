@@ -48,11 +48,7 @@ export const orchestra: Shop = {
     ],
     bad: ['It is a bit diagonal. So is my playing.', 'Two strings on one pin. They look cosy.'],
   },
-  members: [
-  { id: 'florian', name: 'Florian', plays: 'violin', skill: 4, max: 5, charm: 2, level: 19, line: 'Passes a hat round after every note. It is your hat.', quirk: { cash: .3 }, quirkText: '+30% cash', look: { skin: '#ffd3ae', hair: '#8a4b2a', style: 3, top: '#b3223f', legs: '#2f2a45' } },
-  { id: 'barnaby', name: 'Barnaby', plays: 'cello', skill: 1, max: 5, charm: 4, level: 19, line: 'Hugs the cello for an hour. Then the concert is over.', quirk: { fan: 'orchestra' }, quirkText: '+1 Sound per orchestra player', look: { skin: '#6b3f2a', hair: '#d8d4e8', style: 4, top: '#2f8f83', legs: '#5b3a4a' } },
-  { id: 'seraphina', name: 'Seraphina', plays: 'harp', skill: 4, max: 5, charm: 5, level: 19, line: 'Carried the harp up nine floors. Wrong building.', quirk: { fame: .25 }, quirkText: '+25% fame', look: { skin: '#c98253', hair: '#f4f1ff', style: 1, top: '#7a3fd0', legs: '#4a4468' } },
-  ],
+  member: { id: 'seraphina', name: 'Seraphina', plays: 'harp', skill: 4, charm: 5, line: 'Carried the harp up nine floors. Wrong building.', quirk: { each: 1 }, quirkText: '+1 Sound for everyone on stage', look: { skin: '#c98253', hair: '#f4f1ff', style: 1, top: '#7a3fd0', legs: '#4a4468' } },
   goals: [
   { text: 'Open the Orchestra shop', hint: 'Swipe left to the last lot on the street.', test: { kind: 'department', id: 'orchestra' }, cash: 500000, fame: 6000 },
   { text: 'Repair something in 8 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 8 }, cash: 600000, fame: 7000 },

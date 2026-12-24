@@ -11,7 +11,6 @@ import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, request
 import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
-import { MEMBERS } from '../src/content/band.ts';
 import { VENUES } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
 
@@ -47,10 +46,6 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   band.collectSong(s, rnd, helps && rnd() < .8); band.write(s);
   while (claimBandGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
-    if (b.poster && b.poster.left <= 0) {
-      const limit = (id: string) => MEMBERS[id]!.max * 2 + MEMBERS[id]!.skill, best = [...b.poster.answers].sort((x, y) => limit(y) - limit(x))[0]!;
-      band.recruit(s, best);
-    }
     // the goals suggest a first show before anything else
     if (b.stats.shows) for (const m of b.members) {
       const worth = (c: { product: string; grade: number }) => band.memberSound({ ...m, ...c }), top = band.choices(s, m.id).sort((x, y) => worth(y) - worth(x))[0];
@@ -62,7 +57,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
     const go = VENUES.slice(0, b.venues).sort((x, y) => worth(y) - worth(x))[0];
     if (go) band.play(s, go.id);
   }
-  const spot = band.nextSpot(b), wants = [spot && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null, !b.poster && band.newFaces(s).length && (b.members.length < b.spots + 1 || band.onStage(b).some(m => MEMBERS[m.id]!.max < 4)) ? { cost: band.posterCost(b), buy: () => band.putUpPoster(s, rnd) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
+  const spot = band.nextSpot(b), wants = [spot && band.wantsSpot(b) && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
   return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();
 }
 

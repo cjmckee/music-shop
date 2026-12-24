@@ -105,9 +105,9 @@ At **Fame Level 5 with two departments open**, two regulars, Dot and Moe, are ca
 
 ### Members
 
-Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. Up to five are on stage and the rest wait on the sofa, which has no limit. New ones answer posters, and nobody ever leaves.
+Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. **Each shop has one musician,** who joins when it opens and only plays what that shop sells, so there are eight in all. Up to five are on stage and the rest wait on the sofa.
 
-- **Skill** adds to the band's Sound, and grows with every show up to that person's limit.
+- **Skill** adds to the band's Sound, and grows with every show, up to 5 for everyone.
 - **Charm** adds fame to every show.
 - **Quirk** example: *"Always late. The entrance is incredible."* +5% fame.
 
@@ -257,7 +257,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Regulars, the noise in the garage, naming, Dot and Moe
 - The Band tab: songs, a setlist, all five local venues, reviews and a sales rush
-- Members: skill, instruments from the shop, the sofa, stage spots and posters
+- Members: skill, instruments from the shop, the sofa and stage spots
 - Songwriting minigame, ten band goals, and playtest buttons to skip waits
 
 **Done when** a player can go from a new game to a first show, and band fame visibly speeds up the shop.

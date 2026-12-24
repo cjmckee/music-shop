@@ -168,11 +168,11 @@ describe('goals', () => {
 });
 
 describe('later shops', () => {
-  it('bring drawings, a finish, a repair, three musicians and goals', () => {
-    for (const { department: d, repair, members, goals } of SHOPS) {
+  it('bring drawings, a finish, a repair, a musician and goals', () => {
+    for (const { department: d, repair, member, goals } of SHOPS) {
       const art = SHOP_ART[d.id]!; expect(art, d.id).toBeDefined();
       for (const p of d.products) { expect(hasArt(p.id), p.id).toBe(true); expect(hasFinishes(p.id), p.id).toBe(true); expect(p.clues, p.id).toHaveLength(4); }
-      expect(members).toHaveLength(3); for (const m of members) expect(d.products.map(p => p.id)).toContain(m.plays); expect(goals.length).toBeGreaterThan(3);
+      expect(d.products.map(p => p.id)).toContain(member.plays); expect(goals.length).toBeGreaterThan(3);
       for (const c of repair.cases) { if (c.stuck) expect(hasArt(c.stuck), c.stuck).toBe(true); if (c.only) expect(d.products.map(p => p.id)).toContain(c.only); }
     }
     const looks = CAST.map(m => Object.values(m.look).join()); expect(new Set(looks).size).toBe(looks.length); expect(new Set(CAST.map(m => m.id)).size).toBe(CAST.length); expect(new Set(CAST.map(m => m.name)).size).toBe(CAST.length); expect(new Set(GOALS.map(g => g.text)).size).toBeGreaterThan(GOALS.length - 4);

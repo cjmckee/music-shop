@@ -4,6 +4,29 @@
 
 The pictures are the mockups it was built from. The game is the real version. To open them, run `npm run dev` and visit `/docs/band/screens.html#home`. The names are `noise`, `meet`, `home`, `member`, `show`, `away`, `review`, `poster`, `swap` and `later`.
 
+## Changed since: one musician for each shop
+
+The rest of this page describes the first design, with posters and a long list of people. Now there are eight, one for each shop. This replaces every part about posters, limits and picking newcomers.
+
+- **They join when their shop opens,** on a free stage spot or else the sofa. No posters.
+- **They only play what their shop sells,** so there are three instruments to choose from, one of them their favorite.
+- **Everyone can reach skill 5.** With nobody to replace Dot and Moe, a limit would only be a dead end.
+- **The choice left is which five of the eight go on stage.** Every quirk is a different kind.
+- **A stage spot can only be bought when somebody is waiting for one.**
+
+| Shop | Musician | Favorite | Skill | Charm | Quirk |
+|---|---|---|---|---|---|
+| Strings | Dot | Ukulele | 1 | 2 | +5% fame |
+| Percussion | Moe | Bongos | 1 | 1 | +5% cash |
+| Brass | Gus | Tuba | 2 | 3 | Shows take 20% less time |
+| Woodwind | Wim | Recorder | 2 | 4 | +1 star for songs |
+| Keys | Cosima | Grand piano | 3 | 5 | Sales rush lasts x2 |
+| Electronic | Vee | Synthesizer | 3 | 1 | +3 Sound for crowds over 50 |
+| Folk | Fergus | Bagpipes | 4 | 5 | Everyone learns x2 |
+| Orchestra | Seraphina | Concert harp | 4 | 5 | +1 Sound for everyone on stage |
+
+Save version 7 hands the best skill and instrument quality of everyone who left to the musician who stays.
+
 ## In short
 
 - Two regulars are caught jamming in your garage. You name the band, and a **Band tab** appears.

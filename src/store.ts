@@ -24,7 +24,8 @@ export type Sheet =
   /** Who changes places with this person. null: who takes the empty spot. */
   | { kind: 'swap'; id: string | null }
   | { kind: 'spot' }
-  | { kind: 'faces' }
+  /** Someone came with a new shop. */
+  | { kind: 'joined'; id: string }
   /** Everyone on the sofa, when there are too many to tap. */
   | { kind: 'sofa' }
   | { kind: 'review'; result: ShowResult }

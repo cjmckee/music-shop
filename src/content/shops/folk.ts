@@ -49,11 +49,7 @@ export const folk: Shop = {
     ],
     bad: ['A bald spot! My uncle has one too. They will get along.', 'You rubbed a note off. I never liked that one.'],
   },
-  members: [
-  { id: 'hettie', name: 'Hettie', plays: 'harmonica', skill: 1, max: 5, charm: 3, level: 17, line: 'Falls asleep with it in. Snores in tune.', quirk: { learn: 3 }, quirkText: 'Learns x3', look: { skin: '#f0b083', hair: '#f2b33d', style: 1, top: '#a06bf0', legs: '#7a5a3a' } },
-  { id: 'clem', name: 'Clem', plays: 'banjo', skill: 4, max: 5, charm: 2, level: 17, line: 'Plays faster than anyone asked for.', quirk: { cash: .25 }, quirkText: '+25% cash', look: { skin: '#6b3f2a', hair: '#d8d4e8', style: 5, top: '#ff6a5a', legs: '#3f4a80' } },
-  { id: 'fergus', name: 'Fergus', plays: 'bagpipes', skill: 3, max: 5, charm: 5, level: 17, line: 'Was told to practice outside. Outside complained.', quirk: { fan: 'woodwind' }, quirkText: '+1 Sound per woodwind player', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#3a9455', legs: '#a8323e' } },
-  ],
+  member: { id: 'fergus', name: 'Fergus', plays: 'bagpipes', skill: 4, charm: 5, line: 'Was told to practice outside. Outside complained.', quirk: { coach: 2 }, quirkText: 'Everyone learns x2', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#3a9455', legs: '#a8323e' } },
   goals: [
   { text: 'Open the Folk shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'folk' }, cash: 200000, fame: 3000 },
   { text: 'Repair something in 7 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 7 }, cash: 200000, fame: 3000 },

@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, press, saved, start, tapStreet, test } from './play.ts';
 import { CAST } from '../src/content/band.ts';
+import { DEPARTMENTS } from '../src/content/departments.ts';
 import { formBand } from '../src/sim/band.ts';
+import { welcome } from '../src/sim/roster.ts';
 import { newDept, type State } from '../src/sim/state.ts';
 
 /** Fame level 5 with both shops open, so there is a noise in the garage. */
@@ -104,11 +106,11 @@ test('a shop from before the band opens with everything in it, and hears the noi
   await expect(page.locator('#cash')).toContainText('4,321');
   await expect(page.locator('#goal')).toContainText('Find out what that noise is');
   const s = await saved(page);
-  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([6, null, 4321, 760, 2, 18, 40]);
+  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([7, null, 4321, 760, 2, 18, 40]);
 });
 
 test('a better instrument changes Sound and the shelf, but not during a show', async ({ page }) => {
-  await start(page, s => { named(s); Object.assign(s.depts[0]!.shelves[0]!, { grade: 2, stock: 200, progress: -1 }); });
+  await start(page, s => { named(s); Object.assign(s.depts[0]!.shelves[0]!, { grade: 2, stock: 200, progress: -1 }); Object.assign(s.depts[0]!.shelves[2]!, { open: true, stock: 50 }); });
   await tab(page, 'Band');
   await press(page, 'Dot');
   const before = await saved(page), sold = before.stats.sold;
@@ -118,7 +120,7 @@ test('a better instrument changes Sound and the shelf, but not during a show', a
   const after = await saved(page), dot = after.band!.members[0]!;
   // the old ukulele goes back, so the shelf is only down by what was sold meanwhile
   expect([dot.grade, after.depts[0]!.shelves[0]!.stock, after.band!.stats.gifts]).toEqual([2, 200 - after.stats.sold + sold, 1]);
-  await page.locator('[data-item=tambourine]').click();
+  await page.locator('[data-item=electric]').click();
   await expect(page.locator('.pick.now')).toContainText('Sound 1');
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Play a show' }).click();
@@ -127,13 +129,13 @@ test('a better instrument changes Sound and the shelf, but not during a show', a
 });
 
 test('people rest on the sofa and swap places by tapping the garage', async ({ page }) => {
-  await start(page, s => { named(s); s.band!.members.push({ id: 'theo', skill: 2, practice: 0, product: 'acoustic', grade: 0, stage: false }); });
+  await start(page, s => { named(s); s.depts.push(newDept('brass', 8)); welcome(s); });
   await tab(page, 'Band');
   // the first seat on the sofa
   await expect(async () => {
     const [x, y] = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const scale = Math.floor(c.width / 178), k = c.width / c.clientWidth / scale, r = c.getBoundingClientRect(); return [r.left + 13 / k, r.bottom - 48 / k]; });
     await page.touchscreen.tap(x!, y!);
-    await expect(page.getByRole('heading', { name: 'Theo' })).toBeVisible({ timeout: 300 });
+    await expect(page.getByRole('heading', { name: 'Gus' })).toBeVisible({ timeout: 300 });
   }).toPass();
   await page.getByRole('button', { name: 'Go on stage' }).click();
   await page.locator('[data-member=dot]').click();
@@ -142,7 +144,7 @@ test('people rest on the sofa and swap places by tapping the garage', async ({ p
   await page.getByRole('button', { name: 'Rest on the sofa' }).click();
   await expect(page.locator('#sheet')).toHaveCount(0);
   const { members } = (await saved(page)).band!;
-  expect(members.map(m => [m.id, m.stage])).toEqual([['theo', true], ['moe', false], ['dot', false]]);
+  expect(members.map(m => [m.id, m.stage])).toEqual([['gus', true], ['moe', false], ['dot', false]]);
 });
 
 for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriting game by ${how}`, async ({ page }) => {
@@ -163,27 +165,25 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
   await expect(page.getByRole('button', { name: /^Room for another song/ })).toBeDisabled();
 });
 
-test('a poster brings new people, who wait until someone picks', async ({ page }) => {
-  await start(page, s => { named(s); s.fame = 1400; s.cash = 20_000; });
+test('a new shop brings its musician, who then wants a stage spot', async ({ page }) => {
+  await start(page, s => { named(s); s.fame = 1400; s.cash = 40_000; });
   await tab(page, 'Band');
-  await page.getByRole('button', { name: /^Put up a poster/ }).click();
-  await expect(page.getByRole('button', { name: /^The poster is up/ })).toBeDisabled();
-  await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.band.poster.left = 0; s.seen += 60_000; localStorage.setItem(key, JSON.stringify(s)); sessionStorage.setItem('poster', JSON.stringify(s)); }, 'music-shop-save');
-  // the page saves over it on closing, so put it back before the game starts
-  await page.addInitScript(() => { const s = sessionStorage.getItem('poster'); if (s) { sessionStorage.removeItem('poster'); localStorage.setItem('music-shop-save', s); } });
-  await page.reload();
+  await press(page, 'Boxes');
+  await expect(page.locator('#toast')).toContainText('The next shop will bring someone');
+  await expect(page.locator('#sheet')).toHaveCount(0);
+  await tab(page, 'Shop');
+  await press(page, 'Build next shop');
+  await page.getByRole('button', { name: /^Build it/ }).click();
+  await expect(page.getByRole('heading', { name: 'Gus joins the band!' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Welcome to the garage' }).click();
   await tab(page, 'Band');
-  await page.getByRole('button', { name: 'See who came' }).click();
-  await expect(page.locator('.who')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Close' }).click();
   await press(page, 'Boxes');
   await page.getByRole('button', { name: /^Make a stage spot/ }).click();
-  await page.getByRole('button', { name: 'See who came' }).click();
-  await page.getByRole('button', { name: /^Pick / }).first().click();
+  await press(page, 'Gus');
+  await expect(page.locator('#sheet .pick')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Go on stage' }).click();
   await expect(page.locator('#sheet')).toHaveCount(0);
-  const s = await saved(page), b = s.band!;
-  expect([b.spots, b.members.length, b.members[2]!.stage, b.poster, b.posters]).toEqual([3, 3, true, null, 1]);
-  await expect(page.getByRole('button', { name: /^Put up a poster/ })).toContainText('$4,000');
+  expect((await saved(page)).band!.members.map(m => [m.id, m.stage])).toEqual([['dot', true], ['moe', true], ['gus', true]]);
 });
 
 test('from the very start to a first show with the playtest buttons', async ({ page }) => {
@@ -231,14 +231,13 @@ test('the goal bar goes away when nothing is left, on both tabs', async ({ page 
 });
 
 test('a full sofa opens a list, and everyone on it can be reached', async ({ page }) => {
-  await start(page, s => { named(s); s.band!.members.push(...CAST.slice(2).map(m => ({ id: m.id, skill: m.skill, practice: 0, product: m.plays, grade: 0, stage: false }))); });
+  await start(page, s => { named(s); for (const d of DEPARTMENTS.slice(2)) s.depts.push(newDept(d.id, 8)); welcome(s); s.band!.members[1]!.stage = false; });
   await tab(page, 'Band');
   const [x, y] = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const scale = Math.floor(c.width / 178), k = c.width / c.clientWidth / scale, r = c.getBoundingClientRect(); return [r.left + 40 / k, r.bottom - 50 / k]; });
   await page.touchscreen.tap(x!, y!);
-  await expect(page.locator('#sheet .pick')).toHaveCount(CAST.length - 2);
+  await expect(page.locator('#sheet .pick')).toHaveCount(CAST.length - 1);
   await page.locator('[data-member=gus]').click();
   await expect(page.getByRole('heading', { name: 'Gus' })).toBeVisible();
   await page.getByRole('button', { name: 'Go on stage' }).click();
-  await page.locator('[data-member=moe]').click();
   expect((await saved(page)).band!.members.filter(m => m.stage).map(m => m.id)).toEqual(['dot', 'gus']);
 });

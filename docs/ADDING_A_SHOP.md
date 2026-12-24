@@ -4,7 +4,7 @@ Each later shop lives in its own files. Copy Woodwind.
 
 | File | What goes in it |
 |---|---|
-| `src/content/shops/<id>.ts` | The department and its three products with four clues each, the repair, three musicians, the goals |
+| `src/content/shops/<id>.ts` | The department and its three products with four clues each, the repair, its one musician, the goals |
 | `src/art/shops/<id>.ts` | The building, what moves on it, the waiting mat, a sprite and a finish for each product |
 | `src/ui/jobs/<job>.tsx`, with a `.css` beside it | The repair job |
 | `e2e/shops/<id>.spec.ts` | The job done well and done badly, at both phone sizes |
