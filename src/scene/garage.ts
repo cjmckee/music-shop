@@ -1,0 +1,62 @@
+import { INK } from '../art/draw.ts';
+import { person } from '../art/people.ts';
+import { player } from '../art/player.ts';
+import { art } from '../art/sprites.ts';
+import { FIRST_SPOTS, MAX_SPOTS, MEMBERS, SOFA } from '../content/band.ts';
+import { onSofa, onStage } from '../sim/band.ts';
+import type { State } from '../sim/state.ts';
+import { timeOfDay, type Hit } from './street.ts';
+
+/** Room for each person on the sofa, and its whole width. It stands behind the stage, so heads stay in view. */
+const SEAT = 16, SOFA_W = SOFA * SEAT + 8;
+
+export interface GarageTaps { member(id: string): void; spot(): void; box(): void }
+
+const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
+
+/** The inside of the garage, at the top of the Band tab: the stage on a rug, the sofa, and boxes on the spots not opened yet. */
+export class Garage {
+  private hits: Hit[] = []; private calm = matchMedia('(prefers-reduced-motion: reduce)');
+  constructor(private canvas: HTMLCanvasElement, private taps: GarageTaps) {
+    canvas.addEventListener('click', e => {
+      const r = canvas.getBoundingClientRect(), k = canvas.width / Math.max(1, canvas.clientWidth) / this.scale, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+      this.hits.findLast(h => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3])?.[4](e.clientX, e.clientY);
+    });
+  }
+  private scale = 2;
+
+  draw(s: State) {
+    const b = s.band, c = this.canvas; if (!b) return;
+    const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.max(1, Math.round(c.clientWidth * dpr)), H = Math.max(1, Math.round(c.clientHeight * dpr)); if (c.width != W || c.height != H) { c.width = W; c.height = H; }
+    const k = this.scale = Math.max(1, Math.floor(W / 178)), g = c.getContext('2d')!, w = Math.ceil(W / k), h = Math.ceil(H / k), time = performance.now() / 1000, still = this.calm.matches;
+    const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const E = (cx: number, cy: number, rx: number, ry: number, col: string) => { for (let y = -ry; y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(cx - v, cy + y, v * 2, 1, col); } };
+    const T = (t: string, x: number, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
+    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = [];
+    const floor = h - 32, away = !!b.show, sky = SKY[timeOfDay(new Date().getHours())];
+    R(0, 0, w, floor, '#6b4a8f'); for (let y = 8; y < floor; y += 9) R(0, y, w, 1, '#5c3e7d'); R(0, floor - 3, w, 3, '#47305f'); R(0, floor, w, h - floor, '#8a5a3c'); for (let x = 0; x < w; x += 18) R(x, floor, 1, h - floor, '#754a30'); R(0, floor, w, 1, '#a87350');
+    // string lights, a poster, a window and two amps
+    const wave = (x: number) => 5 * Math.sin(x / w * Math.PI * 3) ** 2;
+    for (let x = 0; x <= w; x += 2) R(x, 7 + wave(x), 2, 1, INK);
+    for (let i = 0; i < 12; i++) { const x = 6 + i * (w - 12) / 11; R(x - 1, 9 + wave(x), 3, 3, ['#ffe08a', '#ff8fb8', '#7dd3f8', '#8fe0a0'][i % 4]!); }
+    const wall = Math.max(16, Math.round(floor / 2) - 13);
+    R(SOFA_W + 8, wall, 18, 24, INK); R(SOFA_W + 9, wall + 1, 16, 22, '#ffc53d'); T('LOUD', SOFA_W + 17, wall + 6, 8, INK); g.drawImage(art('electric'), SOFA_W + 11, wall + 9, 12, 12);
+    R(w - 35, wall, 28, 20, INK); R(w - 34, wall + 1, 26, 18, sky[1]); R(w - 34, wall + 1, 26, 6, sky[0]); R(w - 22, wall + 1, 2, 18, INK);
+    // the sofa, for anyone resting
+    for (const x of [SOFA_W + 10, SOFA_W + 34]) { R(x, floor - 18, 17, 19, INK); R(x + 1, floor - 17, 15, 17, '#4a3f5c'); E(x + 8, floor - 7, 5, 5, INK); E(x + 8, floor - 7, 3, 3, '#6a5f80'); R(x + 3, floor - 15, 2, 1, '#ff6a5a'); }
+    R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86');
+    onSofa(b).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
+    R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SOFA; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
+    // the rug and the stage
+    const left = 52, gap = (w - left - 10) / MAX_SPOTS, mid = left + gap * 2; E(mid, h - 13, Math.floor(gap * 2 + 2), 10, '#47305f'); E(mid, h - 14, Math.floor(gap * 2), 9, '#c94f6d'); E(mid, h - 14, Math.floor(gap * 2 - 5), 6, '#e0738c');
+    const on = away ? [] : onStage(b);
+    for (let i = 0; i < MAX_SPOTS; i++) {
+      const x = Math.round(left + gap * (i + .5)), y = h - 10 + (i % 2 ? -2 : 1), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
+      if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i >= FIRST_SPOTS, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
+      else if (i >= b.spots) { R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.box()); }
+      else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); T('+', x, y - 9, 20, '#fff'); hit(() => this.taps.spot()); }
+    }
+    // a song in the making
+    if (b.writing && b.writing.left > 0) for (let i = 0; i < 3; i++) { const q = still ? i / 3 : (time * .45 + i / 3) % 1; g.globalAlpha = 1 - q; g.drawImage(art('note'), Math.round(mid - gap + i * 12 + Math.sin(q * 6) * 4), Math.round(floor - 12 - q * 30), 14, 14); g.globalAlpha = 1; }
+  }
+}

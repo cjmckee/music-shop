@@ -36,7 +36,7 @@ describe('saves', () => {
   it('moves a band with any name as a code', () => { const s = parseSave(structuredClone(V4))!; expect(fromCode(toCode(s))).toEqual(s); });
   it('repairs a broken band', () => {
     const load = (change: object) => parseSave({ ...structuredClone(V4), band: { ...structuredClone(V4.band), ...change } })!.band!, everyone = ['dot', 'moe', 'theo', 'harold', 'nan', 'olive', 'bex'].map(id => ({ id, stage: true }));
-    const full = load({ members: [...everyone, { id: 'dot' }, { id: 'constructor' }, null], spots: 99, gone: 5 }); expect(full.members.map(m => m.id)).toEqual(['dot', 'moe', 'theo', 'harold', 'nan', 'olive']); expect(full.members.filter(m => m.stage)).toHaveLength(4);
+    const full = load({ members: [...everyone, { id: 'dot' }, { id: 'constructor' }, null], spots: 99, gone: 5 }); expect(full.members.map(m => m.id)).toEqual(['dot', 'moe', 'theo', 'harold', 'nan', 'olive', 'bex']); expect(full.members.filter(m => m.stage)).toHaveLength(4);
     expect(load({ members: [{ id: 'dot', skill: 99, product: 'kazoo', grade: -1 }] }).members).toEqual([{ id: 'dot', skill: 3, practice: 0, product: 'ukulele', grade: 0, stage: true }]);
     expect(load({ name: '<b>' + 'x'.repeat(50) }).name).toHaveLength(24); expect(load({ name: null }).name).toBe('The Band');
     expect(load({ show: { venue: 'moon' }, poster: { answers: ['dot'] }, rush: { products: ['kazoo'], left: 5 }, songs: 3, writing: { left: NaN } })).toMatchObject({ show: null, poster: null, rush: null, songs: [], writing: { total: 1, left: 0 } });

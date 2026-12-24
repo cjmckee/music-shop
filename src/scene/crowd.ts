@@ -1,5 +1,7 @@
 import { randomLook, type Look } from '../art/people.ts';
+import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
+import { bandWaiting } from '../sim/band.ts';
 import { FIRST_REQUESTS, inStock, PATIENCE, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { visitorsFor } from '../sim/visitors.ts';
@@ -25,7 +27,12 @@ export interface Actor {
   grumpy: boolean;
   /** What they want, once asked. Kept so closing the panel does not change it. */
   request: Request | null;
+  /** A band member on the street: before the band exists, or after going solo. They only care about their favorite. */
+  regular: string | null;
 }
+
+/** People from the band who may turn up among the customers. */
+export const regulars = (s: State): string[] => s.band ? s.band.gone : fameLevel(s.fame) >= REGULARS_LEVEL && !bandWaiting(s) ? FOUNDERS : [];
 
 const BROWSERS = 3;
 /** Shortest and longest time for looking around, and for staring at empty shelves. */
@@ -34,6 +41,8 @@ const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
 /** The two ends of the street, just out of sight: past the garage, and past the empty lot. */
 export const ends = (shops: number): [number, number] => [-136, (shops + 1) * LOT + 24];
+/** Chance that the next person to walk in is one of the regulars, if none is around. */
+const REGULAR = .12;
 /** How many people are strolling by at any time. */
 const strollers = (shops: number) => 3 + shops * 2;
 
@@ -54,19 +63,19 @@ export class Crowd {
     for (let i = 0; i < strollers(shops); i++) this.stroll(shops, i ? between(lo, hi) : -20, i ? undefined : 1);
   }
 
-  private stroll(shops: number, x?: number, dir: 1 | -1 = Math.random() < .5 ? 1 : -1) {
+  private stroll(shops: number, x?: number, dir: 1 | -1 = Math.random() < .5 ? 1 : -1, regular: string | null = null) {
     const [lo, hi] = ends(shops);
     this.actors.push({
-      look: randomLook(), x: x ?? (dir > 0 ? lo : hi), dir, speed: between(19, 32), lane: Math.floor(Math.random() * 4), step: Math.random() * 9,
-      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null,
+      look: regular ? MEMBERS[regular]!.look : randomLook(), x: x ?? (dir > 0 ? lo : hi), dir, speed: between(19, 32), lane: Math.floor(Math.random() * 4), step: Math.random() * 9,
+      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, regular,
     });
   }
   private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; if (Math.random() < .25) a.dir = a.dir > 0 ? -1 : 1; }
 
   /** The nearest passer-by walking towards x, if there is one within reach. */
-  private passing(x: number, reach: number): Actor | undefined {
+  private passing(x: number, reach: number, fits: (a: Actor) => boolean = () => true): Actor | undefined {
     const ahead = (a: Actor) => (x - a.x) * a.dir;
-    return this.actors.filter(a => a.mode == 'walk' && ahead(a) > 6 && ahead(a) < reach).sort((a, b) => ahead(a) - ahead(b))[0];
+    return this.actors.filter(a => a.mode == 'walk' && fits(a) && ahead(a) > 6 && ahead(a) < reach).sort((a, b) => ahead(a) - ahead(b))[0];
   }
   private send(a: Actor, dept: number, x: number, kind: Actor['kind'], limit: number) { a.mode = 'in'; a.dept = dept; a.to = dept * LOT + x; a.kind = kind; a.limit = limit; a.wait = 0; }
 
@@ -89,7 +98,9 @@ export class Crowd {
     const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsTuning ? i == 0 : inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
     const dept = from[Math.floor(Math.random() * from.length)];
     if (dept == null) return;
-    const x = free[dept]![0]!, a = this.passing(dept * LOT + x, 200);
+    const x = free[dept]![0]!, near = (fits: (a: Actor) => boolean) => this.passing(dept * LOT + x, 200, fits), asks = (a: Actor) => !wantsTuning && inStock(s, dept).includes(MEMBERS[a.regular!]!.plays);
+    // a regular goes first, or they would hardly ever be seen at the counter
+    const a = near(a => !!a.regular && asks(a)) ?? near(a => !a.regular);
     if (!a) return; // nobody is close enough yet, so look again next moment
     this.send(a, dept, x, wantsTuning ? 'tune' : 'help', PATIENCE);
     this.lastDept = dept; this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * between(.6, 1.4);
@@ -124,7 +135,10 @@ export class Crowd {
   /** paused: a panel is open, so nobody new asks and nobody runs out of patience. */
   update(dt: number, s: State, paused: boolean) {
     const shops = s.depts.length, [lo, hi] = ends(shops);
-    if (this.actors.filter(a => a.mode == 'walk').length < strollers(shops) && Math.random() < dt * (.5 + shops * .3)) this.stroll(shops);
+    if (this.actors.filter(a => a.mode == 'walk').length < strollers(shops) && Math.random() < dt * (.5 + shops * .3)) {
+      const known = regulars(s).filter(id => !this.actors.some(a => a.regular == id));
+      this.stroll(shops, undefined, undefined, known.length && Math.random() < REGULAR ? known[Math.floor(Math.random() * known.length)] : null);
+    }
     if (!paused) { this.fillSpots(dt, s); this.bringVisitor(dt, s); }
     this.bringBrowsers(dt, s);
     for (const a of this.actors) {
@@ -141,10 +155,11 @@ export class Crowd {
 
   /** The simulation sold something: whoever is at that shop carries it out. Null if nobody is around to see it. */
   sold(s: State, dept: number, shelf: number): Actor | null {
-    const here = this.actors.filter(a => a.kind == 'browse' && !a.bought && !a.grumpy && a.x > dept * LOT + 12 && a.x < dept * LOT + 158);
+    const id = deptDef(s.depts[dept]!).products[shelf]!.id;
+    const here = this.actors.filter(a => a.kind == 'browse' && (!a.regular || MEMBERS[a.regular]!.plays == id) && !a.bought && !a.grumpy && a.x > dept * LOT + 12 && a.x < dept * LOT + 158);
     const a = here.find(a => a.mode == 'look') ?? here.find(a => a.mode == 'in') ?? here.find(a => a.mode == 'walk');
     if (!a) return null;
-    a.bought = deptDef(s.depts[dept]!).products[shelf]!.id; a.grade = s.depts[dept]!.shelves[shelf]!.grade; a.mode = 'out';
+    a.bought = id; a.grade = s.depts[dept]!.shelves[shelf]!.grade; a.mode = 'out';
     return a;
   }
   /** Helped, or given the wrong thing. */

@@ -1,6 +1,8 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Crowd, ends, LOT, SPOT_X, type Actor } from '../src/scene/crowd.ts';
-import { PATIENCE, SPOTS } from '../src/sim/requests.ts';
+import { FOUNDERS, MEMBERS } from '../src/content/band.ts';
+import { formBand } from '../src/sim/band.ts';
+import { makeRequest, PATIENCE, SPOTS } from '../src/sim/requests.ts';
 import { newDept, newGame, type State } from '../src/sim/state.ts';
 
 const DT = .1;
@@ -92,4 +94,22 @@ it('brings special visitors now and then, one at a time', () => {
   const c = new Crowd(false, 1), s = shop(20, 1), seen = new Set<Actor>();
   run(c, s, 3600, () => { const v = c.actors.filter(a => a.visitor); expect(v.length).toBeLessThan(2); v.forEach(a => seen.add(a)); });
   expect(seen.size).toBeGreaterThan(5); expect(seen.size).toBeLessThan(16);
+});
+
+describe('Dot and Moe', () => {
+  const visit = (change: (s: State) => void, hours = 2) => {
+    const c = new Crowd(false, 2), s = shop(5), all = new Set<Actor>(), asked = new Set<Actor>(); s.depts[1]!.shelves[1]!.open = true; s.depts[1]!.shelves[1]!.stock = 5; change(s);
+    run(c, s, hours * 3600, () => { for (const id of FOUNDERS) expect(c.actors.filter(a => a.regular == id).length).toBeLessThan(2); c.actors.forEach(a => { if (!a.regular) return; all.add(a); if (a.mode == 'ask') asked.add(a); }); c.actors.forEach(a => { if (a.mode == 'ask' && a.wait > 4) c.done(a, null); }); });
+    return { s, all: [...all], asked: [...asked] };
+  };
+  it('turn up from fame level 3, looking the same and wanting one thing', () => {
+    const { s, all, asked } = visit(() => {});
+    for (const id of FOUNDERS) { expect(asked.filter(a => a.regular == id).length, id).toBeGreaterThan(2); expect(new Set(all.filter(a => a.regular == id).map(a => a.look)).size).toBe(1); }
+    for (const a of asked) { expect(a.kind).toBe('help'); const want = MEMBERS[a.regular!]!.plays; expect(makeRequest(s, a.dept, Math.random, '', want)!.wanted).toBe(want); expect(a.dept).toBe(want == 'ukulele' ? 0 : 1); }
+    s.depts[0]!.shelves[0]!.stock = 0; expect(makeRequest(s, 0, Math.random, '', 'ukulele')).toBeNull();
+  });
+  it('stay away before that, while they are in the garage, and once they are in the band', () => {
+    expect(visit(s => { s.fame = 100; }, 1).all).toHaveLength(0); expect(visit(s => { s.fame = 800; }, 1).all).toHaveLength(0); expect(visit(s => { s.fame = 800; formBand(s, 'x'); }, 1).all).toHaveLength(0);
+    expect(new Set(visit(s => { s.fame = 800; formBand(s, 'x'); s.band!.gone = ['moe']; }).all.map(a => a.regular))).toEqual(new Set(['moe']));
+  });
 });

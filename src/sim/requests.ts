@@ -41,10 +41,10 @@ export function pickWanted(ids: string[], rnd: () => number): string | undefined
   return ids.find((_, i) => (at -= demand[i]!) < 0) ?? ids.at(-1);
 }
 
-/** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. */
-export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = ''): Request | null {
+/** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. only: the one thing this person ever wants. */
+export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = '', only: string | null = null): Request | null {
   const all = inStock(s), here = inStock(s, dept), from = here.length ? here : all;
-  const wanted = pickWanted(from, rnd);
+  const wanted = only ? all.find(id => id == only) : pickWanted(from, rnd);
   if (!wanted) return null;
   const clues = PRODUCTS[wanted]!.clues, fresh = clues.filter(c => c != lastClue);
   const others = shuffled(all.filter(id => id != wanted), rnd).slice(0, 2);

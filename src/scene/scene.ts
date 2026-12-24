@@ -1,7 +1,7 @@
 import { randomLook, type Look } from '../art/people.ts';
 import type { State } from '../sim/state.ts';
-import { Crowd } from './crowd.ts';
-import { bounds, drawStreet, GROUND, lotCamera, type Frame, type Hit, type Taps } from './street.ts';
+import { Crowd, LOT } from './crowd.ts';
+import { bounds, drawStreet, GARAGE, GROUND, lotCamera, type Frame, type Hit, type Taps } from './street.ts';
 
 /** Virtual pixels that must fit across the screen. Sprites are scaled by whole numbers only. */
 const MIN_WIDTH = 178;
@@ -34,13 +34,22 @@ export class Scene {
   glide(dept: number) { this.target = lotCamera(dept, this.w); }
   goHome() { this.cam = null; }
   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
-  delivered(dept: number, shelf: number) { this.fx.crates.set(dept + ':' + shelf, 0); this.fx.vans.push({ dept, t: 0 }); }
+  delivered(dept: number, shelf: number) { this.fx.crates.set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + 60, t: 0 }); }
+  /** The band sets off. */
+  leave() { this.fx.vans.push({ x: GARAGE + 34, t: 0 }); }
   /** Page position of a place on the street, or null when it is off screen. */
   where(x: number): [number, number] | null {
     const v = x - (this.cam ?? 0), r = this.canvas.getBoundingClientRect(), k = this.pixel(); return v < 0 || v > this.w ? null : [r.left + v / k, r.top + (this.h - GROUND - 40) / k];
   }
 
-  draw(dt: number, state: State, paused: boolean): boolean {
+  /** Everything that moves by itself. Runs on every tab, so the street is never frozen. True when a new building has just opened. */
+  update(dt: number, state: State, paused: boolean): boolean {
+    let opened = false; const b = this.fx.building; if (b && (b.t += dt * .7) >= 1) { this.fx.building = null; opened = true; }
+    this.crowd.update(dt, state, paused);
+    return opened;
+  }
+
+  draw(dt: number, state: State) {
     const c = this.canvas, dpr = Math.min(devicePixelRatio || 1, 3), W = Math.max(1, Math.round(c.clientWidth * dpr)), H = Math.max(1, Math.round(c.clientHeight * dpr));
     if (c.width != W || c.height != H) { c.width = W; c.height = H; }
     this.scale = Math.max(1, Math.floor(W / MIN_WIDTH)); this.w = Math.ceil(W / this.scale); this.h = Math.ceil(H / this.scale); this.g.setTransform(this.scale, 0, 0, this.scale, 0, 0); this.g.imageSmoothingEnabled = false;
@@ -49,11 +58,9 @@ export class Scene {
     if (this.target != null) { const to = Math.max(lo, Math.min(hi, this.target)); this.cam += (to - this.cam) * (this.calm.matches ? 1 : Math.min(1, dt * 7)); if (Math.abs(to - this.cam) < .6) this.target = null; }
     else if (!this.drag) { this.cam += this.speed * dt; this.speed *= .02 ** dt; }
     this.cam = Math.max(lo, Math.min(hi, this.cam));
-    let opened = false; const b = this.fx.building; if (b && (b.t += dt * .7) >= 1) { this.fx.building = null; opened = true; }
     while (this.staff.length < state.depts.length) this.staff.push(randomLook());
-    this.crowd.update(dt, state, paused); this.hits = [];
+    this.hits = [];
     const now = new Date();
     drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, staff: this.staff, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx });
-    return opened;
   }
 }

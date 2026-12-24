@@ -17,6 +17,7 @@ export type Sheet =
   | { kind: 'tune'; actor: Actor }
   | { kind: 'empty'; actor: Actor }
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
+  | { kind: 'meet' }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' };
 
@@ -27,6 +28,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
 export const ui = {
+  tab: 'shop' as 'shop' | 'band',
   sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true,
   /** Playtest only: how many game seconds pass per real second. */
   speed: 1,
@@ -58,6 +60,10 @@ export function replaceState(s: State) { state = s; save(); notify(); }
 export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }
 
 export function open(sheet: Sheet | null) { ui.sheet = sheet; if (sheet) ui.toast = ''; notify(); }
+
+/** The Band tab only exists once there is a band. */
+export const onBand = () => ui.tab == 'band' && !!state.band;
+export function show(tab: typeof ui.tab) { ui.tab = tab; ui.toast = ''; notify(); }
 
 let toastTimer = 0;
 export function toast(text: string) { ui.toast = text; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { ui.toast = ''; notify(); }, 3200); notify(); }

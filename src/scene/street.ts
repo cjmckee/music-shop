@@ -1,12 +1,15 @@
 import { GOLD, INK } from '../art/draw.ts';
 import { building, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
 import { person, type Look } from '../art/people.ts';
+import { player } from '../art/player.ts';
 import { art, grumpy, soldOut } from '../art/sprites.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
-import { BAND_LEVEL } from '../content/fame.ts';
+import { MEMBERS } from '../content/band.ts';
+import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
-import { deptDef, fameLevel, type State } from '../sim/state.ts';
+import { bandWaiting, onStage } from '../sim/band.ts';
+import { deptDef, type State } from '../sim/state.ts';
 import { orderSize } from '../sim/rules.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
@@ -24,7 +27,7 @@ export interface Frame {
   /** Added after the customers, so nobody standing in front of a crate can block it. */
   crateHits: Hit[];
   /** Playful state that is not worth saving: crates still falling, vans driving off, a building going up. */
-  fx: { crates: Map<string, number>; vans: { dept: number; t: number }[]; building: { dept: number; t: number } | null };
+  fx: { crates: Map<string, number>; vans: { x: number; t: number }[]; building: { dept: number; t: number } | null };
 }
 
 const SKIES = {
@@ -62,13 +65,28 @@ function backdrop(f: Frame, gy: number) {
   R(g, 0, gy + 13, w, 3, '#8d88a5'); R(g, 0, gy + 16, w, 40, '#4a4468'); for (let x = -((cam % 30) + 30) % 30; x < w; x += 30) R(g, x, gy + 30, 16, 2, '#ffe08a');
 }
 
+/** Something in the garage wants a tap: a strange noise, or a van full of money. */
+const garageCalls = (s: State) => bandWaiting(s) || s.band?.show?.left == 0;
+
+/** Shut until fame level 5. Then eyes in the dark, and after that the band's home. A sign says where they are playing. */
 function garage(f: Frame, x: number, gy: number) {
-  const { g, state: s } = f, humming = s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL;
+  const { g, state: s, time, still } = f, b = s.band, show = b?.show;
   R(g, x, gy - 72, 100, 72, INK); R(g, x + 1, gy - 71, 98, 71, '#8a5fb0'); for (let y = 6; y < 70; y += 7) R(g, x + 1, gy - 71 + y, 98, 1, '#77509c');
   for (let i = 0; i < 22; i++) R(g, x - 5 + i * 2.4, gy - 72 - i, 110 - i * 4.8, 1, i > 19 ? INK : '#d63d3f'); R(g, x - 6, gy - 73, 112, 3, INK); R(g, x + 8, gy - 54, 84, 54, INK);
-  if (humming) { R(g, x + 10, gy - 52, 80, 52, '#2a2038'); for (const q of [34, 66]) { R(g, x + q - 5, gy - 22, 11, 22, '#4a3a62'); R(g, x + q - 3, gy - 18, 2, 2, '#ffe08a'); R(g, x + q + 2, gy - 18, 2, 2, '#ffe08a'); } notes(f, x + 46, gy - 34); }
-  else for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
+  if (bandWaiting(s)) { R(g, x + 10, gy - 52, 80, 52, '#2a2038'); for (const q of [34, 66]) { R(g, x + q - 5, gy - 22, 11, 22, '#4a3a62'); if (still || (time + q) % 4 > .15) { R(g, x + q - 3, gy - 18, 2, 2, '#ffe08a'); R(g, x + q + 2, gy - 18, 2, 2, '#ffe08a'); } } notes(f, x + 46, gy - 34); }
+  else if (b && !show) {
+    R(g, x + 10, gy - 52, 80, 52, '#6b4a8f'); for (let y = 8; y < 44; y += 9) R(g, x + 10, gy - 52 + y, 80, 1, '#5c3e7d'); R(g, x + 10, gy - 6, 80, 6, '#8a5a3c');
+    for (let i = 0; i < 9; i++) R(g, x + 13 + i * 9, gy - 50 + (i % 2), 3, 3, ['#ffe08a', '#ff8fb8', '#7dd3f8', '#8fe0a0'][i % 4]!);
+    const on = onStage(b); on.forEach((m, i) => player(g, MEMBERS[m.id]!.look, m.product, m.grade, x + Math.round(50 + (i - (on.length - 1) / 2) * 19), gy - 2, i >= on.length / 2, still ? 0 : Math.floor(time * 1.5 + i) % 2));
+    if (b.writing && b.writing.left > 0) notes(f, x + 46, gy - 34);
+  } else {
+    for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
+    if (show && show.left > 0) { const [one, two] = VENUES.find(v => v.id == show.venue)!.sign; R(g, x + 38, gy - 46, 1, 8, INK); R(g, x + 62, gy - 46, 1, 8, INK); R(g, x + 19, gy - 39, 62, 25, INK); R(g, x + 20, gy - 38, 60, 23, '#ffe08a'); text(g, one, x + 50, gy - 32, 11, INK); text(g, two, x + 50, gy - 22, 11, INK); }
+  }
   R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
+  // the van drives in during the last seconds, and waits outside with a star until it is unloaded
+  if (show && show.left < 4) g.drawImage(van(), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
+  if (show?.left == 0) { g.drawImage(art('star'), x + 32, Math.round(gy - 132 + (still ? 0 : Math.sin(time * 4) * 3)), 36, 36); f.hits.push([x + 20, gy - 140, 60, 176, () => f.taps.garage()]); }
 }
 
 function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
@@ -110,7 +128,7 @@ export function drawStreet(f: Frame) {
     g.drawImage(tree(), x + 148, gy - 56);
     if (d.order && d.order.left < 4) g.drawImage(van(), Math.round(x + 60 - d.order.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
-  for (const v of f.fx.vans) { v.t += f.dt; g.drawImage(van(), Math.round(X(v.dept * LOT) + 60 + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2)); } f.fx.vans = f.fx.vans.filter(v => v.t < 4);
+  for (const v of f.fx.vans) { v.t += f.dt; g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2)); } f.fx.vans = f.fx.vans.filter(v => v.t < 4);
   // the empty lot
   const next = nextDepartment(s), lot = X(n * LOT);
   if (lot < w) {
@@ -132,6 +150,8 @@ export function drawStreet(f: Frame) {
   // arrows towards things waiting off screen
   for (const side of [-1, 1] as const) {
     const lots = s.depts.map((d, i) => ({ i, n: crowd.actors.filter(a => a.dept == i && a.mode == 'ask').length + d.shelves.filter(x => x.crate).length })).filter(l => l.n && (side < 0 ? X(l.i * LOT) + 110 < 0 : X(l.i * LOT) + 50 > w));
+    // gliding to lot -1 stops at the garage
+    if (side < 0 && garageCalls(s) && X(GARAGE + 4) + 60 < 0) lots.unshift({ i: -1, n: 1 });
     if (!lots.length) continue;
     const near = side < 0 ? lots.at(-1)! : lots[0]!, x = side < 0 ? 3 : w - 33, y = Math.max(40, gy - 108); R(g, x, y, 30, 22, INK); R(g, x + 1, y + 1, 28, 20, GOLD); R(g, x + 1, y + 18, 28, 3, '#e08a1e');
     for (let q = 0; q < 6; q++) R(g, side < 0 ? x + 4 + q : x + 25 - q, y + 10 - q, 1, q * 2 + 1, INK); text(g, String(lots.reduce((a, l) => a + l.n, 0)), side < 0 ? x + 19 : x + 11, y + 10, 15, INK); hits.push([x - 4, y - 6, 38, 34, () => taps.glide(near.i)]);

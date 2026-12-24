@@ -7,6 +7,7 @@ import { AWAY, HAPPY, NOT_FOR_SALE, TUNE_ASK, TUNE_BAD, TUNE_GOOD, WRONG } from 
 import { GRADES } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+import { MEMBERS } from '../content/band.ts';
 import { game } from '../game.ts';
 import type { Actor } from '../scene/crowd.ts';
 import { nextDepartment } from '../sim/actions.ts';
@@ -117,7 +118,7 @@ export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId
     {result ? <div class="ask end" role="status"><div class="pay">{result}</div><button class="btn" onClick={() => open(null)}>Lovely</button></div> : act()}</>;
 }
 
-export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Title><div class="ask"><Face look={actor.look} /><div class="say">Your shelves are empty. Is this an art gallery?</div></div><button class="btn wide" onClick={() => open({ kind: 'dept', dept: actor.dept })}>Order something</button></>;
+export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Title><div class="ask"><Face look={actor.look} /><div class="say">{actor.regular ? `No ${PRODUCTS[MEMBERS[actor.regular]!.plays]!.name.toLowerCase()}? I only ever want one thing.` : 'Your shelves are empty. Is this an art gallery?'}</div></div><button class="btn wide" onClick={() => open({ kind: 'dept', dept: actor.dept })}>Order something</button></>;
 
 export function AwaySheet({ report: r }: { report: AwayReport }) {
   const line = useMemo(() => pick(AWAY), []);

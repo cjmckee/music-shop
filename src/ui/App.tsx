@@ -1,11 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FAME_LEVELS } from '../content/fame.ts';
+import { sfx } from '../audio/sound.ts';
 import { game } from '../game.ts';
+import { MEMBERS } from '../content/band.ts';
+import { NOISE_GOAL } from '../content/goals.ts';
+import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { nextDepartment } from '../sim/actions.ts';
-import { currentGoal } from '../sim/goals.ts';
+import { bandWaiting } from '../sim/band.ts';
+import { bandGoal, currentGoal } from '../sim/goals.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
-import { open, state, ui, useGame, type Sheet } from '../store.ts';
+import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
+import { BandPanel, MeetSheet } from './band.tsx';
 import { Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
@@ -24,11 +30,17 @@ function Hud() {
     <button id="settings" aria-label="Settings" onClick={() => open({ kind: 'settings' })}><Pic id="gear" size={28} /></button></header>;
 }
 
+/** One goal at a time: the shop's, the band's on its own tab, or the noise in the garage until someone looks. */
 function GoalBar() {
-  const v = currentGoal(state);
+  const noise = bandWaiting(state) && { goal: NOISE_GOAL, done: false, have: 0, need: 1 }, own = onBand() ? bandGoal(state) : null, v = onBand() ? own && { ...own, have: 0, need: 1 } : noise || currentGoal(state);
   if (!v) return <div id="goal"><Pic id="star" size={28} /><b>You finished every goal. The cat is impressed.</b></div>;
   return <button id="goal" class={v.done ? 'done' : ''} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><b>{v.goal.text}</b><span>{v.done ? 'Claim ' + money(v.goal.cash) : v.need > 1 ? `${v.have} of ${v.need}` : money(v.goal.cash)}</span></button>;
 }
+
+/** Something about the band is ready to be collected. */
+const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing, b.poster].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
+const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note']] as const).map(([id, name, icon]) => { const dot = id == 'band' && ui.tab != id && bandCalls();
+  return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=", something is ready" />}</button>; })}</nav>;
 
 function Content({ s }: { s: Sheet }) {
   switch (s.kind) {
@@ -38,6 +50,7 @@ function Content({ s }: { s: Sheet }) {
     case 'tune': return <TuneSheet actor={s.actor} />;
     case 'empty': return <EmptySheet actor={s.actor} />;
     case 'visitor': return <VisitorSheet actor={s.actor} id={s.id} offer={s.offer} />;
+    case 'meet': return <MeetSheet />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
   }
@@ -50,7 +63,7 @@ function SheetFrame({ s }: { s: Sheet }) {
     const before = document.activeElement as HTMLElement | null; box.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key == 'Escape') return open(null); if (e.key != 'Tab' || !box.current) return;
-      const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
+      const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
     addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
@@ -60,17 +73,21 @@ function SheetFrame({ s }: { s: Sheet }) {
 
 let sheetKey = 0, lastSheet: Sheet | null = null;
 export function App() {
-  useGame(); const canvas = useRef<HTMLCanvasElement>(null), s = ui.sheet;
+  useGame(); const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand();
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
-    game.start(new Scene(canvas.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }));
+    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }),
+      new Garage(inside.current!, { member: () => {}, spot: () => {}, box: () => {} }));
   }, []);
-  return <main id="game"><Hud />
-    <div id="scene"><canvas ref={canvas} aria-hidden="true" />
-      {state.boost > 0 && <div id="boost"><Pic id="star" size={24} />Sales x2<b>{clock(state.boost)}</b></div>}
-      <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav></div>
+  return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
+    <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
+      {!band && state.boost > 0 && <div id="boost"><Pic id="star" size={24} />Sales x2<b>{clock(state.boost)}</b></div>}
+      {band ? <nav class="keys" aria-label="Band members">{state.band!.members.map(m => <button key={m.id}>{MEMBERS[m.id]!.name}</button>)}</nav>
+        : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
+    {band && <BandPanel />}
     <GoalBar />
+    {state.band && <Tabs />}
     <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
     {s && <SheetFrame key={sheetKey} s={s} />}
     <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.text}{p.fame && <Pic id="star" size={24} />}</b>)}</div>

@@ -2,22 +2,26 @@ import { sfx } from './audio/sound.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
+import { MEMBERS } from './content/band.ts';
+import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
+import type { Garage } from './scene/garage.ts';
 import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
-import { claimGoal, currentGoal } from './sim/goals.ts';
+import * as band from './sim/band.ts';
+import { bandGoal, claimBandGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { notify, open, pop, replaceState, save, state, takeNewerSave, toast, ui } from './store.ts';
+import { notify, onBand, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
 
 /** A longer gap than this is time away, not a slow frame. */
 const AWAY_AFTER = 5, REPORT_AFTER = 60, SAVE_EVERY = 5;
-let scene: Scene, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = false;
+let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = false;
 
 /** Run after anything that changes the game. */
 function changed() {
@@ -27,11 +31,11 @@ function changed() {
   save(); notify();
 }
 
-function show(events: SimEvent[]) {
+function react(events: SimEvent[]) {
   for (const e of events) {
     if (e.type == 'delivered') { scene.delivered(e.dept, e.shelf); sfx.thud(); continue; }
     if (e.type != 'sale') { sfx.good(); continue; }
-    const a = scene.crowd.sold(state, e.dept, e.shelf), at = scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
+    const a = scene.crowd.sold(state, e.dept, e.shelf), at = !onBand() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }
   if (events.length) changed();
@@ -50,17 +54,20 @@ function comeBack() {
   if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) open({ kind: 'away', report: r });
 }
 
+function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(`+${fame}`, innerWidth / 2, innerHeight - 90, true), 180); changed(); }
+
 export const game = {
-  start(s: Scene) {
-    scene = s; comeBack(); let last = performance.now();
+  start(s: Scene, inside: Garage) {
+    scene = s; garage = inside; comeBack(); let last = performance.now();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { state.seen = Date.now(); save(); } else { takeNewerSave(); level = fameLevel(state.fame); comeBack(); } });
     addEventListener('pagehide', () => { if (!document.hidden) { state.seen = Date.now(); save(); } });
     const frame = (now: number) => {
       const dt = Math.min(.1, (now - last) / 1000); last = now;
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
-      if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); show(advance(state, real * ui.speed, held())); }
-      const serving = !!ui.sheet;
-      if (scene.draw(dt, state, serving)) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); }
+      if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
+      // customers wait while the player is busy elsewhere, but the street itself never stops
+      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); }
+      if (onBand()) garage.draw(state); else scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
       if ((sinceSave += dt) > SAVE_EVERY) { sinceSave = 0; save(); }
       requestAnimationFrame(frame);
@@ -80,7 +87,7 @@ export const game = {
     if (actor.kind == 'tune') return open({ kind: 'tune', actor });
     if (actor.visitor) { const o = actor.visitor == 'teacher' ? teacherOffers(state) : []; return open({ kind: 'visitor', actor, id: actor.visitor, offer: o[Math.floor(Math.random() * o.length)] ?? null }); }
     // coming back to someone finds them wanting the same thing, unless it has sold out
-    if (!actor.request || !inStock(state).includes(actor.request.wanted)) actor.request = makeRequest(state, actor.dept, Math.random, lastClue);
+    if (!actor.request || !inStock(state).includes(actor.request.wanted)) actor.request = makeRequest(state, actor.dept, Math.random, lastClue, actor.regular && MEMBERS[actor.regular]!.plays);
     if (!actor.request) return open({ kind: 'empty', actor });
     lastClue = actor.request.clue; open({ kind: 'request', actor, request: actor.request });
   },
@@ -96,11 +103,23 @@ export const game = {
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
   tapGoal() {
+    if (onBand()) {
+      const v = bandGoal(state); if (!v) return;
+      if (!v.done) return toast(v.goal.hint);
+      claimBandGoal(state); return earned(v.goal);
+    }
+    if (band.bandWaiting(state)) return scene.glide(-1);
     const v = currentGoal(state); if (!v) return;
     if (!v.done) { toast(v.goal.hint); if (v.goal.test.kind == 'department') scene.glide(state.depts.length); return; }
-    claimGoal(state); sfx.good(); pop('+' + money(v.goal.cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(`+${v.goal.fame}`, innerWidth / 2, innerHeight - 90, true), 180); changed();
+    claimGoal(state); earned(v.goal);
   },
-  tapGarage() { sfx.tap(); toast(state.depts.length > 1 && level >= 5 ? 'Someone is jamming in there! The band moves in with the next update.' : 'Locked. It smells faintly of drum wax.'); },
+  tapGarage() {
+    sfx.tap();
+    if (band.bandWaiting(state)) return open({ kind: 'meet' });
+    if (!state.band) return toast('Locked. It smells faintly of drum wax.');
+    show('band');
+  },
+  nameBand(name: string) { if (!band.formBand(state, name)) return; sfx.fanfare(); open(null); show('band'); changed(); earned(NOISE_GOAL); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },
-  replace(s: State) { const now = { ...s, seen: Date.now() }; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
+  replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };
