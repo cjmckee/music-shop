@@ -13,6 +13,8 @@ A pixel-art idle game about a street of shops shaped like giant instruments. Wor
 
 Set `VITE_PLAYTEST=1` when building to add playtest buttons to Settings: speed, special visitors, skipping waits, cash and fame.
 
+Every push to `main` is tested, built without those buttons and put on GitHub Pages by `.github/workflows/pages.yml`, once Settings > Pages > Source is set to GitHub Actions.
+
 ## Where things are
 
 - `src/content/`: products, prices, clues, goals, upgrades, band members, venues, tunes. Most additions start here.
