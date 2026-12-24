@@ -291,7 +291,7 @@ Chosen from four looks, still playable side by side in `docs/mockup/looks.html`.
 - **One goal at a time**, always visible above the tabs. It doubles as the tutorial, and tapping it gives a hint.
 - **Everything about the shop starts with a tap on the street.** Details slide up from the bottom, within thumb reach.
 - **If it needs explaining, fix the design first.** Show a number, picture or state, not a sentence about it. Never repeat in words what the screen already shows. Jokes are welcome where a character is talking.
-- **One button size, one format.** Buttons in a row are all the same size: a verb on top, then cost, then time (`$480`, a clock, `1:30`). A button you cannot use is greyed out and still shows only that. Use `Act` in `src/ui/bits.tsx`.
+- **One button size, one format.** Buttons in a row are all the same size: a verb on top, then cost, then time (`$480`, a clock, `1:30`). Rewards show cash, then fame with its own small star. A button you cannot use is greyed out and still shows only that. Use `Act` in `src/ui/bits.tsx`.
 - **Bonuses flash, then go.** The 20% for helping appears for a second above the money and is not written anywhere else.
 - **Every minigame has a skip button** that still gives a decent result.
 - **Pixel font for headings and numbers only**, and it must have clear digits. The first one we tried made 5 look like 8.

@@ -35,3 +35,4 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 #gig{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:#a06bf0;color:#fff;font:400 20px/1 var(--px)}
 #gig b{font-weight:400}
 .key{display:flex}.key .px{width:20px;height:20px}.fresh{background:var(--gold)!important;grid-template-columns:auto minmax(0,1fr) auto!important}.fresh b{font:400 25px/1 var(--px)}
+#sheet .earns{display:flex;gap:9px;font-weight:800;color:var(--ink)}

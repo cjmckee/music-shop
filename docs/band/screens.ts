@@ -19,6 +19,8 @@ const pic = (id: string, size = 48, grade = 0) => `<img class="px" src="${artUrl
 const pips = (n: number, of = 5) => `<span class="pips">${Array.from({ length: of }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</span>`;
 const stars = (n: number, size = 22) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${Array.from({ length: 5 }, (_, i) => `<img class="px${i < n ? '' : ' locked'}" src="${artUrl('star')}" width="${size}" height="${size}" alt="">`).join('')}</span>`;
 const time = (s: number) => `<span class="time"><svg viewBox="0 0 9 9" width="11" height="11"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>${clock(s)}</span>`;
+/** Fame, in the same small one-colour style as the clock, so it is never mistaken for the gold rating stars. */
+const fame = (n: number) => `<span class="time" aria-label="${n} fame"><svg viewBox="0 0 9 9" width="11" height="11"><path d="M4 0h1v2h1v1h3v1H8v1H7v2h1v2H7V8H6V7H3v1H2v1H1V7h1V5H1V4H0V3h3V2h1z" fill="currentColor" /></svg>${n.toLocaleString('en-US')}</span>`;
 /** What a button takes: cost, then time. Always in this order. */
 const takes = (cost = '', secs = 0) => `<small>${cost && `<span>${cost}</span>`}${secs ? time(secs) : ''}</small>`;
 const venuePic = (id: string, size = 48, off = false) => `<img class="px${off ? ' locked' : ''}" src="${venueUrl(id)}" width="${size}" height="${size}" alt="">`;
@@ -109,7 +111,7 @@ const SCREENS: Record<string, { html: string; draw: Draw }> = {
   show: {
     html: hud() + scene() + panel(9, '') + goal('Get 4 stars at the backyard party', '$1,500') + tabs('Band') + sheet(`${title('Play a show')}<div class="ladder">${VENUES.map((v, i) => {
       const open = [[4, '$525', 56, 'Free', 300], [1, '$1,050', 111, '$300', 600]][i] as [number, string, number, string, number] | undefined;
-      return `<div class="row venue${open ? '' : ' shut'}">${venuePic(v.id, 48, !open)}<div><h3>${v.name}</h3>${crowd(v.crowd)}${open ? stars(open[0], 18) + `<small>${open[1]}, ${open[2]} fame</small>` : ''}</div>${open ? `<button class="btn hot act">Go${takes(open[3], open[4])}</button>`
+      return `<div class="row venue${open ? '' : ' shut'}">${venuePic(v.id, 48, !open)}<div><h3>${v.name}</h3>${crowd(v.crowd)}${open ? stars(open[0], 18) + `<small class="earns">${open[1]}${fame(open[2])}</small>` : ''}</div>${open ? `<button class="btn hot act">Go${takes(open[3], open[4])}</button>`
         : i == 2 ? `<button class="btn act" disabled aria-label="Opens after 4 stars at the backyard party"><span class="key">${pic('star', 24).repeat(4)}</span><small>Backyard party</small></button>` : ''}</div>`;
     }).join('')}</div>`), draw: home,
   },
@@ -122,7 +124,7 @@ const SCREENS: Record<string, { html: string; draw: Draw }> = {
   },
   review: {
     html: hud('$8,565') + scene() + goal('Get 4 stars at the backyard party', 'Claim $1,500') + tabs('Shop') + sheet(`<h2>The band is back!</h2><div class="center">${stars(4, 44)}</div><div class="say">"The fence is gone. Worth it."<br><small>Someone's uncle</small></div>
-      <div class="gain"><div class="pay">+$2,625</div><div class="pay"><em>+278 fame</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(2, 3)}</div></div><b class="up">+1</b></div><div class="row fresh">${venuePic('coffee')}<div><h3>Coffee shop</h3>${crowd(40)}</div><b>New!</b></div><button class="btn wide">Unload the van</button>`),
+      <div class="gain"><div class="pay">+$2,625</div><div class="pay"><em>+${fame(278)}</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(2, 3)}</div></div><b class="up">+1</b></div><div class="row fresh">${venuePic('coffee')}<div><h3>Coffee shop</h3>${crowd(40)}</div><b>New!</b></div><button class="btn wide">Unload the van</button>`),
     draw: c => street(c, 'garage', 13, 30),
   },
   poster: {
