@@ -42,7 +42,7 @@ There are only two main numbers:
 ### The street
 
 - Each building is a **department** with three product slots.
-- Order: Strings, Percussion, Brass, Woodwind, Keys, Electronic.
+- Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. The first three are built.
 - The garage at the left end becomes the band's rehearsal room. Repairs happen at each shop, not in a workshop of their own.
 - The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
 - The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
@@ -105,7 +105,7 @@ At **Fame Level 5 with two departments open**, two regulars, Dot and Moe, are ca
 
 ### Members
 
-Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. Up to four are on stage and six on the sofa, and new ones answer posters.
+Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. Up to five are on stage and the rest wait on the sofa, which has no limit. New ones answer posters, and nobody ever leaves.
 
 - **Skill** adds to the band's Sound, and grows with every show up to that person's limit.
 - **Charm** adds fame to every show.
@@ -268,7 +268,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### M4: treasures and tours
 
-- Keys and Electronic, rare finds, repairs, collection book, flea market minigame
+- Keys, Electronic, Folk and Orchestra, rare finds, repairs, collection book, flea market minigame
 - Stage 3 venues and first tours
 - Balance and polish for a public release
 

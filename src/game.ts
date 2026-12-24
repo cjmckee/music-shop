@@ -3,7 +3,7 @@ import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
-import { GOODBYE_FAME, MEMBERS } from './content/band.ts';
+import { MEMBERS } from './content/band.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
@@ -141,12 +141,7 @@ export const game = {
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
   putUpPoster() { if (!band.putUpPoster(state, Math.random)) return; sfx.coin(); changed(); },
   turnDown() { if (!band.turnDown(state)) return; sfx.tap(); open(null); changed(); },
-  /** Takes someone on, or asks who leaves for them when the garage is full. Until then they wait. */
-  recruit(id: string, out: string | null = null) {
-    const b = state.band!; if (!out && band.isFull(b)) return open({ kind: 'room', id });
-    const left = b.members.find(m => m.id == out); if (!band.recruit(state, id, out)) return;
-    sfx.fanfare(); open(null); if (left) { toast(`${MEMBERS[left.id]!.name} goes solo. It was mutual.`); pop(String(left.skill * GOODBYE_FAME), innerWidth / 2, innerHeight * .4, true); } changed();
-  },
+  recruit(id: string) { if (!band.recruit(state, id)) return; sfx.fanfare(); open(null); changed(); },
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },

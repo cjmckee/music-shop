@@ -73,7 +73,7 @@ They answer posters from Fame Level 9, once Brass is open.
 
 **The fifth stage spot costs $60,000 at Fame Level 10.** It fixes a real problem: with four on stage, the best possible band today reaches Sound 66, and the music club needs 76 for 4 stars. No venue after it could ever open. Five players can reach about 80.
 
-That makes 11 people and exactly 11 places. With every spot open nobody has to leave, but a player who fills the garage before buying the fifth spot will meet the first goodbye.
+The sofa has room for everyone else, so nobody ever has to leave.
 
 ## Goals
 

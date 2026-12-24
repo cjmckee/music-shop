@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface ShelfState {
   open: boolean;
@@ -42,8 +42,6 @@ export interface BandState {
   name: string;
   /** In order: on the rug from left to right, or on the sofa. */
   members: BandMember[];
-  /** Everyone who went solo. They do not come back. */
-  gone: string[];
   /** Stage spots and setlist slots opened, and how many venues are open. */
   spots: number;
   slots: number;

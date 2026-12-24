@@ -110,6 +110,5 @@ describe('Dot and Moe', () => {
   });
   it('stay away before that, while they are in the garage, and once they are in the band', () => {
     expect(visit(s => { s.fame = 100; }, 1).all).toHaveLength(0); expect(visit(s => { s.fame = 800; }, 1).all).toHaveLength(0); expect(visit(s => { s.fame = 800; formBand(s, 'x'); }, 1).all).toHaveLength(0);
-    expect(new Set(visit(s => { s.fame = 800; formBand(s, 'x'); s.band!.gone = ['moe']; }).all.map(a => a.regular))).toEqual(new Set(['moe']));
   });
 });

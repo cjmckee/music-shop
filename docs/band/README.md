@@ -35,7 +35,7 @@ The Band tab is the inside of the garage. **Tap a person to manage them.** There
 - **Two big buttons:** play a show and write a song. Both can run at the same time.
 - **Boxes on the rug** are stage spots you have not opened yet. Tap one to open it.
 - **The dashed slot** in the setlist is room for another song.
-- **The sofa** holds up to six members who are resting.
+- **The sofa** has room for everybody who is resting.
 - **A red dot on the tab** means something is ready.
 
 A normal visit takes under 20 seconds: collect the show, send the next one, start a song, back to the shop.
@@ -77,7 +77,7 @@ A quirk only counts while that member is on stage. Everyone is hand-written, not
 2. **Put up a poster.** It costs $1,000, then four times more each time, up to $16,000. It takes 10 minutes.
 3. **Pick one of three.** Better people answer as your Fame Level rises. They arrive with their own instrument at Student quality. Anyone you turn down may answer a later poster. You can also pick nobody. If fewer than three people are left, show those, and hide the poster button once there is nobody new.
 4. **Swap whenever you like.** Tap someone and choose *Rest on the sofa*, or tap someone on the sofa and choose *Go on stage*. Resting costs nothing and they keep their skill. Somebody always stays on stage.
-5. **A newcomer takes a free stage spot, or else a free place on the sofa. When both are full, somebody has to go.** Choose anyone from the stage or the sofa, and the newcomer takes exactly that spot. The one who leaves goes solo, hands back the instrument and leaves some fame behind: 50 for each point of skill. They still walk down your street now and then. With six places on the sofa this first happens when later shops bring more people.
+5. **A newcomer takes a free stage spot, or else joins the others on the sofa.** Nobody ever leaves, so the player collects the whole roster.
 
 **Why swap at all?** The stage only has room for four, and everyone has a limit, so Dot and Moe will hold the band back in the end. A newcomer often starts out worse and ends up better. Quirks also suit different jobs: Vic for big crowds, Harold when you need cash, Olive or Nan when you can afford to train someone. Odd lineups will also unlock joke genres in M3.
 
@@ -193,8 +193,7 @@ Charm (fame only) and quirks are added on top. So 5 stars pays three times what 
 
 - Dot and Moe always come first. They are weak, with basic quirks, and are meant to be replaced.
 - Venues do not grow. There is a clear step from each one to the next, and every one starts at 1 star. They grow in prestige, shown by the picture and the crowd.
-- The sofa has room for six (changed from two while building). All of the first eight fit, so nobody has to leave until new shops bring new people.
-- When the stage and sofa are full, a newcomer takes the exact spot of whoever you let go, from either place.
+- The sofa has no limit, and nobody is ever sent home (changed after building). The picture of the swap and the goodbye screen are out of date.
 - A good show boosts sales of what the band played.
 
 ---
@@ -316,11 +315,10 @@ npm run e2e -- --trace off
 
 | Planned | Built | Why |
 |---|---|---|
-| Two places on the sofa | Six | The owner's choice. All of the first eight fit, so nobody has to leave yet. The goodbye is built and tested, and first happens when a later shop brings more people |
-| Rest or go on stage | The same, and the two trade places when there is no room | With stage and sofa full, neither could move first |
+| Two places on the sofa, and a goodbye when it is full | No limit, and nobody leaves | The owner's choice: the full roster stays, however many shops add to it. Six sit, the rest stand behind them, and with more than six a tap opens a list |
+| Rest or go on stage | The same, and the two trade places when there is no room | With a full stage, someone has to make room |
 | `goal: { index, base }` | `goal: number`, and every band goal counts work already done | Otherwise finding everyone early would make *Find a third member* impossible |
 | `stats.best` | Left out | Nothing used it. Open venues already show where 4 stars were reached |
-| (not in the plan) | `gone`, a list of who went solo | They must not answer posters again, and they still walk past |
 | *Replace Dot or Moe* | Done when at least two people are on stage and they are not both among them | It can always be reached, and resting one counts |
 | Songs roll 2 to 4 stars | A song is as good as the average skill on stage | The owner's note: songs should start poor and improve with the band |
 | Poster button from the start | Appears at Fame Level 6 | Nobody would answer before that |

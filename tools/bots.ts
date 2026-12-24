@@ -49,8 +49,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   if (band.canChange(b)) {
     if (b.poster && b.poster.left <= 0) {
       const limit = (id: string) => MEMBERS[id]!.max * 2 + MEMBERS[id]!.skill, best = [...b.poster.answers].sort((x, y) => limit(y) - limit(x))[0]!;
-      const out = [...b.members].sort((x, y) => limit(x.id) - limit(y.id))[0]!;
-      if (!band.isFull(b)) band.recruit(s, best); else if (limit(best) > limit(out.id)) band.recruit(s, best, out.id); else band.turnDown(s);
+      band.recruit(s, best);
     }
     // the goals suggest a first show before anything else
     if (b.stats.shows) for (const m of b.members) {
@@ -63,7 +62,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
     const go = VENUES.slice(0, b.venues).sort((x, y) => worth(y) - worth(x))[0];
     if (go) band.play(s, go.id);
   }
-  const spot = band.nextSpot(b), wants = [spot && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null, !b.poster && band.newFaces(s).length && (b.members.length < b.spots || b.members.some(m => MEMBERS[m.id]!.max < 4)) ? { cost: band.posterCost(b), buy: () => band.putUpPoster(s, rnd) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
+  const spot = band.nextSpot(b), wants = [spot && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null, !b.poster && band.newFaces(s).length && (b.members.length < b.spots + 1 || band.onStage(b).some(m => MEMBERS[m.id]!.max < 4)) ? { cost: band.posterCost(b), buy: () => band.putUpPoster(s, rnd) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
   return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();
 }
 

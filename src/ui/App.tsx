@@ -13,7 +13,7 @@ import { bandGoal, currentGoal } from '../sim/goals.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, FacesSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, RoomSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
+import { BandPanel, FacesSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, ShowsSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
@@ -60,7 +60,7 @@ function Content({ s }: { s: Sheet }) {
     case 'member': return <MemberSheet id={s.id} />;
     case 'swap': return <SwapSheet id={s.id} />;
     case 'faces': return <FacesSheet />;
-    case 'room': return <RoomSheet id={s.id} />;
+    case 'sofa': return <SofaSheet />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
     case 'jam': return <JamSheet />;
@@ -103,7 +103,7 @@ export function App() {
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
     game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }),
-      new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => { sfx.tap(); open({ kind: 'spot' }); } }));
+      new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => { sfx.tap(); open({ kind: 'spot' }); }, sofa: () => { sfx.tap(); open({ kind: 'sofa' }); } }));
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />

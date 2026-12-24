@@ -29,12 +29,12 @@ export interface Actor {
   broken: string | null;
   /** What they want, once asked. Kept so closing the panel does not change it. */
   request: Request | null;
-  /** A band member on the street: before the band exists, or after going solo. They only care about their favorite. */
+  /** Dot or Moe, before the band exists. They only care about their favorite. */
   regular: string | null;
 }
 
-/** People from the band who may turn up among the customers. */
-export const regulars = (s: State): string[] => s.band ? s.band.gone : fameLevel(s.fame) >= REGULARS_LEVEL && !bandWaiting(s) ? FOUNDERS : [];
+/** The founders turn up among the customers until they are caught in the garage. */
+export const regulars = (s: State): string[] => s.band ? [] : fameLevel(s.fame) >= REGULARS_LEVEL && !bandWaiting(s) ? FOUNDERS : [];
 
 const BROWSERS = 3;
 /** Shortest and longest time for looking around, and for staring at empty shelves. */

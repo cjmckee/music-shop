@@ -90,7 +90,7 @@ export function MemberSheet({ id }: { id: string }) {
 }
 
 /** A few people to choose from. */
-const Choose = ({ who, pick }: { who: BandMember[]; pick: (id: string) => void }) => <div class={'picks' + (who.length > 3 ? ' four' : '')}>{who.map(m => <button key={m.id} class="pick" data-member={m.id} disabled={!canChange(state.band)} onClick={() => pick(m.id)}><Portrait id={m.id} size={who.length > 3 ? 44 : 56} product={m.product} grade={m.grade} /><b>{MEMBERS[m.id]!.name}</b><Pips level={m.skill} of={MEMBERS[m.id]!.max} /></button>)}</div>;
+const Choose = ({ who, pick, always = false }: { who: BandMember[]; pick: (id: string) => void; /** Also while the band is away. */ always?: boolean }) => <div class={'picks' + (who.length > 3 ? ' four' : '')}>{who.map(m => <button key={m.id} class="pick" data-member={m.id} disabled={!always && !canChange(state.band)} onClick={() => pick(m.id)}><Portrait id={m.id} size={who.length > 3 ? 44 : 56} product={m.product} grade={m.grade} /><b>{MEMBERS[m.id]!.name}</b><Pips level={m.skill} of={MEMBERS[m.id]!.max} /></button>)}</div>;
 
 export function SwapSheet({ id }: { id: string | null }) {
   const b = state.band!, onto = !id || !b.members.find(m => m.id == id)?.stage;
@@ -106,10 +106,10 @@ export function SpotSheet() {
 }
 
 /** Someone who could join. */
-function Newcomer({ id, pick }: { id: string; pick?: () => void }) {
+function Newcomer({ id, pick }: { id: string; pick: () => void }) {
   const m = MEMBERS[id]!;
   return <div class="row who"><Portrait id={id} size={62} /><div><h3>{m.name} <small>{PRODUCTS[m.plays]!.name}</small></h3><div class="mini"><span>Skill</span><Pips level={m.skill} of={m.max} /><span>Charm</span><Pips level={m.charm} of={m.charm} /></div></div>
-    {pick && <button class="btn act" disabled={!canChange(state.band)} aria-label={`Pick ${m.name}`} onClick={pick}>Pick</button>}{pick && <p>{m.line} <b>{m.quirkText}.</b></p>}</div>;
+    <button class="btn act" disabled={!canChange(state.band)} aria-label={`Pick ${m.name}`} onClick={pick}>Pick</button><p>{m.line} <b>{m.quirkText}.</b></p></div>;
 }
 
 export function FacesSheet() {
@@ -117,7 +117,4 @@ export function FacesSheet() {
     <button class="btn alt wide" onClick={() => game.turnDown()}>None of these</button></>;
 }
 
-export function RoomSheet({ id }: { id: string }) {
-  const b = state.band!, go = (out: string) => game.recruit(id, out);
-  return <><Title>Make room for {MEMBERS[id]!.name}</Title><Newcomer id={id} /><h3>Stage</h3><Choose who={onStage(b)} pick={go} /><h3>Sofa</h3><Choose who={onSofa(b)} pick={go} /></>;
-}
+export const SofaSheet = () => <><Title>On the sofa</Title><Choose who={onSofa(state.band!)} pick={id => open({ kind: 'member', id })} always /></>;

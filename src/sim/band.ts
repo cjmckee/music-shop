@@ -1,6 +1,6 @@
 import {
-  BIG_CROWD, CAST, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, GOODBYE_FAME, MAX_SLOTS, MEMBERS, NAME_LENGTH, POSTER_ANSWERS, POSTER_COST, POSTER_GROWTH, POSTER_MAX, POSTER_SECONDS,
-  PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SOFA, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
+  BIG_CROWD, CAST, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, MAX_SLOTS, MEMBERS, NAME_LENGTH, POSTER_ANSWERS, POSTER_COST, POSTER_GROWTH, POSTER_MAX, POSTER_SECONDS,
+  PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
 } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -24,7 +24,7 @@ export function formBand(s: State, typed: string): boolean {
   const name = cleanName(typed);
   if (!bandWaiting(s) || !name) return false;
   s.band = {
-    name, members: FOUNDERS.map(id => arrive(id, true)), gone: [], spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }],
+    name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }],
     show: null, writing: null, poster: null, posters: 0, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, recruits: 0 },
   };
   s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
@@ -158,9 +158,9 @@ export function give(s: State, id: string, product: string, held: string | null 
   return true;
 }
 
-const freeStage = (b: BandState) => onStage(b).length < b.spots, freeSofa = (b: BandState) => onSofa(b).length < SOFA;
+const freeStage = (b: BandState) => onStage(b).length < b.spots;
 /** Whether this person can move without anyone else making room. Somebody always stays on stage. */
-export const canMove = (b: BandState, id: string) => { const m = find(b, id); return !!m && (m.stage ? freeSofa(b) && onStage(b).length > 1 : freeStage(b)); };
+export const canMove = (b: BandState, id: string) => { const m = find(b, id); return !!m && (m.stage ? onStage(b).length > 1 : freeStage(b)); };
 
 /** From the stage to the sofa, or back. */
 export function move(s: State, id: string): boolean {
@@ -169,7 +169,7 @@ export function move(s: State, id: string): boolean {
   const m = find(b, id)!; m.stage = !m.stage;
   return true;
 }
-/** Someone on stage and someone on the sofa trade places. Always possible, even when both are full. */
+/** Someone on stage and someone on the sofa trade places. Always possible, even when the stage is full. */
 export function trade(s: State, one: string, other: string): boolean {
   const b = s.band, i = b ? b.members.findIndex(m => m.id == one) : -1, j = b ? b.members.findIndex(m => m.id == other) : -1;
   if (!canChange(b) || i < 0 || j < 0 || b.members[i]!.stage == b.members[j]!.stage) return false;
@@ -189,7 +189,7 @@ export function openSpot(s: State): boolean {
 
 export const posterCost = (b: BandState) => Math.min(POSTER_MAX, POSTER_COST * POSTER_GROWTH ** b.posters);
 /** Who might answer a poster now. */
-export const newFaces = (s: State): string[] => s.band ? CAST.filter(m => fameLevel(s.fame) >= m.level && !find(s.band, m.id) && !s.band!.gone.includes(m.id) && s.depts.some(d => soldAt(d.id, m.plays))).map(m => m.id) : [];
+export const newFaces = (s: State): string[] => s.band ? CAST.filter(m => fameLevel(s.fame) >= m.level && !find(s.band, m.id) && s.depts.some(d => soldAt(d.id, m.plays))).map(m => m.id) : [];
 
 export function putUpPoster(s: State, rnd: () => number): boolean {
   const b = s.band, who = newFaces(s);
@@ -204,22 +204,10 @@ export function turnDown(s: State): boolean {
   return true;
 }
 
-export const isFull = (b: BandState) => !freeStage(b) && !freeSofa(b);
-
-/**
- * Takes on someone who answered. They get a free stage spot, or else a free place on the sofa. When both are full,
- * out goes solo: they hand back their instrument, leave some fame behind, and the newcomer takes exactly their spot.
- */
-export function recruit(s: State, id: string, out: string | null = null): boolean {
+/** Takes on someone who answered. They get a free stage spot, or else join the others on the sofa. */
+export function recruit(s: State, id: string): boolean {
   const b = s.band, p = b?.poster;
   if (!canChange(b) || !p || p.left > 0 || !p.answers.includes(id) || find(b, id)) return false;
-  if (isFull(b)) {
-    const i = b.members.findIndex(m => m.id == out), m = b.members[i];
-    if (!m) return false;
-    const shelf = shelfOf(s, m.product); if (shelf) shelf.stock++;
-    s.fame += m.skill * GOODBYE_FAME; b.gone.push(m.id); b.members[i] = arrive(id, m.stage);
-  } else if (out != null) return false;
-  else b.members.push(arrive(id, freeStage(b)));
-  b.poster = null; b.stats.recruits++;
+  b.members.push(arrive(id, freeStage(b))); b.poster = null; b.stats.recruits++;
   return true;
 }

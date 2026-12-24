@@ -2,15 +2,15 @@ import { INK } from '../art/draw.ts';
 import { person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art } from '../art/sprites.ts';
-import { MAX_SPOTS, MEMBERS, SOFA } from '../content/band.ts';
+import { MAX_SPOTS, MEMBERS } from '../content/band.ts';
 import { onSofa, onStage } from '../sim/band.ts';
 import type { State } from '../sim/state.ts';
 import { timeOfDay, type Hit } from './street.ts';
 
 /** Room for each person on the sofa, and its whole width. It stands behind the stage, so heads stay in view. */
-const SEAT = 16, SOFA_W = SOFA * SEAT + 8;
+const SEATS = 6, SEAT = 16, SOFA_W = SEATS * SEAT + 8;
 
-export interface GarageTaps { member(id: string): void; spot(): void; box(): void }
+export interface GarageTaps { member(id: string): void; spot(): void; box(): void; /** Too many people on the sofa to tap just one. */ sofa(): void }
 
 const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
 
@@ -46,8 +46,13 @@ export class Garage {
     // on a small phone the amps would hide the poster
     if (floor > 60) for (const x of [SOFA_W + 10, SOFA_W + 34]) { R(x, floor - 18, 17, 19, INK); R(x + 1, floor - 17, 15, 17, '#4a3f5c'); E(x + 8, floor - 7, 5, 5, INK); E(x + 8, floor - 7, 3, 3, '#6a5f80'); R(x + 3, floor - 15, 2, 1, '#ff6a5a'); }
     R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86');
-    onSofa(b).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
-    R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SOFA; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
+    // six sit down and the others stand behind them, closer together the more there are
+    const resting = onSofa(b), many = resting.length > SEATS, back = resting.slice(SEATS), gapBack = Math.min(SEAT, (SEATS * SEAT - 10) / Math.max(1, back.length - 1));
+    back.forEach((m, i) => g.drawImage(person(MEMBERS[m.id]!.look), Math.round(back.length < SEATS ? 13 + i * SEAT : 2 + i * gapBack), floor - 38));
+    if (back.length) { R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86'); }
+    resting.slice(0, SEATS).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); if (!many) this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
+    if (many) this.hits.push([2, floor - 40, SOFA_W, 52, () => this.taps.sofa()]);
+    R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SEATS; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
     // the rug and the stage
     const left = 46, half = (w - left - 6) / 2, gap = half * 2 / MAX_SPOTS, mid = left + half; E(mid, h - 13, Math.floor(half + 2), 10, '#47305f'); E(mid, h - 14, Math.floor(half), 9, '#c94f6d'); E(mid, h - 14, Math.floor(half - 5), 6, '#e0738c');
     const on = away ? [] : onStage(b);

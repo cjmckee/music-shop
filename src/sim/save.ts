@@ -1,4 +1,4 @@
-import { MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, SOFA } from '../content/band.ts';
+import { MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
@@ -18,6 +18,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   3: old => ({ ...old, v: 4, band: null }),
   // 5: repairs are counted for each shop. Until now only Strings did any
   4: old => ({ ...old, v: 5, depts: old.depts.map((d: any, i: number) => ({ ...d, fixed: i ? 0 : old.stats?.tuned })) }),
+  // 6: the sofa has room for everybody, so nobody leaves any more. Anyone who did may answer a poster again
+  5: old => { if (!old.band) return { ...old, v: 6 }; const { gone: _, ...band } = old.band; return { ...old, v: 6, band }; },
 };
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
@@ -27,21 +29,20 @@ const timer = (t: any) => { const total = num(t.total, 1); return { total, left:
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [];
 const unique = (v: unknown, known: object): string[] => [...new Set(list(v).filter(x => typeof x == 'string' && Object.hasOwn(known, x)))];
 
-/** Every field is checked, and stage and sofa are never too full. Null if nobody in it is known. */
+/** Every field is checked, and the stage is never too full. Null if nobody in it is known. */
 function parseBand(b: any): BandState | null {
   if (!b || typeof b != 'object') return null;
   const spots = whole(b.spots, FIRST_SPOTS, MAX_SPOTS), members: BandMember[] = [];
   for (const m of list(b.members)) {
     if (typeof m?.id != 'string' || !Object.hasOwn(MEMBERS, m.id) || members.some(x => x.id == m.id)) continue;
-    const def = MEMBERS[m.id]!, stage = members.filter(x => x.stage).length, wants = m.stage || members.length - stage >= SOFA, on = wants && stage < spots;
-    if (!on && members.length - stage >= SOFA) continue;
+    const def = MEMBERS[m.id]!, on = !!m.stage && members.filter(x => x.stage).length < spots;
     members.push({ id: m.id, skill: whole(m.skill, def.skill, def.max), practice: num(m.practice), product: Object.hasOwn(PRODUCTS, m.product) ? m.product : def.plays, grade: whole(m.grade, 0, MAX_GRADE), stage: on });
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
   const p = b.poster, answers = unique(p?.answers, MEMBERS).filter(id => !members.some(m => m.id == id)), rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue);
   return {
-    name: cleanName(String(b.name ?? '')) || 'The Band', members, gone: unique(b.gone, MEMBERS).filter(id => !members.some(m => m.id == id)),
+    name: cleanName(String(b.name ?? '')) || 'The Band', members,
     spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length), posters: whole(b.posters),
     songs: sortSongs(list(b.songs).filter(x => typeof x?.name == 'string').map(x => ({ name: x.name, stars: whole(x.stars, 1, 5) }))),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5) } : null,

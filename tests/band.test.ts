@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAST, FOUNDERS, MAX_SPOTS, MEMBERS, SOFA, SONGS } from '../src/content/band.ts';
+import { CAST, FOUNDERS, MAX_SPOTS, MEMBERS, SONGS } from '../src/content/band.ts';
 import { hasArt } from '../src/art/sprites.ts';
 import { PRODUCTS } from '../src/content/departments.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
@@ -8,23 +8,21 @@ import { VENUES } from '../src/content/venues.ts';
 import { openDepartment, order, unlock } from '../src/sim/actions.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  bandWaiting, choices, collectShow, collectSong, formBand, give, isFull, move, newFaces, onSofa, onStage, openSlot, openSpot, play, posterCost, putUpPoster, recruit, reward, sound, starsAt, trade, turnDown, write,
+  bandWaiting, choices, collectShow, collectSong, formBand, give, move, newFaces, onSofa, onStage, openSlot, openSpot, play, posterCost, putUpPoster, recruit, reward, sound, starsAt, trade, turnDown, write,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
 import { deptDef, newGame, type State } from '../src/sim/state.ts';
 
 const MIN = 60, never = () => .999, low = () => 0;
-/** The first eight fit in the garage together with two on stage. This is one more. */
-const EXTRA = 'kim'; MEMBERS[EXTRA] = { ...MEMBERS.vic!, id: EXTRA, name: 'Kim' };
-const FIRST = CAST.slice(0, 8).map(m => m.id), OTHERS = FIRST.filter(id => !FOUNDERS.includes(id));
+const OTHERS = CAST.map(m => m.id).filter(id => !FOUNDERS.includes(id));
 /** A rich player at this fame level whose band has just been named, with a full shop. */
 const start = (level = 5): State & { band: NonNullable<State['band']> } => {
   const s = newGame(0); s.cash = 1e9; s.fame = FAME_LEVELS[level - 1]!; openDepartment(s); for (let d = 0; d < 2; d++) for (const i of [1, 2]) unlock(s, d, i);
   s.depts.forEach(d => d.shelves.forEach(x => { x.stock = 500; })); expect(formBand(s, 'Test')).toBe(true); s.fame = FAME_LEVELS[level - 1]!;
   return s as ReturnType<typeof start>;
 };
-const join = (s: State, id: string, out: string | null = null) => { s.band!.poster = { total: 1, left: 0, answers: [id] }; return recruit(s, id, out); };
+const join = (s: State, id: string) => { s.band!.poster = { total: 1, left: 0, answers: [id] }; return recruit(s, id); };
 const gig = (s: State, venue = 'floor') => { expect(play(s, venue)).toBe(true); advance(s, 3600); return collectShow(s)!; };
 const member = (s: State, id: string) => s.band!.members.find(m => m.id == id)!;
 
@@ -124,24 +122,22 @@ describe('finding and swapping members', () => {
     const low5 = start(5); expect(putUpPoster(low5, never)).toBe(false); const s = start(6); expect(newFaces(s).sort()).toEqual(['harold', 'nan', 'olive', 'theo']); putUpPoster(s, never); expect(putUpPoster(s, never)).toBe(false); expect(s.band.poster!.answers).toHaveLength(3);
     const id = s.band.poster!.answers[0]!; expect([recruit(s, id), turnDown(s)]).toEqual([false, false]); advance(s, 600); expect(recruit(s, 'vic')).toBe(false); expect(turnDown(s)).toBe(true); expect(newFaces(s)).toContain(id);
   });
-  it('fills a free stage spot first, then six places on the sofa, then swaps for exactly one person', () => {
-    const s = start(8), ids = () => s.band.members.map(m => m.id); s.band.spots = 3; for (const id of OTHERS) expect(join(s, id)).toBe(true); expect([onStage(s.band).length, onSofa(s.band).length, newFaces(s)]).toEqual([3, 5, []]); expect(member(s, 'theo').stage).toBe(true);
-    s.band.spots = 2; member(s, 'theo').stage = false; expect(isFull(s.band)).toBe(true); const before = JSON.stringify(s.band.members); expect(join(s, EXTRA)).toBe(false); expect(JSON.stringify(s.band.members)).toBe(before); expect(s.band.poster!.answers).toEqual([EXTRA]);
-    member(s, 'moe').skill = 3; const fame = s.fame, stock = s.depts[1]!.shelves[1]!.stock, at = ids().indexOf('moe'); expect(recruit(s, EXTRA, 'moe')).toBe(true); expect(ids().indexOf(EXTRA)).toBe(at); expect([member(s, EXTRA).stage, s.fame - fame, s.depts[1]!.shelves[1]!.stock - stock]).toEqual([true, 150, 1]); expect(newFaces(s)).toEqual([]);
-    const sofa = start(8); sofa.band.spots = 2; for (const id of OTHERS) join(sofa, id); expect(join(sofa, EXTRA, 'nan')).toBe(true); expect(member(sofa, EXTRA).stage).toBe(false);
+  it('fills a free stage spot first, and then the sofa, which has room for everybody', () => {
+    const s = start(9); openDepartment(s); s.band.spots = 3; for (const id of OTHERS) expect(join(s, id)).toBe(true); expect(member(s, 'theo').stage).toBe(true);
+    expect([onStage(s.band).length, onSofa(s.band).length]).toEqual([3, CAST.length - 3]); expect(newFaces(s)).toEqual([]); expect(putUpPoster(s, never)).toBe(false);
   });
   it('waits when the band is away', () => { const s = start(6); s.band.poster = { total: 1, left: 0, answers: ['theo'] }; play(s, 'floor'); expect(recruit(s, 'theo')).toBe(false); expect(s.band.poster).not.toBeNull(); });
-  it('keeps somebody on stage and lets anyone trade places when all is full', () => {
-    const s = start(6); expect(move(s, 'dot')).toBe(true); expect(move(s, 'moe')).toBe(false); move(s, 'dot'); for (const id of OTHERS) join(s, id); expect(isFull(s.band)).toBe(true); expect([move(s, 'dot'), move(s, 'theo'), trade(s, 'theo', 'nan')]).toEqual([false, false, false]);
+  it('keeps somebody on stage and lets anyone trade places when it is full', () => {
+    const s = start(6); expect(move(s, 'dot')).toBe(true); expect(move(s, 'moe')).toBe(false); move(s, 'dot'); join(s, 'theo'); expect(move(s, 'theo')).toBe(false); expect(trade(s, 'dot', 'moe')).toBe(false);
     expect(trade(s, 'theo', 'dot')).toBe(true); expect(onStage(s.band).map(m => m.id)).toEqual(['theo', 'moe']);
   });
-  it('never overflows, loses the last player or forgets someone, whatever is pressed', () => {
+  it('never overfills the stage, empties it or loses someone, whatever is pressed', () => {
     let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, any = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
     for (let game = 0; game < 30; game++) {
-      const s = start(5 + game % 5), ids = [...CAST.map(m => m.id), EXTRA];
+      const s = start(5 + game % 5), ids = CAST.map(m => m.id); let most = 0;
       for (let i = 0; i < 300; i++) {
-        any([() => play(s, any(VENUES).id), () => collectShow(s), () => move(s, any(ids)), () => trade(s, any(ids), any(ids)), () => putUpPoster(s, rnd), () => recruit(s, any(ids), any([null, ...ids])), () => turnDown(s), () => openSpot(s), () => give(s, any(ids), any(Object.keys(PRODUCTS))), () => advance(s, 400)])();
-        const b = s.band; expect(onStage(b).length).toBeGreaterThan(0); expect(onStage(b).length).toBeLessThanOrEqual(b.spots); expect(b.spots).toBeLessThanOrEqual(MAX_SPOTS); expect(onSofa(b).length).toBeLessThanOrEqual(SOFA); expect(new Set([...b.members.map(m => m.id), ...b.gone]).size).toBe(b.members.length + b.gone.length);
+        any([() => play(s, any(VENUES).id), () => collectShow(s), () => move(s, any(ids)), () => trade(s, any(ids), any(ids)), () => putUpPoster(s, rnd), () => recruit(s, any(ids)), () => turnDown(s), () => openSpot(s), () => give(s, any(ids), any(Object.keys(PRODUCTS))), () => advance(s, 400)])();
+        const b = s.band; expect(onStage(b).length).toBeGreaterThan(0); expect(onStage(b).length).toBeLessThanOrEqual(b.spots); expect(b.spots).toBeLessThanOrEqual(MAX_SPOTS); expect(b.members.length).toBeGreaterThanOrEqual(most); most = b.members.length; expect(new Set(b.members.map(m => m.id)).size).toBe(most);
       }
     }
   });

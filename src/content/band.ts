@@ -51,10 +51,9 @@ export const BIG_CROWD = 50;
 export const CHARM_FAME = .02;
 /** One point of practice per this many seconds of show, and the points needed to leave each skill level, from level 1. */
 export const PRACTICE_SECONDS = 300, PRACTICE = [2, 3, 7, 13];
-/** Fame each point of skill leaves behind when someone goes solo. */
-export const GOODBYE_FAME = 50;
 
-export const FIRST_SPOTS = 2, SOFA = 6;
+/** Stage spots to begin with. The sofa has room for everybody. */
+export const FIRST_SPOTS = 2;
 /** Stage spots after the first two, and setlist slots after the first. */
 export const SPOTS_FOR_SALE = [{ cost: 6000, level: 6 }, { cost: 30000, level: 7 }, { cost: 60000, level: 10 }], SLOTS_FOR_SALE = [4000, 15000];
 export const MAX_SPOTS = FIRST_SPOTS + SPOTS_FOR_SALE.length, MAX_SLOTS = 1 + SLOTS_FOR_SALE.length;

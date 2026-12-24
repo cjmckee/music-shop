@@ -25,8 +25,8 @@ export type Sheet =
   | { kind: 'swap'; id: string | null }
   | { kind: 'spot' }
   | { kind: 'faces' }
-  /** The garage is full: who leaves for this person? */
-  | { kind: 'room'; id: string }
+  /** Everyone on the sofa, when there are too many to tap. */
+  | { kind: 'sofa' }
   | { kind: 'review'; result: ShowResult }
   | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
