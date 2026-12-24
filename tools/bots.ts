@@ -8,7 +8,7 @@ import { claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { FIRST_REQUESTS, inStock, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
-import { gradeCost, orderCost, orderSize, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
+import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL } from '../src/content/fame.ts';
 
@@ -50,7 +50,7 @@ export function play(bot: Bot, maxHours: number): Record<string, Mark> {
     }
     s.depts.forEach((d, i) => {
       if (d.order) return;
-      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= orderCost(d, x.p));
+      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
       const best = low.sort((a, b) => profit(d, b) - profit(d, a))[0];
       if (best) order(s, i, best.j);
     });

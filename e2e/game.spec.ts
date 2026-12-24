@@ -147,8 +147,9 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await page.getByRole('button', { name: /^Unlock/ }).first().click();
   await page.getByRole('tab', { name: 'Upgrades' }).click();
   await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
+  await expect(page.locator('.row').first()).toContainText('Sells for $36');
   await page.getByRole('button', { name: /Make Ukulele Standard/ }).click();
-  await expect(page.locator('.row').first()).toContainText('Standard sells for $27');
+  await expect(page.locator('.row').first()).toContainText('Next: Pro');
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
@@ -157,6 +158,16 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Percussion' })).toBeVisible();
   const s = await saved(page);
   expect([s.depts.length, s.depts[0]!.shelves[1]!.open, s.depts[0]!.upgrades.van, s.depts[0]!.shelves[0]!.grade]).toEqual([2, true, 1, 1]);
+});
+
+test('an order is a full restock: too little cash shows what is missing, and nothing at all gets one free', async ({ page }) => {
+  await start(page, s => { s.cash = 37; s.depts[0]!.shelves[0]!.stock = 2; });
+  await tapStreet(page, 32, 12);
+  await expect(page.getByRole('button', { name: /^Order 10/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Order 10/ })).toContainText('Needs $100');
+  await page.getByRole('button', { name: /^Beg for 10/ }).click({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: /On its way/ })).toBeVisible();
+  expect((await saved(page)).depts[0]!.order!.units).toBe(10);
 });
 
 test('the shop survives closing and reports the time away', async ({ page }) => {

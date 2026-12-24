@@ -16,14 +16,12 @@ const gradeOf = (d: DeptState, p: Product) => d.shelves[deptDef(d).products.inde
 export const orderSize = (d: DeptState, p: Product) => Math.round(p.batch * (1 + 0.4 * d.upgrades.shelves));
 export const orderCost = (d: DeptState, p: Product) => orderSize(d, p) * unitCost(p, gradeOf(d, p));
 
-const PITY_UNITS = 5;
-/** Nothing to sell, nothing on the way and not even one unit affordable. */
-const isBroke = (s: State) => s.depts.every(d => !d.order && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= unitCost(deptDef(d).products[i]!, sh.grade)))));
-/** What an order would really be: smaller when cash is short, free when the player has nothing left. */
+/** Nothing to sell, nothing on the way and no restock affordable. */
+const isBroke = (s: State) => s.depts.every(d => !d.order && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
+/** Every order is a full restock. It is free for a player who has nothing left, so nobody can get stuck. */
 export function quote(s: State, d: DeptState, p: Product): { units: number; cost: number; free: boolean } {
-  if (p == deptDef(d).products[0] && isBroke(s)) return { units: PITY_UNITS, cost: 0, free: true };
-  const each = unitCost(p, gradeOf(d, p)), units = Math.min(orderSize(d, p), Math.max(0, Math.floor(s.cash / each)));
-  return { units, cost: units * each, free: false };
+  const free = p == deptDef(d).products[0] && isBroke(s);
+  return { units: orderSize(d, p), cost: free ? 0 : orderCost(d, p), free };
 }
 export const deliveryTime = (d: DeptState, p: Product) => p.delivery * (1 - 0.1 * d.upgrades.van);
 /** Sales per second while in stock. */

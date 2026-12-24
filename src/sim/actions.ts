@@ -13,7 +13,7 @@ export function order(s: State, dept: number, shelf: number): boolean {
   if (!d || !sh?.open || d.order || sh.crate) return false;
   const p = deptDef(d).products[shelf]!;
   const { units, cost } = quote(s, d, p);
-  if (!units || !pay(s, cost)) return false;
+  if (!pay(s, cost)) return false;
   const total = deliveryTime(d, p);
   d.order = { shelf, units, total, left: total }; s.stats.ordered++;
   return true;

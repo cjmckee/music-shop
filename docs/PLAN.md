@@ -165,7 +165,7 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 | Strings (free) | Ukulele | $10 | $18 | 10 | 15 s | 8 s | Free |
 | | Acoustic guitar | $40 | $70 | 12 | 90 s | 20 s | $250 |
 | | Electric guitar | $130 | $225 | 12 | 6 min | 45 s | $700 |
-| Percussion ($2,600) | Tambourine | $14 | $26 | 15 | 30 s | 9 s | Free |
+| Percussion ($3,200) | Tambourine | $14 | $26 | 15 | 30 s | 9 s | Free |
 | | Bongos | $70 | $125 | 15 | 3 min | 25 s | $1,800 |
 | | Drum kit | $300 | $520 | 12 | 15 min | 70 s | $5,000 |
 | Brass ($15,000) | Bugle | $50 | $92 | 15 | 60 s | 14 s | Free |
@@ -180,21 +180,24 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 - Each department has one van, so what to restock next is the main decision.
 - Prices are fixed. Players raise them by improving quality.
 
-**Quality** multiplies both cost and price, by 1.5 (Standard), 2.2 (Pro) and 3.2 (Custom). Markup, delivery and sales speed stay the same. Stock already bought improves too. The first grade costs $80, $250 and $700 for the three Strings items and $500, $1,500 and $4,500 for Percussion. Each further grade costs three times more.
+**Quality** multiplies both cost and price: Student 1x, Standard 2x, Pro 3x, Custom 4x. The item sets the base and nothing else changes: markup, delivery and sales speed stay the same. Stock already bought improves too.
 
-- A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 690 total fame.
+- A high grade of a cheap item may match or beat a low grade of a better one. That is a real choice, not a mistake: all three items sell at once, so a new item always adds income.
+- The first improvement costs $120, $450 and $1,200 for the three Strings items and $300, $1,500 and $5,000 for Percussion, which pays off after 12 to 27 sales. Each further one costs three times more.
+
+- A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 740 total fame.
 - Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
-- If cash is short, an order is smaller. If the shop has no stock, no deliveries and not enough cash for one unit, the supplier sends five of the first product for free. **The player can never get stuck.**
+- **Every order is a full restock.** If cash is short, the button shows what the order needs. If the shop has no stock, no deliveries and not enough cash for any restock, the supplier sends a full order of the first product for free. **The player can never get stuck.**
 
 Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 9 min | 27 min | **30 min** |
-| Plays constantly, never helps | 17 min | 47 min | **59 min** |
-| 10 minutes, then 3 minutes every 45 | 9 min | 22 min | **27 min** (4.5 h by the clock) |
+| Plays constantly, helps customers | 8 min | 24 min | **29 min** |
+| Plays constantly, never helps | 17 min | 45 min | **57 min** |
+| 10 minutes, then 3 minutes every 45 | 8 min | 21 min | **26 min** (4.5 h by the clock) |
 
-Times are minutes of actual play unless noted. The robots buy something new at least every 7 to 11 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
+Times are minutes of actual play unless noted. The robots never wait more than about 4 to 7 minutes to buy something new. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
 
 **Watch this:** the wait for the electric guitar is the longest early gap. Check in playtests whether it drags.
 

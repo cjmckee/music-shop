@@ -40,13 +40,13 @@ function Stock({ dept }: { dept: number }) {
         return <div class="row" key={p.id}><Pic id={p.id} size={56} locked /><div><h3>{p.name}</h3><small>{ready ? p.blurb : `Unlock the ${def.products[i - 1]!.name.toLowerCase()} first`}</small></div>
           <button class="btn gold" disabled={!ready || state.cash < p.unlock} onClick={() => game.unlock(dept, i)}>Unlock<small>{money(p.unlock)}</small></button></div>;
       }
-      const q = quote(state, d, p), coming = d.order?.shelf == i, full = orderSize(d, p);
-      return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} size={56} /><div><h3>{p.name}</h3><small>{sh.stock} on the shelf, {money(unitPrice(p, sh.grade))} each</small><span class="meter"><i style={{ width: Math.min(100, sh.stock / full * 100) + '%' }} /></span></div>
+      const q = quote(state, d, p), coming = d.order?.shelf == i, short = q.cost > state.cash;
+      return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} size={56} /><div><h3>{p.name}</h3><small>{sh.stock} left, {money(unitPrice(p, sh.grade))} each</small><span class="meter"><i style={{ width: Math.min(100, sh.stock / q.units * 100) + '%' }} /></span></div>
         {sh.crate ? <button class="btn gold" onClick={() => game.unpack(dept, i)}>Unpack<small>{sh.crate} waiting</small></button>
           : coming ? <button class="btn" disabled>On its way<small>{duration(d.order!.left)}</small></button>
             : d.order ? <button class="btn" disabled>Van is busy<small>{duration(d.order.left)}</small></button>
               : q.free ? <button class="btn" onClick={() => game.order(dept, i)}>Beg for {q.units}<small>Free, {duration(deliveryTime(d, p))}</small></button>
-                : <button class="btn" disabled={!q.units} onClick={() => game.order(dept, i)}>Order {q.units || full}<small>{money(q.cost || unitCost(p, sh.grade))}, {duration(deliveryTime(d, p))}</small></button>}
+                : <button class="btn" disabled={short} onClick={() => game.order(dept, i)}>Order {q.units}<small>{short ? `Needs ${money(q.cost)}` : `${money(q.cost)}, ${duration(deliveryTime(d, p))}`}</small></button>}
       </div>;
     })}
   </>;
@@ -61,7 +61,7 @@ function Upgrades({ dept }: { dept: number }) {
     {def.products.map((p, i) => {
       const { open, grade } = d.shelves[i]!, cost = gradeCost(d, i), next = GRADES[grade + 1];
       if (!open) return null;
-      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} size={56} /><div><h3>{p.name}</h3><small>{GRADES[grade]!.name} sells for {money(unitPrice(p, grade))}{next && <><br />{next.name} sells for {money(unitPrice(p, grade + 1))}</>}</small><Pips level={grade} of={3} /></div>
+      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} size={56} /><div><h3>{p.name}</h3><small>{next ? <>Next: {next.name}<br />Sells for {money(unitPrice(p, grade + 1))}<br />Restock for {money(orderSize(d, p) * unitCost(p, grade + 1))}</> : <>{GRADES[grade]!.name}<br />Sells for {money(unitPrice(p, grade))}</>}</small><Pips level={grade} of={3} /></div>
         {cost == null || !next ? <button class="btn" disabled>Maxed</button> : <button class="btn gold" disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve<small>{money(cost)}</small></button>}</div>;
     })}
     <h3>The shop</h3>

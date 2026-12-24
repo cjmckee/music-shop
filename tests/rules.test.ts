@@ -46,10 +46,10 @@ describe('ordering', () => {
     const s = newGame(0); expect(order(s, 0, 0)).toBe(true); expect(s.cash).toBe(0);
     advance(s, 15); expect(unpack(s, 0, 0)).toBe(10);
   });
-  it('sends a smaller order when cash is short', () => { const s = newGame(0); s.cash = 37; expect(order(s, 0, 0)).toBe(true); expect([s.cash, s.depts[0]!.order!.units]).toEqual([7, 3]); });
+  it('is always a full restock, never a smaller one', () => { const s = newGame(0); s.cash = 99; expect(order(s, 0, 0)).toBe(false); expect([s.cash, s.depts[0]!.order]).toEqual([99, null]); });
   it('helps out a player with nothing left, and only then', () => {
     const s = newGame(0); s.cash = 5; expect(order(s, 0, 0)).toBe(false);
-    s.depts[0]!.shelves[0]!.stock = 0; expect(order(s, 0, 0)).toBe(true); expect([s.cash, s.depts[0]!.order!.units]).toEqual([5, 5]);
+    s.depts[0]!.shelves[0]!.stock = 0; expect(order(s, 0, 0)).toBe(true); expect([s.cash, s.depts[0]!.order!.units]).toEqual([5, 10]);
   });
   it('can never get stuck, even when spending money at random', () => {
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -81,9 +81,9 @@ describe('ordering', () => {
 describe('quality', () => {
   it('raises the cost and the price for orders, sales and helped customers', () => {
     const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; expect(improve(s, 0, 0)).toBe(true);
-    expect(orderCost(d, p)).toBe(150);
-    let cash = s.cash; expect(help(s, 'ukulele', 'ukulele')).toBe(32); expect(s.cash).toBe(cash + 32);
-    cash = s.cash; const e = advance(s, 9); expect(s.cash).toBe(cash + 27); expect(e[0]).toMatchObject({ type: 'sale', cash: 27 });
+    expect(orderCost(d, p)).toBe(200);
+    let cash = s.cash; expect(help(s, 'ukulele', 'ukulele')).toBe(43); expect(s.cash).toBe(cash + 43);
+    cash = s.cash; const e = advance(s, 9); expect(s.cash).toBe(cash + 36); expect(e[0]).toMatchObject({ type: 'sale', cash: 36 });
   });
   it('stops at Custom, costs more each time, and needs the product unlocked', () => {
     const s = rich(), costs = GRADES.map(() => { const c = gradeCost(s.depts[0]!, 0); improve(s, 0, 0); return c; });
@@ -114,8 +114,8 @@ describe('special visitors', () => {
   });
   it('roadie: the delivery lands at once', () => { const s = rich(); expect(rushDelivery(s, 0)).toBe(false); unlock(s, 0, 1); order(s, 0, 1); expect(rushDelivery(s, 0)).toBe(true); expect(advance(s, .1)).toContainEqual({ type: 'delivered', dept: 0, shelf: 1 }); });
   it('teacher: buys a whole shelf at the normal price', () => {
-    const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 12; improve(s, 0, 0); const cash = s.cash, [offer] = teacherOffers(s);
-    expect(sellShelf(s, offer!)).toBe(12 * 27); expect([s.cash - cash, s.fame, s.depts[0]!.shelves[0]!.stock, s.stats.sold]).toEqual([324, 12, 0, 12]); expect(sellShelf(s, offer!)).toBe(0);
+    const s = newGame(0); s.cash = 500; s.depts[0]!.shelves[0]!.stock = 12; improve(s, 0, 0); const cash = s.cash, [offer] = teacherOffers(s);
+    expect(sellShelf(s, offer!)).toBe(12 * 36); expect([s.cash - cash, s.fame, s.depts[0]!.shelves[0]!.stock, s.stats.sold]).toEqual([432, 12, 0, 12]); expect(sellShelf(s, offer!)).toBe(0);
   });
   it('critic: doubles sales, then stops', () => {
     const plain = newGame(0), raved = newGame(0); for (const s of [plain, raved]) s.depts[0]!.shelves[0]!.stock = 500; rave(raved);

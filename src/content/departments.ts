@@ -36,7 +36,7 @@ export const DEPARTMENTS: Department[] = [
     colors: { wall: '#ffb59c', stripe: '#ffa588', trim: '#d9553f' },
     products: [
       {
-        id: 'ukulele', name: 'Ukulele', buy: 10, sell: 18, batch: 10, delivery: 15, interval: 8, unlock: 0, gradeCost: 80,
+        id: 'ukulele', name: 'Ukulele', buy: 10, sell: 18, batch: 10, delivery: 15, interval: 8, unlock: 0, gradeCost: 120,
         blurb: 'Legally, it cannot sound sad.',
         clues: [
           'Something small and stringy for the beach. My parrot is the judge.',
@@ -46,7 +46,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'acoustic', name: 'Acoustic guitar', buy: 40, sell: 70, batch: 12, delivery: 90, interval: 20, unlock: 250, gradeCost: 250,
+        id: 'acoustic', name: 'Acoustic guitar', buy: 40, sell: 70, batch: 12, delivery: 90, interval: 20, unlock: 250, gradeCost: 450,
         blurb: 'Comes with one free campfire standoff.',
         clues: [
           'I know one song and I have six strings to play it on. Where is the campfire?',
@@ -56,7 +56,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'electric', name: 'Electric guitar', buy: 130, sell: 225, batch: 12, delivery: 360, interval: 45, unlock: 700, gradeCost: 700,
+        id: 'electric', name: 'Electric guitar', buy: 130, sell: 225, batch: 12, delivery: 360, interval: 45, unlock: 700, gradeCost: 1200,
         blurb: 'Goes to eleven. Neighbours go to court.',
         clues: [
           'My neighbours are too happy. What has strings and plugs into a huge amp?',
@@ -68,11 +68,11 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: 'percussion', name: 'Percussion', cost: 2600, upgradeBase: 500,
+    id: 'percussion', name: 'Percussion', cost: 3200, upgradeBase: 500,
     colors: { wall: '#ffe08a', stripe: '#ffd669', trim: '#d98a1e' },
     products: [
       {
-        id: 'tambourine', name: 'Tambourine', buy: 14, sell: 26, batch: 15, delivery: 30, interval: 9, unlock: 0, gradeCost: 500,
+        id: 'tambourine', name: 'Tambourine', buy: 14, sell: 26, batch: 15, delivery: 30, interval: 9, unlock: 0, gradeCost: 300,
         blurb: 'Ninety percent jingle, ten percent attitude.',
         clues: [
           'I want to be in a band but I refuse to practise. Can I just shake something?',
@@ -92,7 +92,7 @@ export const DEPARTMENTS: Department[] = [
         ],
       },
       {
-        id: 'drums', name: 'Drum kit', buy: 300, sell: 520, batch: 12, delivery: 900, interval: 70, unlock: 5000, gradeCost: 4500,
+        id: 'drums', name: 'Drum kit', buy: 300, sell: 520, batch: 12, delivery: 900, interval: 70, unlock: 5000, gradeCost: 5000,
         blurb: 'Some assembly. Much regret.',
         clues: [
           "A gift for my sister's kids. We are in a feud. It needs cymbals.",
