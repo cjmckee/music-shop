@@ -13,6 +13,7 @@ import { drawStreet, GARAGE, GROUND, lotCamera, type Frame } from '../../src/sce
 import { newDept, newGame } from '../../src/sim/state.ts';
 import { clock } from '../../src/ui/format.ts';
 import { CAST, type Member } from './cast.ts';
+import { crowdUrl, VENUES, venueUrl } from './venues.ts';
 
 const pic = (id: string, size = 48, grade = 0) => `<img class="px" src="${artUrl(id, grade)}" width="${size}" height="${size}" alt="">`;
 const pips = (n: number, of = 5) => `<span class="pips">${Array.from({ length: of }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</span>`;
@@ -20,6 +21,8 @@ const stars = (n: number, size = 22) => `<span class="stars" role="img" aria-lab
 const time = (s: number) => `<span class="time"><svg viewBox="0 0 9 9" width="11" height="11"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>${clock(s)}</span>`;
 /** What a button takes: cost, then time. Always in this order. */
 const takes = (cost = '', secs = 0) => `<small>${cost && `<span>${cost}</span>`}${secs ? time(secs) : ''}</small>`;
+const venuePic = (id: string, size = 48, off = false) => `<img class="px${off ? ' locked' : ''}" src="${venueUrl(id)}" width="${size}" height="${size}" alt="">`;
+const crowd = (n: number) => `<span class="crowd" aria-label="Crowd of ${n}"><img class="px" src="${crowdUrl()}" width="14" height="14" alt="">${n}</span>`;
 const title = (t: string) => `<div class="top"><h2>${t}</h2><button class="x" aria-label="Close">x</button></div>`;
 
 /** Someone holding what they play. */
@@ -104,25 +107,32 @@ const SCREENS: Record<string, { html: string; draw: Draw }> = {
       <button class="btn alt wide">Rest on the sofa</button>`), draw: home,
   },
   show: {
-    html: hud() + scene() + panel(9, '') + goal('Get 4 stars at the coffee shop', '$1,500') + tabs('Band') + sheet(`${title('Play a show')}${[['Shop floor', 300, 'Free', 4, '$525', 56, 'Mostly your cat.'], ['Coffee shop', 600, '$300', 1, '$1,050', 111, 'Seats 12. Smells of oats.']].map(([n, t, c, s, pay, fame, joke]) => `<div class="row venue"><div><h3>${n}</h3><small>${joke}</small>${stars(s as number, 20)}<small>${pay}, ${fame} fame</small></div><button class="btn hot act">Go${takes(c as string, t as number)}</button></div>`).join('')}
-      <div class="row venue"><div><h3>Backyard party</h3><small>Someone's uncle has a mixer.</small></div><button class="btn act" disabled aria-label="Opens after 4 stars at the coffee shop"><span class="key">${pic('star', 24).repeat(4)}</span><small>Coffee shop</small></button></div>`), draw: home,
+    html: hud() + scene() + panel(9, '') + goal('Get 4 stars at the backyard party', '$1,500') + tabs('Band') + sheet(`${title('Play a show')}<div class="ladder">${VENUES.map((v, i) => {
+      const open = [[4, '$525', 56, 'Free', 300], [1, '$1,050', 111, '$300', 600]][i] as [number, string, number, string, number] | undefined;
+      return `<div class="row venue${open ? '' : ' shut'}">${venuePic(v.id, 48, !open)}<div><h3>${v.name}</h3>${crowd(v.crowd)}${open ? stars(open[0], 18) + `<small>${open[1]}, ${open[2]} fame</small>` : ''}</div>${open ? `<button class="btn hot act">Go${takes(open[3], open[4])}</button>`
+        : i == 2 ? `<button class="btn act" disabled aria-label="Opens after 4 stars at the backyard party"><span class="key">${pic('star', 24).repeat(4)}</span><small>Backyard party</small></button>` : ''}</div>`;
+    }).join('')}</div>`), draw: home,
   },
   away: {
-    html: hud() + scene(`<div id="gig">${pic('note', 24)}Coffee shop<b>8:12</b></div>`) + goal('Get 4 stars at the coffee shop', '$1,500') + tabs('Shop'),
+    html: hud() + scene(`<div id="gig">${pic('note', 24)}Backyard party<b>8:12</b></div>`) + goal('Get 4 stars at the backyard party', '$1,500') + tabs('Shop'),
     draw: c => street(c, 'garage', 13, 25, (g, X, gy) => {
       const x = X(GARAGE + 54), box = (dx: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x + dx, gy + y, w, h); }, write = (t: string, y: number) => { g.font = '400 11px "Jersey 10"'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText(t, x, gy + y); };
-      box(-12, -46, 1, 8, INK); box(12, -46, 1, 8, INK); box(-31, -39, 62, 25, INK); box(-30, -38, 60, 23, '#ffe08a'); write('At the', -30); write('coffee shop', -20);
+      box(-12, -46, 1, 8, INK); box(12, -46, 1, 8, INK); box(-31, -39, 62, 25, INK); box(-30, -38, 60, 23, '#ffe08a'); write('Out at', -30); write('a party', -20);
     }, { ...world, fame: 700 }),
   },
   review: {
-    html: hud('$8,565') + scene() + goal('Get 4 stars at the coffee shop', 'Claim $1,500') + tabs('Shop') + sheet(`<h2>The band is back!</h2><div class="center">${stars(4, 44)}</div><div class="say">"My coffee went cold and I did not care."<br><small>The Daily Bean</small></div>
-      <div class="gain"><div class="pay">+$2,625</div><div class="pay"><em>+278 fame</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(2, 3)}</div></div><b class="up">+1</b></div><div class="row fresh"><div><h3>Backyard party</h3></div><b>New!</b></div><button class="btn wide">Unload the van</button>`),
+    html: hud('$8,565') + scene() + goal('Get 4 stars at the backyard party', 'Claim $1,500') + tabs('Shop') + sheet(`<h2>The band is back!</h2><div class="center">${stars(4, 44)}</div><div class="say">"The fence is gone. Worth it."<br><small>Someone's uncle</small></div>
+      <div class="gain"><div class="pay">+$2,625</div><div class="pay"><em>+278 fame</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(2, 3)}</div></div><b class="up">+1</b></div><div class="row fresh">${venuePic('coffee')}<div><h3>Coffee shop</h3>${crowd(40)}</div><b>New!</b></div><button class="btn wide">Unload the van</button>`),
     draw: c => street(c, 'garage', 13, 30),
   },
   poster: {
     html: hud('$34,100', 6) + scene() + panel(9, '') + goal('Find a third member', '$1,500') + tabs('Band') + sheet(`${title('Fresh faces')}${[CAST.theo, CAST.harold, CAST.nan].map(m => `<div class="row who">${portrait(m, 62)}<div><h3>${m.name} <small>${m.playsName}</small></h3><div class="mini"><span>Skill</span>${pips(m.skill, m.max)}<span>Charm</span>${pips(m.charm, m.charm)}</div></div><button class="btn act">Pick</button><p>${m.line} <b>${m.effect}</b></p></div>`).join('')}<button class="btn alt wide">None of these</button>`), draw: spare,
   },
-  later: { html: hud('$34,100', 7) + scene() + panel(21, actions + setlist([['Moist Handshake', 4], ['Soup Weather', 3]], '$15,000') + poster('$4,000')) + goal('Get 4 stars at the backyard party', '$2,000') + tabs('Band'), draw: full },
+  later: { html: hud('$34,100', 7) + scene() + panel(21, actions + setlist([['Moist Handshake', 4], ['Soup Weather', 3]], '$15,000') + poster('$4,000')) + goal('Get 4 stars at the coffee shop', '$2,000') + tabs('Band'), draw: full },
+  swap: {
+    html: hud('$34,100', 8) + scene() + panel(21, '') + goal('Replace Dot or Moe', '$3,000') + tabs('Band') + sheet(`${title('Make room for Vic')}<div class="row who">${portrait(CAST.vic, 62)}<div><h3>${CAST.vic.name} <small>${CAST.vic.playsName}</small></h3><div class="mini"><span>Skill</span>${pips(CAST.vic.skill, CAST.vic.max)}<span>Charm</span>${pips(CAST.vic.charm, CAST.vic.charm)}</div></div></div>
+      ${[['Stage', [[CAST.theo, 3], [CAST.harold, 4], [CAST.bex, 3]]], ['Sofa', [[CAST.dot, 3], [CAST.moe, 3]]]].map(([where, who]) => `<h3>${where}</h3><div class="picks">${(who as [Member, number][]).map(([m, skill]) => `<button class="pick">${portrait(m, 56, 1)}<b>${m.name}</b>${pips(skill, m.max)}</button>`).join('')}</div>`).join('')}`), draw: full,
+  },
 };
 
 const name = location.hash.slice(1), s = SCREENS[name] ?? SCREENS.home!;

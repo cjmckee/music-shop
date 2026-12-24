@@ -1,8 +1,8 @@
 # The band: plan and handoff
 
-**Status: proposed, waiting for approval.** This is milestone M2 of [the main plan](../PLAN.md). Where the two differ, this file wins. It is written so that someone who has never seen the project can build it.
+**Status: approved, ready to build.** This is milestone M2 of [the main plan](../PLAN.md). Where the two differ, this file wins. It is written so that someone who has never seen the project can build it.
 
-The pictures are still mockups made with the game's own art. To open them, run `npm run dev` and visit `/docs/band/screens.html#home`. The names are `noise`, `meet`, `home`, `member`, `show`, `away`, `review`, `poster` and `later`.
+The pictures are still mockups made with the game's own art. To open them, run `npm run dev` and visit `/docs/band/screens.html#home`. The names are `noise`, `meet`, `home`, `member`, `show`, `away`, `review`, `poster`, `swap` and `later`.
 
 ## In short
 
@@ -27,7 +27,7 @@ Dot and Moe are fixed, so everyone gets the same first scene. They are also **th
 
 ## Managing the band
 
-<p><img src="home.png" width="240" alt="The Band tab: the garage, two main buttons and the setlist"> <img src="later.png" width="240" alt="The same screen later, with three members on stage and Nan on the sofa"></p>
+<p><img src="home.png" width="240" alt="The Band tab: the garage, two main buttons and the setlist"> <img src="later.png" width="240" alt="The same screen later, with three members on stage and Dot and Moe on the sofa"></p>
 
 The Band tab is the inside of the garage. **Tap a person to manage them.** There is no separate list of members.
 
@@ -65,21 +65,21 @@ A normal visit takes under 20 seconds: collect the show, send the next one, star
 | Nan | Tambourine | 1 | 4 | 5 | Somebody's nan. Nobody knows whose. | Sales rush lasts x2 | Level 6 |
 | Olive | Bongos | 2 | 4 | 3 | Practices at 4 am. Sorry. | Learns x2 | Level 6 |
 | Bex | Electric guitar | 3 | 5 | 3 | Only solos. Even in conversation. | +2 Sound if the only strings | Level 8 |
-| Vic | Electric guitar | 4 | 5 | 1 | Asked to leave three villages. One was next door. | +2 Sound outdoors | Level 8 |
+| Vic | Electric guitar | 4 | 5 | 1 | Asked to leave three villages. One was next door. | +2 Sound for crowds over 50 | Level 8 |
 
 A quirk only counts while that member is on stage. Everyone is hand-written, not random, so each one is worth meeting. **Each new shop brings its own people:** Brass brings Gus, who names every tuba. Their looks are in `docs/band/cast.ts`.
 
 ## Finding and swapping members
 
-<p><img src="poster.png" width="240" alt="Three candidates who answered the poster"></p>
+<p><img src="poster.png" width="240" alt="Three candidates who answered the poster"> <img src="swap.png" width="240" alt="Choosing who leaves: three people on stage and two on the sofa"></p>
 
 1. **Make room.** The third stage spot opens at Fame Level 6 for $6,000, and the fourth at Fame Level 7 for $30,000.
 2. **Put up a poster.** It costs $1,000, then four times more each time, up to $16,000. It takes 10 minutes.
-3. **Pick one of three.** Better people answer as your Fame Level rises. They arrive with their own instrument at Student quality. Anyone you turn down may answer a later poster. You can also pick nobody.
-4. **Swap whenever you like.** Tap someone and choose *Rest on the sofa*, or tap someone on the sofa and choose *Go on stage*. Resting costs nothing and they keep their skill.
-5. **When stage and sofa are both full**, picking someone new means waving goodbye to somebody. They leave to go solo, hand back the instrument and leave some fame behind: 50 for each point of skill. They still walk down your street now and then. The band always keeps at least two members.
+3. **Pick one of three.** Better people answer as your Fame Level rises. They arrive with their own instrument at Student quality. Anyone you turn down may answer a later poster. You can also pick nobody. If fewer than three people are left, show those, and hide the poster button once there is nobody new.
+4. **Swap whenever you like.** Tap someone and choose *Rest on the sofa*, or tap someone on the sofa and choose *Go on stage*. Resting costs nothing and they keep their skill. Somebody always stays on stage.
+5. **A newcomer takes a free stage spot, or else a free place on the sofa. When both are full, somebody has to go.** Choose anyone from the stage or the sofa, and the newcomer takes exactly that spot. The one who leaves goes solo, hands back the instrument and leaves some fame behind: 50 for each point of skill. They still walk down your street now and then.
 
-**Why swap at all?** Everyone has a limit, so Dot and Moe will hold the band back in the end. A newcomer often starts out worse and ends up better. Quirks also suit different jobs: Vic for outdoor shows, Harold when you need cash, Olive or Nan when you can afford to train someone. Odd lineups will also unlock joke genres in M3.
+**Why swap at all?** Everyone has a limit, so Dot and Moe will hold the band back in the end. A newcomer often starts out worse and ends up better. Quirks also suit different jobs: Vic for big crowds, Harold when you need cash, Olive or Nan when you can afford to train someone. Odd lineups will also unlock joke genres in M3.
 
 ## Shows and songs
 
@@ -100,8 +100,8 @@ A quirk only counts while that member is on stage. Everyone is hand-written, not
 | Same band, Sound 16 | Stars | Cash | Fame | Time |
 |---|---|---|---|---|
 | Shop floor | 5 | $600 | 60 | 5 min |
-| Coffee shop | 4 | $2,500 | 250 | 10 min |
-| Backyard party | 1 | $4,000 | 375 | 15 min |
+| Backyard party | 4 | $2,500 | 250 | 10 min |
+| Coffee shop | 1 | $4,000 | 375 | 15 min |
 
 **What grows, and what it does:**
 
@@ -116,6 +116,18 @@ A quirk only counts while that member is on stage. Everyone is hand-written, not
 So the band, instruments and songs all raise **Sound**. Sound earns **stars**, and each extra star adds half as much again to the reward. The venue sets **how big that reward is**.
 
 **Venues do not grow. You move up to better ones.** The band you need for 4 stars at one venue is the band that gets 1 star at the next. Moving up never costs you: 1 star at the new place earns as much a minute as 4 stars at the old one. Old venues stay open for quick shows.
+
+**The five venues get bigger every time**, and the list shows it with a picture and a crowd size. The ones still to come are shown as shadows, so the whole ladder is visible from the first day:
+
+| | Venue | Crowd |
+|---|---|---|
+| 1 | Shop floor | 5 |
+| 2 | Backyard party | 20 |
+| 3 | Coffee shop | 40 |
+| 4 | Corner bar | 100 |
+| 5 | Music club | 300 |
+
+After these come the town hall, a county fair and a concert hall, then theaters, festivals and tours.
 
 ## How the band helps the shop
 
@@ -134,18 +146,18 @@ Sound is rounded down. An empty setlist slot adds nothing. The table shows the S
 | Venue | 1 star | 2 | 3 | 4 | 5 | Opens with |
 |---|---|---|---|---|---|---|
 | Shop floor | Any | 5 | 7 | 9 | 11 | The band |
-| Coffee shop | Any | 11 | 13 | 16 | 19 | 4 stars at the shop floor |
-| Backyard party (outdoor) | Any | 21 | 26 | 31 | 37 | 4 stars at the coffee shop |
-| School dance | Any | 37 | 43 | 50 | 58 | 4 stars at the backyard party |
-| Corner bar | Any | 58 | 66 | 76 | 88 | 4 stars at the school dance |
+| Backyard party | Any | 11 | 13 | 16 | 19 | 4 stars at the shop floor |
+| Coffee shop | Any | 21 | 26 | 31 | 37 | 4 stars at the backyard party |
+| Corner bar | Any | 37 | 43 | 50 | 58 | 4 stars at the coffee shop |
+| Music club | Any | 58 | 66 | 76 | 88 | 4 stars at the corner bar |
 
 | Venue | Time | Costs | Cash at 1 star | Fame at 1 star |
 |---|---|---|---|---|
 | Shop floor | 5 min | Free | $200 | 20 |
-| Coffee shop | 10 min | $300 | $1,000 | 100 |
-| Backyard party | 15 min | $1,000 | $4,000 | 375 |
-| School dance | 20 min | $3,000 | $12,000 | 1,200 |
-| Corner bar | 30 min | $10,000 | $40,000 | 4,500 |
+| Backyard party | 10 min | $300 | $1,000 | 100 |
+| Coffee shop | 15 min | $1,000 | $4,000 | 375 |
+| Corner bar | 20 min | $3,000 | $12,000 | 1,200 |
+| Music club | 30 min | $10,000 | $40,000 | 4,500 |
 
 `Reward = the amount at 1 star x (1 + half for each extra star)`
 
@@ -158,14 +170,14 @@ Charm (fame only) and quirks are added on top. So 5 stars pays three times what 
 
 **What the simulation shows**, in minutes played:
 
-| Player | Level 6 | Level 7 | Level 8 | Coffee shop | Backyard | School dance | Corner bar |
+| Player | Level 6 | Level 7 | Level 8 | Backyard party | Coffee shop | Corner bar | Music club |
 |---|---|---|---|---|---|---|---|
 | Helps customers, shop only | 39 | 55 | 79 | | | | |
 | Helps customers, with the band | 36 | 49 | 64 | 39 | 69 | 99 | 134 |
 | Never helps, shop only | 78 | 99 | 129 | | | | |
 | Never helps, with the band | 74 | 88 | 106 | 68 | 98 | 153 | |
 
-- **Two traps we already hit.** If a small venue pays too well, nobody moves on. That also happened when venues could grow: a big coffee shop beat the backyard forever.
+- **Two traps we already hit.** If a small venue pays too well, nobody moves on. That also happened when venues could grow: a big backyard party beat the coffee shop forever.
 - The simulation leaves out quirks and assumes members always get the best instruments in the shop.
 - Players who only check in rise quickly, and cash still piles up after about 100 minutes. Fame Levels above 7 and later costs need another look once more venues arrive.
 
@@ -175,19 +187,14 @@ Charm (fame only) and quirks are added on top. So 5 stars pays three times what 
 - Finding members by poster moves up from M3, because swapping people is half the fun. The audition minigame stays in M3.
 - Shows run in the background from the start. Watching one live and tapping along can come later.
 - The sales rush after a show is new.
-- Venues open with stars instead of Fame Level, and the school dance and corner bar move up from M3.
+- Venues open with stars instead of Fame Level, and the corner bar and music club move up from M3.
 
 ## Settled with the owner
 
 - Dot and Moe always come first. They are weak, with basic quirks, and are meant to be replaced.
-- Venues do not grow. There is a clear step from each one to the next, and every one starts at 1 star.
-
-## Still open
-
-Each has a default, so building can start if nobody objects.
-
-1. **Should a full band have to wave goodbye to someone?** Default: yes, gently, and only when you choose someone new. The other option is an unlimited sofa.
-2. **Should the band sell what it plays?** Default: yes.
+- Venues do not grow. There is a clear step from each one to the next, and every one starts at 1 star. They grow in prestige, shown by the picture and the crowd.
+- When the stage and sofa are full, a newcomer takes the exact spot of whoever you let go, from either place.
+- A good show boosts sales of what the band played.
 
 ---
 
@@ -210,7 +217,7 @@ For whoever implements this. Read [the project README](../../README.md) and the 
 The owner's clearest note so far: **if you have to explain it, the design needs work.** Before adding a line of text, try a picture, a number or a state.
 
 - Buttons use `Act` and `Time` from `src/ui/bits.tsx`: one size, a verb on top, then cost, then time. Never a sentence.
-- A button that cannot be used is greyed out and still shows its cost. Do not add "needs", "short by" or "to go". The next venue shows the four stars and the place that open it, and later ones are not listed yet.
+- A button that cannot be used is greyed out and still shows its cost. Do not add "needs", "short by" or "to go". The next venue shows the four stars and the place that open it, and later ones are shadows with only a name and a crowd.
 - While something is under way, its button shows a small picture and a countdown, like the van in the Stock tab.
 - Small bonuses flash above the money and disappear, like the 20% for helping. Do not list them.
 - Jokes belong to characters and reviews. They are not explanations, so they can stay.
@@ -252,11 +259,11 @@ Shop goals run in order and new ones go at the end, so band goals cannot simply 
 | Write a song | $600 | 25 |
 | Give someone a better instrument | $600 | 25 |
 | Get 4 stars at the shop floor | $800 | 40 |
-| Get 4 stars at the coffee shop | $1,500 | 60 |
+| Get 4 stars at the backyard party | $1,500 | 60 |
 | Find a third member | $1,500 | 60 |
-| Get 4 stars at the backyard party | $2,000 | 80 |
+| Get 4 stars at the coffee shop | $2,000 | 80 |
 | Replace Dot or Moe | $3,000 | 80 |
-| Get 4 stars at the school dance | $5,000 | 120 |
+| Get 4 stars at the corner bar | $5,000 | 120 |
 
 ## Tasks
 
@@ -270,10 +277,10 @@ Do them in order. The game must be playable and all tests green after each one.
 | **4. The garage and shows.** Garage scene, venues, away, van back, review | new `src/scene/garage.ts`, `band.tsx`, `street.ts` | A first show can be sent and collected, also with the game closed in between |
 | **5. Members.** Cards, instruments, skill, sofa | `band.tsx`, `src/sim/band.ts` | Giving an instrument changes Sound and the shelf, and is refused during a show |
 | **6. Songs.** Writing, minigame, setlist | new `src/ui/song.tsx`, `band.tsx` | The minigame works by touch and keyboard, and can always be skipped |
-| **7. Finding members.** Spots, posters, picking, goodbye | `band.tsx`, `src/sim/band.ts` | Stage and sofa can never overflow, and the band never drops below two |
+| **7. Finding members.** Spots, posters, picking, goodbye | `band.tsx`, `src/sim/band.ts` | Stage and sofa can never overflow, and a newcomer takes the spot of whoever leaves. Closing the choice changes nothing, and the newcomer waits |
 | **8. Finish.** Goals, sounds, playtest controls, balance, plan | All of the above | Every goal can be finished, and `docs/PLAN.md` matches what was built |
 
-The garage drawing in `docs/band/screens.ts` and the styles in `screens.css` are good starting points for tasks 3 to 5. Use them, then keep the game as the real version.
+The garage drawing in `docs/band/screens.ts`, the styles in `screens.css`, the people in `cast.ts` and the venue pictures in `venues.ts` are good starting points. Use them, then keep the game as the real version.
 
 ## Checks
 
