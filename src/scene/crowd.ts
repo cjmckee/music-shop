@@ -8,6 +8,8 @@ import { visitorsFor } from '../sim/visitors.ts';
 export const LOT = 170;
 /** Where people wait for help in front of a shop, evenly spaced in the gaps beside the shelves, and where a special visitor stands. */
 export const SPOT_X = [82, 49, 115], VISITOR_X = 14;
+/** Where people browse: at a shelf or the counter, between the waiting spots so they never seem to take one. */
+export const BROWSE_X = [32, 65, 98, 134];
 
 /** Someone on the street. x is measured along the whole street, and shop 0 starts at 0. */
 export interface Actor {
@@ -68,7 +70,10 @@ export class Crowd {
   }
   private send(a: Actor, dept: number, x: number, kind: Actor['kind'], limit: number) { a.mode = 'in'; a.dept = dept; a.to = dept * LOT + x; a.kind = kind; a.limit = limit; a.wait = 0; }
 
-  /** Free waiting spots at a shop, best first. */
+  /** Spots with nobody standing on them. Someone may already be on their way to one. */
+  openMats(dept: number): number[] { return SPOT_X.filter(x => !this.actors.some(a => a.mode == 'ask' && a.kind != 'visitor' && a.to == dept * LOT + x)); }
+
+  /** Waiting spots at a shop that nobody has or is heading for, best first. */
   freeSpots(dept: number): number[] {
     const taken = this.actors.filter(a => a.dept == dept && (a.kind == 'help' || a.kind == 'tune') && a.mode != 'out').map(a => a.to - dept * LOT);
     return SPOT_X.filter(x => !taken.includes(x));
@@ -109,8 +114,10 @@ export class Crowd {
       // a few still stop when the shelves are empty, and leave to say so
       if (here.filter(a => a.kind == 'browse').length >= (stocked ? BROWSERS : 1) || Math.random() >= dt * (stocked ? .9 : .12)) return;
       const room = (x: number) => Math.min(99, ...here.map(a => Math.abs(a.to - i * LOT - x)));
-      const x = Array.from({ length: 6 }, () => between(20, 146)).sort((a, b) => room(b) - room(a))[0]!, a = this.passing(i * LOT + x, 110);
-      if (a && room(x) > 9) this.send(a, i, x, 'browse', between(...BROWSE));
+      const free = BROWSE_X.filter(x => room(x) > 9), x = free[Math.floor(Math.random() * free.length)];
+      if (x == null) return;
+      const at = x + between(-1, 1), a = this.passing(i * LOT + at, 110);
+      if (a) this.send(a, i, at, 'browse', between(...BROWSE));
     });
   }
 

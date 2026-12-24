@@ -119,8 +119,8 @@ export function drawStreet(f: Frame) {
     hits.push([lot, gy - 200, 160, 200, () => taps.build()]);
   }
   // a mat marks each free waiting spot; people standing at a shop are behind those walking past
-  s.depts.forEach((d, i) => { for (const x of crowd.freeSpots(i)) g.drawImage(mat(d.id), X(i * LOT + x) - MAT_W / 2, gy + 3); });
-  const standing = (a: Actor) => a.mode == 'look' || a.mode == 'ask', depth = (a: Actor) => standing(a) ? 9 : 11 + a.lane;
+  s.depts.forEach((d, i) => { for (const x of crowd.openMats(i)) g.drawImage(mat(d.id), X(i * LOT + x) - MAT_W / 2, gy + 3); });
+  const standing = (a: Actor) => a.mode == 'look' || a.mode == 'ask', depth = (a: Actor) => a.mode == 'look' ? 6 : standing(a) ? 9 : 11 + a.lane;
   for (const a of [...crowd.actors].sort((a, b) => depth(a) - depth(b))) { const x = X(a.x); if (x > -20 && x < w + 20) customer(f, a, x, gy + depth(a)); }
   for (const a of crowd.actors) if (a.mode == 'ask') {
     // the bubble warms up as their patience runs out

@@ -45,6 +45,21 @@ it('gives each shop its own spots, one person each', () => {
   const [l, m, r] = [...SPOT_X].sort((a, b) => a - b); expect(m! - l!).toBe(r! - m!);
 });
 
+it('keeps a mat until its customer is standing there', () => {
+  const c = new Crowd(false, 1), s = shop(5, 1), a = waitFor(c, s, a => a.mode == 'in' && a.kind == 'help');
+  expect(c.openMats(0)).toContain(a.to); while (a.mode == 'in') { expect(c.openMats(0)).toContain(a.to); c.update(DT, s, false); }
+  expect(a.mode).toBe('ask'); expect(c.openMats(0)).not.toContain(a.to); c.done(a, 'ukulele'); expect(c.openMats(0)).toContain(a.to);
+});
+
+it('has browsers stand clear of the waiting spots and of each other', () => {
+  const c = new Crowd(false, 2), s = shop(5); let looked = 0;
+  run(c, s, 1800, () => {
+    const at = c.actors.filter(a => a.mode == 'look').map(a => a.x); looked = Math.max(looked, at.length);
+    for (const x of at) { for (const spot of SPOT_X) expect(Math.abs(x % LOT - spot)).toBeGreaterThan(14); expect(at.filter(y => Math.abs(y - x) < 9)).toHaveLength(1); }
+  });
+  expect(looked).toBeGreaterThan(1);
+});
+
 it('sends people away grumpy after exactly a minute without help, even if the shop was restocked', () => {
   const c = new Crowd(true), s = shop(5, 1), a = waitFor(c, s, a => a.mode == 'ask');
   s.depts[0]!.shelves[0]!.stock = 0; run(c, s, 30); s.depts[0]!.shelves[0]!.stock = 5; run(c, s, 29);
