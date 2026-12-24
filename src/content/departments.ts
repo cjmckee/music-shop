@@ -146,6 +146,6 @@ export const DEPARTMENTS: Department[] = [
 ];
 
 /** The next lot on the street, shown as an outline until it is built. Null once the street is complete. */
-export const NEXT_LOT = { id: 'keys', name: 'Keys' } as { id: string; name: string } | null;
+export const NEXT_LOT = null as { id: string; name: string } | null;
 
 export const PRODUCTS: Record<string, Product> = Object.fromEntries(DEPARTMENTS.flatMap(d => d.products.map(p => [p.id, p])));
