@@ -218,6 +218,7 @@ For whoever implements this. Read [the project README](../../README.md) and the 
 The owner's clearest note so far: **if you have to explain it, the design needs work.** Before adding a line of text, try a picture, a number or a state.
 
 - Buttons use `Act` and `Time` from `src/ui/bits.tsx`: one size, a verb on top, then cost, then time. Never a sentence.
+- **Fame gets a small icon, like time does.** Rewards read cash, then fame: `$525`, a small star, `56`. Never write the word. The icon is one colour, so it is not mistaken for the gold rating stars. Add it next to `Time` in `src/ui/bits.tsx` (the drawing is `fame` in `screens.ts`) and use it for the shop's rewards too.
 - A button that cannot be used is greyed out and still shows its cost. Do not add "needs", "short by" or "to go". The next venue shows the four stars and the place that open it, and later ones are shadows with only a name and a crowd.
 - While something is under way, its button shows a small picture and a countdown, like the van in the Stock tab.
 - Small bonuses flash above the money and disappear, like the 20% for helping. Do not list them.
