@@ -43,7 +43,7 @@ There are only two main numbers:
 
 - Each building is a **department** with three product slots.
 - Order: Strings, Percussion, Brass, Woodwind, Keys, Electronic.
-- The garage at the left end becomes the band's rehearsal room. A workshop comes later for repairs and crafting.
+- The garage at the left end becomes the band's rehearsal room. Repairs happen at each shop, not in a workshop of their own.
 - The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
 - The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
 
@@ -261,7 +261,8 @@ Each one ends with something playable and a check-in before the next.
 
 ### M3: room to grow
 
-- Brass and Woodwind, staff automation
+- Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md), proposed
+- Woodwind, staff automation
 - Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
 - Come soon after the music club: cash piles up from there
 
