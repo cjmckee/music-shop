@@ -80,8 +80,10 @@ function SheetFrame({ s }: { s: Sheet }) {
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
-    // the street opens panels as a finger lifts, and the click that follows must not land on the new panel or close it
-    let pressed = false; const press = () => { pressed = true; }, ghost = (e: MouseEvent) => { if (!pressed && e.detail) { e.stopPropagation(); e.preventDefault(); } };
+    // a click only counts on the button where the finger went down. Panels open, and jobs finish, as a finger lifts,
+    // and the click that follows would otherwise press whatever has just appeared underneath, or close the panel
+    const own = (t: EventTarget | null) => (t as Element | null)?.closest?.('button,input,textarea,#shade') ?? null; let down: Element | null = null;
+    const press = (e: PointerEvent) => { down = own(e.target); }, ghost = (e: MouseEvent) => { const on = own(e.target); if (e.detail && on && on != down) { e.stopPropagation(); e.preventDefault(); } };
     addEventListener('pointerdown', press, true); addEventListener('click', ghost, true);
     addEventListener('keydown', key); return () => { removeEventListener('pointerdown', press, true); removeEventListener('click', ghost, true); removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);

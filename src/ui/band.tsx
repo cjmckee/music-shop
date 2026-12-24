@@ -6,7 +6,7 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, choices, cleanName, memberSound, newFaces, nextSpot, onSofa, onStage, posterCost, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, cleanName, memberSound, newFaces, nextSpot, offers, onSofa, onStage, posterCost, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
@@ -79,13 +79,13 @@ const partOf = (m: BandMember) => m.skill < MEMBERS[m.id]!.max ? Math.min(1, m.p
 export function MemberSheet({ id }: { id: string }) {
   const b = state.band!, m = b.members.find(m => m.id == id);
   if (!m) return null;
-  const def = MEMBERS[id]!, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
+  const def = MEMBERS[id]!, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = offers(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
   // with nobody to take the last place on stage, there is nothing to choose
   const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
   return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><div class="stats"><div><b>Skill</b><Pips level={m.skill} of={def.max} part={partOf(m)} /></div><div><b>Charm</b><Pips level={def.charm} of={def.charm} /></div></div></div>
     <div class="say small">{def.line} <b>{def.quirkText}.</b></div>
-    <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${GRADES[m.grade]!.name} ${PRODUCTS[m.product]!.name}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
-      {others.map(c => <button key={c.product} data-item={c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
+    <div class={'picks' + (others.length > 7 ? ' four five' : others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${GRADES[m.grade]!.name} ${PRODUCTS[m.product]!.name}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 7 ? 40 : others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
+      {others.map(c => <button key={c.product} data-item={c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product)}><Pic id={c.product} grade={c.grade} size={others.length > 7 ? 40 : others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
     <button class="btn alt wide" disabled={!canChange(b) || stuck} onClick={() => game.move(id)}>{m.stage ? 'Rest on the sofa' : 'Go on stage'}</button></>;
 }
 

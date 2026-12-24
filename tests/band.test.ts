@@ -8,7 +8,7 @@ import { VENUES } from '../src/content/venues.ts';
 import { openDepartment, order, unlock } from '../src/sim/actions.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  bandWaiting, choices, collectShow, collectSong, formBand, give, move, newFaces, onSofa, onStage, openSlot, openSpot, play, posterCost, putUpPoster, recruit, reward, sound, starsAt, trade, turnDown, write,
+  bandWaiting, choices, collectShow, collectSong, formBand, give, move, newFaces, offers, onSofa, onStage, openSlot, openSpot, play, posterCost, putUpPoster, recruit, reward, sound, starsAt, trade, turnDown, write,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
@@ -104,6 +104,11 @@ describe('instruments', () => {
     const s = start(), [uke, , electric] = s.depts[0]!.shelves; uke!.grade = 2; expect(give(s, 'dot', 'ukulele')).toBe(true); expect([uke!.stock, member(s, 'dot').grade, sound(s.band), s.band.stats.gifts]).toEqual([500, 2, 6, 1]);
     expect(give(s, 'dot', 'ukulele')).toBe(false); expect(give(s, 'dot', 'electric')).toBe(true); expect([uke!.stock, electric!.stock, s.band.stats.gifts]).toEqual([501, 499, 1]);
     uke!.grade = 3; expect(member(s, 'dot').grade).toBe(0);
+  });
+  it('are offered one per shop once there are many, the best one for that person', () => {
+    const s = start(); expect(offers(s, 'dot')).toHaveLength(5); while (openDepartment(s)) { /* the whole street */ } s.depts.forEach((d, i) => { unlock(s, i, 1); unlock(s, i, 2); d.shelves.forEach(x => { x.stock = 5; }); });
+    const o = offers(s, 'dot'); expect(choices(s, 'dot').length).toBeGreaterThan(20); expect(o).toHaveLength(8); s.depts[0]!.shelves[0]!.grade = 1; s.depts[0]!.shelves[2]!.grade = 1; expect(offers(s, 'dot')[0]).toEqual({ product: 'ukulele', grade: 1 });
+    for (const c of offers(s, 'dot')) expect(give(s, 'dot', c.product) || c.product == member(s, 'dot').product).toBe(true);
   });
   it('are refused during a show, when sold out, or when the last one is held for a customer', () => {
     const s = start(), uke = s.depts[0]!.shelves[0]!; uke.grade = 1; uke.stock = 1; expect(choices(s, 'dot').length).toBe(6); expect(give(s, 'dot', 'ukulele', 'ukulele')).toBe(false); uke.stock = 0; expect(give(s, 'dot', 'ukulele')).toBe(false); uke.stock = 1;

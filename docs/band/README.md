@@ -300,7 +300,7 @@ npm run e2e -- --trace off
 ## Easy to get wrong
 
 - **A tapped person must never freeze.** Closing a panel puts everyone back to what they were doing.
-- **The tap that opens a panel** is followed by a click, which must not press or close that panel. `SheetFrame` in `App.tsx` swallows it.
+- **The tap that opens a panel** is followed by a click, which must not press or close that panel. The same goes for a job that ends as the finger lifts, with a new button underneath. `SheetFrame` in `App.tsx` only lets a click through on the button where the finger went down.
 - **Taking the last instrument** from a shelf must respect one being held for a customer.
 - **The shop must always be affordable.** Venue fees and posters are optional spending, and the free restock for broke players must still work.
 - **Dot and Moe as customers** must follow every normal customer rule, including the 60-second wait.

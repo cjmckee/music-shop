@@ -42,7 +42,7 @@ There are only two main numbers:
 ### The street
 
 - Each building is a **department** with three product slots.
-- Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. The first four are built.
+- Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. All eight are built.
 - The garage at the left end becomes the band's rehearsal room. Repairs happen at each shop, not in a workshop of their own.
 - The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
 - The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
@@ -272,7 +272,9 @@ Each one ends with something playable and a check-in before the next.
 
 ### M4: treasures and tours
 
-- Keys, Electronic, Folk and Orchestra, rare finds, repairs, collection book, flea market minigame
+- Keys, Electronic, Folk and Orchestra. *Built*
+- Pacing review: cash and a Fame Level for every shop, more customers with fame, three more venues. See [docs/SHOPS.md](SHOPS.md)
+- Rare finds, repairs, collection book, flea market minigame
 - Stage 3 venues and first tours
 - Balance and polish for a public release
 

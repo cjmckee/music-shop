@@ -66,7 +66,8 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();
 }
 
-export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark> {
+/** until: stop once this has been reached, to save time. */
+export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops complete'): Record<string, Mark> {
   const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = luck, gap = 0, longest = 0;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame), cash: s.cash }; longest = Math.max(longest, played - gap); gap = played; };
@@ -107,15 +108,15 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
     if (!next && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
-    if (marks['Shops complete'] && (bot.shopOnly || marks['Music club'])) break;
+    if (marks[until] && (bot.shopOnly || marks['Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
   return marks;
 }
 
 /** The middle result of several runs, so one lucky or unlucky robot does not decide anything. */
-export function typical(bot: Bot, maxHours: number, runs = 9): Record<string, Mark> {
-  const all = Array.from({ length: runs }, (_, i) => play(bot, maxHours, 1 + i * 7919)), middle = (k: string, f: (m: Mark) => number) => all.flatMap(m => m[k] ? [f(m[k])] : []).sort((a, b) => a - b)[runs >> 1]!;
+export function typical(bot: Bot, maxHours: number, runs = 9, until?: string): Record<string, Mark> {
+  const all = Array.from({ length: runs }, (_, i) => play(bot, maxHours, 1 + i * 7919, until)), middle = (k: string, f: (m: Mark) => number) => all.flatMap(m => m[k] ? [f(m[k])] : []).sort((a, b) => a - b)[runs >> 1]!;
   return Object.fromEntries(Object.keys(all[0]!).map(k => [k, { played: middle(k, m => m.played), clock: middle(k, m => m.clock), level: middle(k, m => m.level), cash: middle(k, m => m.cash) }]));
 }
 

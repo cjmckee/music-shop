@@ -1,6 +1,6 @@
 # The eight shops
 
-**The first version has eight shops. Four are built: Strings, Percussion, Brass and Woodwind.** The garage is extra and does not count. Prices come later, when each shop is balanced with the band.
+**The first version has eight shops, and all eight are built.** The garage is extra and does not count. Prices and Fame Levels are set together in the pacing review below. To add another shop, see [ADDING_A_SHOP.md](ADDING_A_SHOP.md).
 
 | | Shop | The building | Items, cheap to dear | The repair |
 |---|---|---|---|---|
@@ -43,6 +43,20 @@ They answer posters from Fame Level 11. Seven goals follow the Brass ones.
 | Plays constantly, helps | 77 | 145 | 178 | 266 |
 | Plays constantly, never helps | 124 | 222 | 258 | 378 |
 | 10 minutes, then 3 every 45 | 52 | 88 | 100 | 132 |
+
+## Keys, Electronic, Folk and Orchestra, as built
+
+Products, clues, repairs, musicians and goals are in `src/content/shops/`. Prices follow Woodwind's pattern, each shop earning about 1.9 times the one before. There are 26 musicians in all, and with many shops open a musician's card shows the best instrument from each shop.
+
+| Shop | Cost | Opens, constant player who helps | Never helps | Checks in |
+|---|---|---|---|---|
+| Keys | $220,000 | 210 min | 307 | 112 |
+| Electronic | $500,000 | 288 | 420 | 140 |
+| Folk | $1,100,000 | 381 | 559 | 175 |
+| Orchestra | $2,500,000 | 492 | 723 | 211 |
+| Everything bought | | 733 | 1,084 | 283 |
+
+These are before the pacing review. `tests/balance.test.ts` checks up to Keys.
 
 ## To decide: the band does not pay for itself
 

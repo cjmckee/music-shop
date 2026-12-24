@@ -93,7 +93,8 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
 
 export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId; offer: Offer | null }) {
   const v = VISITORS[id], [result, setResult] = useState<ComponentChildren>(null), line = useMemo(() => pick(v.lines), []), thanks = useMemo(() => pick(v.thanks), []);
-  const orders = state.depts.flatMap((d, dept) => d.order && d.order.left > 0 ? [{ dept, order: d.order, p: deptDef(d).products[d.order.shelf]! }] : []);
+  // the longest waits, so that a long street does not become a long list
+  const orders = state.depts.flatMap((d, dept) => d.order && d.order.left > 0 ? [{ dept, order: d.order, p: deptDef(d).products[d.order.shelf]! }] : []).sort((a, b) => b.order.left - a.order.left).slice(0, 3);
   const shelf = offer && state.depts[offer.dept]!.shelves[offer.shelf]!, product = offer && deptDef(state.depts[offer.dept]!).products[offer.shelf]!;
   const act = () => {
     if (id == 'roadie' && orders.length) return orders.map(o => <button key={o.dept} class="btn gold wide" onClick={() => { game.rush(actor, o.dept); setResult(`${o.order.units} x ${o.p.name} delivered`); }}>Fetch: {o.p.name}<small><Time s={o.order.left} /></small></button>);

@@ -142,12 +142,20 @@ function shelfOf(s: State, product: string) {
   return null;
 }
 
+const MANY = 7;
 /** What someone could play instead of what they hold: anything in stock that differs from it. held: the one a customer is being offered. */
 export function choices(s: State, id: string, held: string | null = null): { product: string; grade: number }[] {
   const m = find(s.band, id);
   if (!m) return [];
   return s.depts.flatMap(d => d.shelves.flatMap((sh, i) => { const product = deptDef(d).products[i]!.id; return sh.open && sh.stock > (product == held ? 1 : 0) && (product != m.product || sh.grade != m.grade) ? [{ product, grade: sh.grade }] : []; }));
 }
+/** What to show of those. With many shops open that would be a wall of instruments, so each shop only offers its best for this person. */
+export function offers(s: State, id: string): { product: string; grade: number }[] {
+  const all = choices(s, id), m = find(s.band, id); if (!m || all.length <= MANY) return all;
+  const worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c });
+  return s.depts.flatMap(d => { const own = deptDef(d).products.map(p => p.id), here = all.filter(c => own.includes(c.product)); return here.length ? [here.reduce((a, b) => worth(b) >= worth(a) ? b : a)] : []; });
+}
+
 /** Takes one from the shelf, and the old one goes back in its place. */
 export function give(s: State, id: string, product: string, held: string | null = null): boolean {
   const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product);

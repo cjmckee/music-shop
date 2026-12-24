@@ -131,6 +131,7 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .key{display:flex}.key .px{width:20px;height:20px}.fresh{background:var(--gold)!important;grid-template-columns:auto minmax(0,1fr) auto!important}.fresh b{font:400 25px/1 var(--px)}
 #scene canvas.off{visibility:hidden;pointer-events:none}
 #band-name{user-select:text}
+.picks.four.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.picks.five b{font-size:16px}.picks.five .pick{padding:6px 2px}
 .picks.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.picks.four b{font-size:18px}.picks.four .pips u{width:9px}.pick b{white-space:nowrap}
 .pick.good:disabled,.pick:disabled:not(.good,.bad,.was,.off){background:#e9e6f1}.pick.now{cursor:default}
 #jam{width:100%;height:min(38vh,300px);border:3px solid var(--line);border-radius:12px;background:#241a44}

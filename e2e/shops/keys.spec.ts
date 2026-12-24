@@ -39,6 +39,8 @@ test('a stuck key without dragging: tap it again, or use the keyboard', async ({
   await start(page, repairs);
   await broken(page, 'Keys', 'A key is stuck');
   await keys(page).nth(await findStuck(page)).tap();
+  // the same tap must not press the button that appears under the finger
+  await page.waitForTimeout(400);
   await expect(page.locator('.pay')).toContainText('+$420');
   await page.getByRole('button', { name: 'Done' }).click();
 
