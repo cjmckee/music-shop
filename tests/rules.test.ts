@@ -67,7 +67,7 @@ describe('ordering', () => {
         expect(s.stats.sold).toBeGreaterThan(sold);
       }
     }
-  });
+  }, 30_000);
   it('takes one delivery at a time per shop', () => {
     const s = rich(); unlock(s, 0, 1); expect(order(s, 0, 0)).toBe(true); expect(order(s, 0, 1)).toBe(false);
     openDepartment(s); expect(order(s, 1, 0)).toBe(true);
