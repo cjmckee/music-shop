@@ -1,6 +1,6 @@
 # Music Shop: game plan
 
-*Working title. Status: plan agreed, mockup ready for review. No production code exists yet. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel, not as a starting codebase.*
+*Working title. Status: plan and mockup agreed. No production code exists yet. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel, not as a starting codebase.*
 
 You run a small instrument shop. You stock it, help customers and add floors. Once the shop has a name for itself, a couple of regulars start a band in your basement. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
@@ -57,7 +57,9 @@ This is our version of Tiny Tower's elevator.
 
 1. A customer raises a speech bubble with a request, such as a silhouette or a clue: *"Something my neighbours will hate."*
 2. Tapping the customer slides up a tray with three choices. The player taps the one that fits. (A tray, not the shelves themselves, so nobody has to scroll a tall building to find an item.)
-3. **Good match:** the item sells at 1.5x price with extra fame. **Poor match:** it sells at the normal price with a funny line.
+3. **Right:** the item sells at its normal price and gives a little extra fame. **Wrong:** no sale, a funny line, and the right answer is shown. Nothing leaves the shelf.
+
+This is the baseline. Upgrades can later add tips or bonus pay. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
 
 A request takes about three seconds, and a new one appears roughly every 25 seconds. If ignored, the customer just browses.
 
@@ -114,8 +116,17 @@ The score is compared with the venue's difficulty to set the cash, the fame and 
 | 1. Local | Shop floor, coffee shop, backyard party | 5–20 min |
 | 2. Town | Bar, school gym, small club | 30 min–2 h |
 | 3. City | Theater, radio session, festival side stage | 2–6 h |
-| 4. Tours | Several stops with a choice at each one | 8–24 h |
+| 4. Tours | Routes of several towns, sent off as a background job | 30 min, 2 h, 8 h and up |
 | 5. Later | National and world tours, albums, awards night | To be designed |
+
+### Tours run in the background
+
+1. The player picks a route and sends the band. Longer routes pay more and unlock with fame.
+2. The band is away, so shows and instrument swaps wait. The shop, songwriting and auditions carry on.
+3. A small timer stays on the shop screen. Funny postcards arrive along the way and never need an answer.
+4. The bus parks outside when they return. Tap it to collect the cash and fame.
+
+The same rule applies to every band activity: **it runs by itself, and watching or joining in is optional.** Regular shows should work this way too, with tapping along as a bonus.
 
 Shows cost cash and pay mostly in fame, so the shop stays important throughout.
 
@@ -147,19 +158,21 @@ Starting values, with $100 and five ukuleles already on the shelf:
 | | Trumpet | $220 | $390 | 15 | 8 min | 40 s | $9,000 |
 | | Tuba | $900 | $1,560 | 12 | 40 min | 2 min | $25,000 |
 
-A normal sale gives 1 fame and a good match gives 3. Fame Levels 2–7 need 40, 120, 260, 480, 800 and 1,250 total fame.
+A normal sale gives 1 fame and helping a customer gives 2. Fame Levels 2–7 need 40, 120, 260, 480, 800 and 1,250 total fame.
 
 A throwaway simulation of these values gave:
 
 | Player | Second product | Percussion | **Band unlock** | Brass |
 |---|---|---|---|---|
-| Plays constantly, helps customers | 2 min | 33 min | **40 min** | 1.5 h |
+| Plays constantly, helps customers | 3 min | 40 min | **47 min** | 2.0 h |
 | Plays constantly, never helps | 4 min | 47 min | **58 min** | 2.1 h |
-| 3 minutes every 45 minutes, helps | 2 min | 23 min | **30 min** (5.3 h by the clock) | 55 min |
+| 3 minutes every 45 minutes, helps | 3 min | 28 min | **35 min** (6.8 h by the clock) | 75 min |
 
-Times are minutes of actual play unless noted. Helping customers made up about half of profit.
+Times are minutes of actual play unless noted. Helping customers made up 19–33% of profit.
 
-The simulation assumes every match is good. It leaves out goal rewards, small upgrades, special visitors and band costs. It also shows a **slow stretch between about 12 and 32 minutes**, which goals and cheap upgrades need to fill.
+The simulation assumes every match is good. It leaves out goal rewards, small upgrades, special visitors and band costs. It also shows a **slow stretch between about 13 and 40 minutes**, which goals and cheap upgrades need to fill.
+
+**Watch this:** helping customers brings the band 11 minutes sooner, but Brass only 8 minutes sooner over two hours. At normal price, helping mostly sells stock faster and doesn't add much money. Upgrades that reward it should arrive by the time Percussion opens.
 
 ## How it gets built
 
@@ -184,7 +197,7 @@ tools/      balance simulator
 
 ### Hosting
 
-- GitHub Pages. The repo is public, so it is free.
+- GitHub Pages, starting with the first real version. Until then, builds are shared as private playable artifacts.
 - itch.io is a good second home for a wider release, because people browse for games there.
 - **Choose the permanent address before sharing widely.** Saves belong to the web address, so moving later means every player has to use an export code.
 

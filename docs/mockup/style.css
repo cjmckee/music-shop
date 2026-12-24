@@ -66,6 +66,7 @@ small{font-size:14px;color:var(--soft)}
 .pick.good{background:#c9f5d9}.pick.bad{background:#ffe0a8}.pick.off{opacity:.45}
 .pick small{font-size:14px}
 .pay{font:400 31px/1.1 var(--px);color:var(--god)}
+.pay.no{color:#b3282d}.pick.was{outline:3px dashed #1f9d63;outline-offset:2px}
 .pay em{font-style:normal;color:#a85a10}
 input{width:100%;font:400 26px var(--px);color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:10px;padding:10px 12px;height:50px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -103,6 +104,10 @@ input{width:100%;font:400 26px var(--px);color:var(--ink);background:#fff;border
 .result{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:22px;background:#2b2140ee}
 .result p{max-width:320px;font-size:18px}
 .stars{display:flex;gap:4px}.stars .no{filter:grayscale(1) brightness(.45)}
+#away{width:max-content;position:absolute;left:50%;top:8px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;min-height:48px;padding:3px 16px 3px 10px;background:#fff;border:3px solid var(--line);border-radius:12px;font:400 22px/1 var(--px);white-space:nowrap}
+#away img{grid-row:1/3}#away u{display:block;height:7px;border-radius:4px;background:#cfd6ea;overflow:hidden}#away u i{display:block;height:100%;background:#3aa7f0}
+#away.home{background:var(--gold)}#away.home u{display:none}#away.home img{grid-row:1}
+.card{background:#fff6df;border:2px solid #d9b877;border-radius:8px;padding:10px 14px}
 #toast{position:absolute;left:12px;right:12px;top:68px;background:var(--ink);color:#fff;border:3px solid #fff;border-radius:12px;padding:10px 14px;text-align:center;z-index:4;opacity:0;transform:translateY(-14px);transition:.2s;pointer-events:none}
 #toast.on{opacity:1;transform:none}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}

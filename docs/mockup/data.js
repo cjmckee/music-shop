@@ -10,28 +10,28 @@ const DEPTS = [
 ];
 // name, buy, sell, batch, seconds in the mockup, unlock price, real delivery time, clues, item joke
 const ITEMS = {
-  ukulele: ['Ukulele', 10, 18, 10, 4, 0, '15 s', ['Something small for the beach. My parrot is the judge.', 'My hands are tiny and so is my budget.'], 'Legally, it cannot sound sad.'],
-  acoustic: ['Acoustic guitar', 40, 70, 12, 6, 250, '90 s', ['I know one song and everyone at this campfire will hear it.'], 'Comes with one free campfire standoff.'],
-  electric: ['Electric guitar', 130, 225, 12, 8, 700, '6 min', ['My neighbours are too happy. Fix that.'], 'Goes to eleven. Neighbours go to court.'],
-  tambourine: ['Tambourine', 14, 26, 15, 4, 0, '30 s', ['I want to be in a band but I refuse to practise.'], 'Ninety percent jingle, ten percent attitude.'],
+  ukulele: ['Ukulele', 10, 18, 10, 4, 0, '15 s', ['Something small and stringy for the beach. My parrot is the judge.', 'My hands are tiny, my budget is tinier, and I want to strum.'], 'Legally, it cannot sound sad.'],
+  acoustic: ['Acoustic guitar', 40, 70, 12, 6, 250, '90 s', ['I know one song and I have six strings to play it on. Where is the campfire?'], 'Comes with one free campfire standoff.'],
+  electric: ['Electric guitar', 130, 225, 12, 8, 700, '6 min', ['My neighbours are too happy. What has strings and plugs into a huge amp?'], 'Goes to eleven. Neighbours go to court.'],
+  tambourine: ['Tambourine', 14, 26, 15, 4, 0, '30 s', ['I want to be in a band but I refuse to practise. Can I just shake something?'], 'Ninety percent jingle, ten percent attitude.'],
   bongos: ['Bongos', 70, 125, 15, 6, 1800, '3 min', ['I just bought a beret. What goes with a beret?'], 'Poetry sold separately.'],
-  drums: ['Drum kit', 300, 520, 12, 9, 5000, '15 min', ["A gift for my sister's kids. We are in a feud."], 'Some assembly. Much regret.'],
-  bugle: ['Bugle', 50, 92, 15, 5, 0, '60 s', ['I need my roommates awake at 5 am. No questions.'], 'No valves, no excuses.'],
-  trumpet: ['Trumpet', 220, 390, 15, 7, 9000, '8 min', ['Something shiny for dramatic entrances.'], 'Three buttons, infinite confidence.'],
+  drums: ['Drum kit', 300, 520, 12, 9, 5000, '15 min', ["A gift for my sister's kids. We are in a feud. It needs cymbals."], 'Some assembly. Much regret.'],
+  bugle: ['Bugle', 50, 92, 15, 5, 0, '60 s', ['I need my roommates awake at 5 am, army style.'], 'No valves, no excuses.'],
+  trumpet: ['Trumpet', 220, 390, 15, 7, 9000, '8 min', ['I make dramatic entrances. Something shiny, three buttons, easy to carry.'], 'Three buttons, infinite confidence.'],
   tuba: ['Tuba', 900, 1560, 12, 10, 25000, '40 min', ['I have huge lungs and a very strong back.'], 'Technically a vehicle in two states.'],
   recorder: ['Recorder', 35, 64, 20, 5, 0, '60 s', ['I teach thirty children. I need thirty. Pray for me.'], 'Hot Cross Buns is factory-installed.'],
   clarinet: ['Clarinet', 480, 850, 12, 8, 30000, '20 min', ['Elegant, black and a bit squeaky. Like my cat.'], 'Squeaks are a feature.'],
-  sax: ['Saxophone', 1400, 2450, 12, 10, 70000, '1 h', ['I stand under streetlights a lot. I need a prop.'], 'Fog not included.'],
+  sax: ['Saxophone', 1400, 2450, 12, 10, 70000, '1 h', ['I stand under streetlights a lot. I need something curvy and jazzy.'], 'Fog not included.'],
   melodica: ['Melodica', 120, 215, 15, 5, 0, '2 min', ['I want a piano, but I also want to blow into it.'], 'A piano that needed a hug.'],
-  accordion: ['Accordion', 1600, 2800, 10, 8, 90000, '1 h', ['Something that hugs back.'], 'Folds up. Your social life may too.'],
-  grand: ['Grand piano', 9000, 15800, 6, 12, 250000, '4 h', ['I live on the ninth floor. There is no lift. Go on.'], 'Delivery is your problem now.'],
+  accordion: ['Accordion', 1600, 2800, 10, 8, 90000, '1 h', ['I want an instrument I can squeeze. It has been a long week.'], 'Folds up. Your social life may too.'],
+  grand: ['Grand piano', 9000, 15800, 6, 12, 250000, '4 h', ['Your biggest, heaviest thing. I live on the ninth floor. There is no lift.'], 'Delivery is your problem now.'],
   drummachine: ['Drum machine', 600, 1060, 12, 6, 0, '10 min', ['I need a drummer who never eats my leftovers.'], 'Always on time. Suspicious.'],
-  synth: ['Synthesizer', 3200, 5600, 10, 9, 180000, '1.5 h', ['I want to sound like a spaceship with feelings.'], '512 presets. You will use two.'],
+  synth: ['Synthesizer', 3200, 5600, 10, 9, 180000, '1.5 h', ['I want keys that sound like a spaceship with feelings.'], '512 presets. You will use two.'],
   theremin: ['Theremin', 7000, 12400, 6, 11, 400000, '3 h', ['I want to play music without touching anything. Germs.'], 'Wave at it. It gets upset.']
 };
 const JOKES = { cat: 'The shop cat', sandwich: 'Your lunch' };
 const GOODS = ['"It is perfect. I have told no one why I need it."', '"Yes! My enemies will weep."', '"I feel seen. And soon, heard."', '"Take my money before I practise."'];
-const BADS = ['"Not what I meant, but I respect the hustle."', '"Sure. I will grow into it."', '"Hm. My therapist will enjoy this."'];
+const BADS = ['"Were you even listening? I will ask the internet."', '"No. But I admire the confidence."', '"That is not it. My parrot is disappointed."'];
 const JOKEBAD = { cat: '"The cat has declined your offer."', sandwich: '"I ate it. It was fine. I still want the instrument."' };
 
 const GENRES = [
@@ -68,10 +68,11 @@ const REVIEWS = [
 ];
 const SONGS = ['Parking Ticket Ballad', 'Moist Handshake', 'My Cat Has a Lawyer', 'Two Left Sandals', 'Ode to a Broken Lift', 'Kevin (Give It Back)', 'Soup Weather', 'I Tuned It Yesterday'];
 const BANDS = ['The Loose Strings', 'Dad and the Discounts', 'Final Clearance', 'The Refund Policy', 'Ask for a Manager', 'Slightly Flat'];
-const TOUR = [
-  { town: 'Lower Puddle', q: 'The hotel lost your booking. The mayor offers the barn.', a: ['Sleep in the barn', 'A goat joined for the encore. The crowd wept.', 3200, 90], b: ['Sleep in the bus', 'Everyone is well rested and smells of bus.', 4800, 40] },
-  { town: 'Big Toast', q: 'The world\'s largest toaster is ten minutes away.', a: ['See the toaster', 'You wrote a chorus about it. It is your best chorus.', 2600, 140], b: ['Do a long sound check', 'For once, both speakers worked.', 6400, 60] },
-  { town: 'Port Regret', q: 'A rival band, The Tax Returns, dares you to a play-off.', a: ['Accept the dare', 'You won on a technicality. The technicality was a kazoo.', 4100, 190], b: ['Politely decline', 'They respect you now. It is awkward.', 7000, 70] }
+// mins = real length, secs = length in the mockup
+const TOURS = [
+  { n: 'Puddle County', len: '30 min', mins: 30, secs: 30, lv: 9, cost: 2000, cash: 14500, fame: 290, cards: [['Lower Puddle', 'Hotel lost our booking. Slept in a barn. A goat joined for the encore.'], ['Big Toast', 'Saw the world\'s largest toaster. Wrote a chorus about it.'], ['Port Regret', 'Won a play-off against The Tax Returns. Their kazoo was not legal.']] },
+  { n: 'The Soggy Coast', len: '2 h', mins: 120, secs: 45, lv: 10, cost: 9000, cash: 52000, fame: 700, cards: [['Dampford', 'It rained indoors.'], ['Gull Bay', 'A gull has the setlist now.'], ['Moist Point', 'They asked for one more song. We only had one more song.']] },
+  { n: 'The Long Way Round', len: '8 h', mins: 480, secs: 60, lv: 12, cost: 30000, cash: 210000, fame: 1600, cards: [['Nowhere', 'Nobody came. Great acoustics.'], ['Somewhere', 'Somebody came!'], ['Elsewhere', 'They were expecting a different band. We did not correct them.']] }
 ];
 const PHASES = [
   { id: 'opening-day', tab: 'Opening day', title: 'Opening day', when: 'First few minutes', sky: ['#5cc4f5', '#7dd3f8', '#a2e2fa', '#c8f0fb', '#e6f9f2'], page: '#2f9fd8',
@@ -90,10 +91,10 @@ const PHASES = [
     cash: 6400, fame: 520, floors: [[8, 6, 4], [10, 7, null]], tabs: ['shop'], basement: 'noise', songs: [],
     goals: [['Find out what that noise is', 'meet', 1, 200, 10], ['Write your first song', 'song', 1, 300, 20], ['Play a show', 'show', 1, 500, 30], ['Swap in an instrument from the shop', 'swap', 1, 500, 30]], next: 'on-tour' },
   { id: 'on-tour', tab: 'On tour', title: 'Shop and band, together', when: 'A few weeks in', sky: ['#1b1a4b', '#272463', '#3a3080', '#573f98', '#7f56a8'], page: '#252058',
-    text: 'The shop pays for the band and the band fills the shop. Treasure hunts and tours add bigger decisions.',
-    tryit: ['Find a treasure: Book, then Flea market', 'Give it to the band and discover a genre', 'Send the band on tour'],
+    text: 'Send the band off for half an hour and get on with the shop. They write postcards, and come home with cash and fans.',
+    tryit: ['Find a treasure: Book, then Flea market', 'Give it to the band and discover a genre', 'Send the band on tour, then keep running the shop', 'Tap the bus when it comes home'],
     cash: 84200, fame: 3120, floors: [[9, 7, 5], [12, 8, 6], [11, 9, 4], [14, 7, 5], [9, 5, 2], [8, 4, 3]], tabs: ['shop', 'band', 'book'], basement: 'open', band: ['dot', 'gus', 'vee', 'pip'],
     songs: [['Parking Ticket Ballad', 4], ['Soup Weather', 3], ['My Cat Has a Lawyer', 5]],
-    goals: [['Find a treasure at the flea market', 'dig', 1, 4000, 60], ['Give an instrument to the band', 'swap', 1, 5000, 80], ['Finish a tour', 'tour', 1, 20000, 200], ['Audition a new member', 'audition', 1, 5000, 80]], next: null }
+    goals: [['Find a treasure at the flea market', 'dig', 1, 4000, 60], ['Give an instrument to the band', 'swap', 1, 5000, 80], ['Send the band on tour', 'send', 1, 2000, 40], ['Help 2 customers while they are away', 'help', 2, 2000, 20], ['Welcome the band home', 'tour', 1, 10000, 150], ['Audition a new member', 'audition', 1, 5000, 80]], next: null }
 ];
 const TREASURE = { k: 'banjo', n: 'Haunted Banjo', tag: 'Rare', story: 'Plays itself at 3 am. Mostly wedding songs.', worth: 14500 };

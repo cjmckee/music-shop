@@ -4,7 +4,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const rnd = (a, b) => a + Math.random() * (b - a), shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const money = n => '$' + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e5 ? Math.round(n / 1e3) + 'k' : Math.round(n).toLocaleString('en-US'));
 const I = k => { const [n, buy, sell, batch, t, un, real, clues, joke] = ITEMS[k]; return { n, buy, sell, batch, t, un, real, clues, joke }; };
-$('#coin').src = url('coin'); $('#starimg').src = url('star'); $('#noteimg').src = url('note');
+$('#coin').src = url('coin'); $('#starimg').src = url('star'); $('#noteimg').src = url('note'); $('#busimg').src = url('bus');
 
 // ---------- sound ----------
 let ac, sound = true;
@@ -24,13 +24,13 @@ const lvl = f => FAME.filter(x => f >= x).length;
 function load(id) {
   P = PHASES.find(p => p.id == id) || PHASES[0];
   G = { cash: P.cash, shown: P.cash, fame: P.fame, floors: P.floors.map((s, i) => ({ d: DEPTS[i], slots: DEPTS[i].items.map((k, j) => ({ k, stock: s[j] ?? 0, open: s[j] != null, crate: false })), job: null, drop: 0, staff: look() })),
-    folk: [], tabs: [...P.tabs], basement: P.basement, bandName: 'The Loose Strings', band: (P.band || []).map(m => ({ ...MEMBERS[m] })), songs: (P.songs || []).map(s => [...s]), rare: null, genres: new Set(), goal: 0, prog: 0, askAt: 1.2, vipAt: 14, t: 0, build: null };
+    folk: [], tabs: [...P.tabs], basement: P.basement, bandName: 'The Loose Strings', band: (P.band || []).map(m => ({ ...MEMBERS[m] })), songs: (P.songs || []).map(s => [...s]), rare: null, genres: new Set(), goal: 0, prog: 0, tour: null, toured: false, askAt: 1.2, vipAt: 14, t: 0, build: null };
   if (P.id != 'opening-day') { G.floors[0].slots[0].crate = true; if (G.floors[2]) G.floors[2].slots[1].crate = true; }
   genre(); closeSheet(); closeOver(); show('shop'); vel = 0; cam = P.id == 'the-band' ? 84 - vh() : 30 - vh(); clampCam();
   document.body.style.setProperty('--page', P.page);
   $('#phases').innerHTML = PHASES.map(p => `<button data-p="${p.id}" ${p == P ? 'aria-current="true"' : ''}>${p.tab}</button>`).join('');
   $('#about').innerHTML = `<h2>${P.title}</h2><p>${P.when}. ${P.text}</p><h3>Things to try</h3><ul>${P.tryit.map(t => `<li>${t}</li>`).join('')}</ul>`;
-  hud(); goal(); tabs(); keys();
+  hud(); goal(); tabs(); keys(); away();
   if (P.away) { const [t, n, c] = P.away; sheet(`<div class="top"><h2>While you were away</h2></div><div class="ask">${img('coin', 72)}<div class="say">${t} passed. ${n} instruments found new homes.<div class="pay">+${money(c)}</div></div></div><p>One delivery is waiting at the door. The cat signed for it.</p><button class="btn wide" data-x>Open the shop</button>`, null, () => earn(c, 0)); }
 }
 $('#phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p); };
@@ -53,10 +53,10 @@ function goal() {
 $('#goal').onclick = () => {
   const g = P.goals[G.goal]; if (!g) return go(P.next || 'opening-day');
   if (G.prog < g[2]) { hint(g[1]); return; }
-  sfx.good(); G.goal++; G.prog = 0; const y = $('#goal').offsetTop - 40; earn(g[3], g[4], null, y); goal();
+  sfx.good(); G.goal++; G.prog = P.goals[G.goal]?.[1] == 'tour' && G.toured ? 1 : 0; const y = $('#goal').offsetTop - 40; earn(g[3], g[4], null, y); goal();
 };
 function hint(ev) {
-  const h = { help: 'Tap a customer with a speech bubble.', order: 'Tap the shop floor to see what you can order.', shelve: 'Tap a crate when it lands on a shelf.', unlock: 'Tap the shop floor, then unlock a new instrument.', build: 'Scroll up to the roof and tap the building site.', tune: 'Look for a customer holding a guitar.', meet: 'Tap the basement.', song: 'Open the Band tab, then Write a song.', show: 'Open the Band tab, then Play a show.', swap: 'Open the Band tab and tap Swap on a member.', dig: 'Open the Book tab, then Flea market.', tour: 'Open the Band tab, then Go on tour.', audition: 'Open the Band tab, then Audition.' }; toast(h[ev]);
+  const h = { help: 'Tap a customer with a speech bubble.', order: 'Tap the shop floor to see what you can order.', shelve: 'Tap a crate when it lands on a shelf.', unlock: 'Tap the shop floor, then unlock a new instrument.', build: 'Scroll up to the roof and tap the building site.', tune: 'Look for a customer holding a guitar.', meet: 'Tap the basement.', song: 'Open the Band tab, then Write a song.', show: 'Open the Band tab, then Play a show.', swap: 'Open the Band tab and tap Swap on a member.', dig: 'Open the Book tab, then Flea market.', send: 'Open the Band tab, then Go on tour.', tour: 'They are on the road. The bus parks outside when they are back.', audition: 'Open the Band tab, then Audition.' }; toast(h[ev]);
   if (ev == 'build') glide(-(G.floors.length + 1) * FH - 40); if (ev == 'meet') glide(1e4);
 }
 function did(ev) { const g = P.goals[G.goal]; if (g && g[1] == ev && G.prog < g[2]) { G.prog++; if (G.prog >= g[2]) setTimeout(sfx.tap, 300); goal(); } }
@@ -110,9 +110,9 @@ function serve(c) {
   sheet(`<div class="ask">${face}<div class="say">"${pick(it.clues)}"</div></div><div class="picks">${shuffle([w.k, ...others]).map(k => `<button class="pick" data-k="${k}">${img(k, 72)}${JOKES[k] || I(k).n}<small>${JOKES[k] ? 'Not for sale' : money(I(k).sell)}</small></button>`).join('')}</div><div id="out"></div>`, s => {
     s.querySelectorAll('.pick').forEach(b => b.onclick = () => {
       const k = b.dataset.k, ok = k == w.k; s.querySelectorAll('.pick').forEach(q => { q.disabled = true; if (q != b) q.classList.add('off'); }); b.classList.add(ok ? 'good' : 'bad');
-      const sl = open.find(s => s.k == k), pay = !sl ? 0 : Math.round(I(k).sell * (ok ? 1.5 : 1)); if (sl) sl.stock--;
-      ok ? sfx.good() : sfx.meh(); s.querySelector('#out').innerHTML = `<div class="ask" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="pay">${pay ? '+' + money(pay) : 'No sale'}${ok ? ' <em>+3 fame</em>' : ''}</div><span>${ok ? pick(GOODS) : JOKEBAD[k] || pick(BADS)}</span></div><button class="btn" data-x>${ok ? 'Next!' : 'Oh well'}</button></div>`;
-      s.querySelector('#out [data-x]').onclick = closeSheet; s.querySelector('#out [data-x]').focus(); sheetEnd = () => { leave(); earn(pay, ok ? 3 : pay ? 1 : 0); did('help'); };
+      const pay = ok ? it.sell : 0; if (ok) w.stock--; else s.querySelector(`[data-k="${w.k}"]`).classList.replace('off', 'was');
+      ok ? sfx.good() : sfx.meh(); s.querySelector('#out').innerHTML = `<div class="ask" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="pay ${ok ? '' : 'no'}">${ok ? '+' + money(pay) + ' <em>+2 fame</em>' : 'No sale'}</div><span>${ok ? pick(GOODS) : JOKEBAD[k] || pick(BADS)}</span></div><button class="btn" data-x>${ok ? 'Next!' : 'Oh well'}</button></div>`;
+      s.querySelector('#out [data-x]').onclick = closeSheet; s.querySelector('#out [data-x]').focus(); sheetEnd = () => { leave(); if (ok) { earn(pay, 2); did('help'); } };
     });
   }, () => { c.st = 'out'; });
 }
@@ -121,7 +121,7 @@ function tune(c, face, leave) {
   sheet(`<div class="top"><h2>Tune it up</h2>${X}</div><div class="ask">${face}<div class="say">"It sounds like a bag of geese. Help."</div></div><div class="gauge"><i></i></div><button class="btn wide" id="stop">Stop in the green</button><div id="out"></div>`, s => {
     const n = s.querySelector('.gauge i'); (function f() { if (!on || !n.isConnected) return; x = 50 + 46 * Math.sin((performance.now() - t0) / 620); n.style.left = x + '%'; requestAnimationFrame(f); })();
     s.querySelector('#stop').onclick = e => { on = false; const d = Math.abs(x - 50), ok = d < 7, tip = Math.round(20 + 5 * lvl(G.fame)) * (ok ? 3 : 1); tone(69 + (x - 50) / 12, .6, 'triangle', .15); e.target.remove(); setTimeout(ok ? sfx.good : sfx.meh, 450);
-      s.querySelector('#out').innerHTML = `<div class="ask" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="pay">+${money(tip)} tip${ok ? ' <em>+3 fame</em>' : ''}</div>${ok ? '"That is a real note! I am crying."' : '"Fewer geese now. Thank you."'}</div><button class="btn">Done</button></div>`; const b = s.querySelector('#out button'); b.onclick = closeSheet; b.focus(); sheetEnd = () => { leave(); earn(tip, ok ? 3 : 1); did('tune'); did('help'); }; };
+      s.querySelector('#out').innerHTML = `<div class="ask" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="pay">+${money(tip)} tip${ok ? ' <em>+2 fame</em>' : ''}</div>${ok ? '"That is a real note! I am crying."' : '"Fewer geese now. Thank you."'}</div><button class="btn">Done</button></div>`; const b = s.querySelector('#out button'); b.onclick = closeSheet; b.focus(); sheetEnd = () => { leave(); earn(tip, ok ? 2 : 0); did('tune'); }; };
   }, () => { on = false; leave(); });
 }
 
@@ -178,6 +178,7 @@ function drawScene(dt) {
   for (const c of G.folk) { const y = gy - c.f * FH - 5; if (y < -40 || y > VH + 60) continue; const mv = c.st == 'in' || c.st == 'out', fr = mv ? 1 + Math.floor(T * 7 + c.id) % 2 : 0, x = bx + Math.round(c.x); g.save(); g.translate(x, y - 25); if (c.dir < 0) g.scale(-1, 1); g.drawImage(person(c.o, fr), -9, 0); g.restore();
     if (c.kind == 'tune') g.drawImage(S.acoustic, 0, 0, 24, 24, x + 1, y - 19, 18, 18); if (c.bought) g.drawImage(S[c.bought], 0, 0, 24, 24, x - 7, y - 40, 14, 14);
     if (c.st == 'ask') { const b = calm.matches ? 0 : Math.round(Math.sin(T * 5) * 1.4); bubble(g, x, y - 24 + b, c.kind == 'vip' ? 'star' : c.kind == 'tune' ? 'note' : '?', c.kind == 'tune' ? '#a06bf0' : '#fff'); hit(x - 15, y - 50, 30, 50, () => serve(c)); } }
+  if (home()) { const x = bx + 22; g.drawImage(S.bus, 0, 0, 24, 24, x, gy - 38, 48, 48); bubble(g, x + 24, gy - 34 + (calm.matches ? 0 : Math.round(Math.sin(T * 5) * 1.4)), 'star', '#ffe08a'); hit(x, gy - 56, 48, 64, welcome); }
   // roof: next floor, sign
   const ry = gy - n * FH, nx = DEPTS[n];
   R(g, bx - 4, ry - 5, BW + 8, 6, INK); R(g, bx - 3, ry - 4, BW + 6, 4, '#d63d3f'); R(g, bx - 3, ry - 4, BW + 6, 1, '#ff8a78');
@@ -190,7 +191,7 @@ function drawScene(dt) {
 function drawBasement(g, bx, y, T, hit) {
   const open = G.basement == 'open'; R(g, bx, y, BW, 62, INK); R(g, bx + 1, y + 1, BW - 2, 60, open ? '#8a4a5e' : '#2a2038'); if (open) for (let r = 0; r < 8; r++) for (let x = 0; x < 12 - r % 2; x++) R(g, bx + 3 + x * 14 + r % 2 * 7, y + 3 + r * 6, 12, 1, '#a05c70');
   R(g, bx + 1, y + 54, BW - 2, 7, open ? '#5b3040' : '#1c152a');
-  if (open) { R(g, bx + 18, y + 54, BW - 36, 4, '#d63d3f'); R(g, bx + 18, y + 57, BW - 36, 1, GOLD); for (let i = 0; i < 20; i++) R(g, bx + 5 + i * 8.5, y + 5 + Math.round(3 * Math.sin(i * .8)), 2, 2, ['#ffe08a', '#ff8fb8', '#7ff0e0'][(i + Math.floor(T * 2)) % 3]); G.band.forEach((m, i) => player(g, m.o, m.inst, bx + BW / 2 + (i - (G.band.length - 1) / 2) * 34, y + 57, calm.matches ? 0 : T + i * .3)); txt(g, 'Rehearsal room', bx + 6, y + 17, 7.5, '#ffd9e4'); }
+  if (open) { R(g, bx + 18, y + 54, BW - 36, 4, '#d63d3f'); R(g, bx + 18, y + 57, BW - 36, 1, GOLD); for (let i = 0; i < 20; i++) R(g, bx + 5 + i * 8.5, y + 5 + Math.round(3 * Math.sin(i * .8)), 2, 2, ['#ffe08a', '#ff8fb8', '#7ff0e0'][(i + Math.floor(T * 2)) % 3]); if (G.tour) { R(g, bx + 52, y + 26, 68, 18, INK); R(g, bx + 53, y + 27, 66, 16, '#fff1d0'); txt(g, 'Gone touring', bx + 86, y + 35.5, 8.5, INK, 'center'); } else G.band.forEach((m, i) => player(g, m.o, m.inst, bx + BW / 2 + (i - (G.band.length - 1) / 2) * 34, y + 57, calm.matches ? 0 : T + i * .3)); txt(g, 'Rehearsal room', bx + 6, y + 17, 7.5, '#ffd9e4'); }
   else { for (const [x, d] of [[60, 0], [108, 1]]) { const b = Math.floor(T * 5 + d) % 2; R(g, bx + x, y + 28 + b, 10, 10, '#4a3a62'); R(g, bx + x - 2, y + 38 + b, 14, 16, '#4a3a62'); R(g, bx + x + 2, y + 32 + b, 2, 2, '#ffe08a'); R(g, bx + x + 7, y + 32 + b, 2, 2, '#ffe08a'); } for (let i = 0; i < 3; i++) { const q = calm.matches ? i / 3 : (T * .5 + i / 3) % 1; g.globalAlpha = 1 - q; g.drawImage(S.note, 0, 0, 24, 24, Math.round(bx + 66 + i * 20), Math.round(y + 24 - q * 26), 14, 14); } g.globalAlpha = 1; bubble(g, bx + BW / 2, y + 24, '?'); }
   hit(bx, y, BW, 62, basement);
 }
@@ -198,6 +199,7 @@ function tick(dt) {
   G.t += dt; G.shown += (G.cash - G.shown) * Math.min(1, dt * 9); if (Math.abs(G.cash - G.shown) < 1) G.shown = G.cash; const c = money(G.shown); if ($('#cashn').textContent != c) $('#cashn').textContent = c;
   if (G.build && (G.build.t += dt * .7) >= 1.1) { const d = G.build.d; G.floors.push({ d, slots: d.items.map((k, j) => ({ k, stock: j ? 0 : 8, open: !j, crate: false })), job: null, staff: look() }); G.build = null; sfx.fan(); toast(`${d.n} is open for business!`); did('build'); keys(); }
   for (const f of G.floors) if (f.job && (f.job.t += dt) >= f.job.T) { f.job.s.crate = true; f.job.s.fall = 0; f.job = null; sfx.thud(); if (!$('#sheet').hidden && $('#sheet h2')?.textContent == f.d.n) dept(G.floors.indexOf(f)); }
+  tourTick(dt);
   if (!$('#sheet').hidden || !$('#over').hidden) return;
   G.rush = Math.max(0, (G.rush || 0) - dt); G.askAt -= dt; G.vipAt -= dt;
   const add = (kind, f, extra) => G.folk.push({ id: Math.random() * 9, o: look(), f, x: 13, dir: 1, st: 'in', kind, to: rnd(44, 126), t: 0, ...extra }), n = G.floors.length;
@@ -232,11 +234,12 @@ const stars = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} o
 function bandPanel() {
   const gn = genre(), p = $('#panel'), has = G.songs.length, tour = P.id == 'on-tour';
   p.innerHTML = `<canvas id="room" role="img" aria-label="The band rehearsing"></canvas><div><div class="split"><h2>${esc(G.bandName)}</h2><span class="tag">${gn ? gn[0] : 'Unclassifiable'}</span></div>
-  <div class="two"><button class="btn gold" data-a="song">Write a song<small>Takes 8 min</small></button><button class="btn hot" data-a="show" ${has ? '' : 'disabled'}>Play a show<small>${has ? 'Pick a venue' : 'Needs a song first'}</small></button>${tour ? '<button class="btn" data-a="tour">Go on tour<small>3 towns, 12 h</small></button><button class="btn alt" data-a="audition">Audition<small>Find a new member</small></button>' : ''}</div>
-  <h3>Members</h3>${G.band.map((m, i) => `<div class="row"><img class="px" src="${faceUrl(m.o, m.inst)}" width="75" height="80" alt=""><div><h3>${m.n}</h3>${pips('Skill', m.skill)}${pips('Charm', m.charm)}<small>${m.trait}</small></div><button class="btn alt" data-w="${i}" style="min-width:76px" aria-label="Swap ${m.n}'s instrument">Swap</button></div>`).join('')}
+  ${G.tour ? `<button class="btn wide ${home() ? 'gold' : 'alt'}" data-a="tour">${home() ? 'Welcome them home' : 'Read their postcards'}<small id="${home() ? '' : 'tleft'}">${home() ? 'The bus is outside' : 'Home in ' + left()}</small></button>` : ''}
+  <div class="two"><button class="btn gold" data-a="song">Write a song<small>${G.tour ? 'To learn on the bus' : 'Takes 8 min'}</small></button><button class="btn hot" data-a="show" ${has && !G.tour ? '' : 'disabled'}>Play a show<small>${G.tour ? 'Band is on tour' : has ? 'Pick a venue' : 'Needs a song first'}</small></button>${tour ? `${G.tour ? '' : '<button class="btn" data-a="tour">Go on tour<small>From 30 min</small></button>'}<button class="btn alt" data-a="audition" ${G.tour ? 'style="grid-column:1/-1"' : ''}>Audition<small>Find a new member</small></button>` : ''}</div>
+  <h3>Members</h3>${G.band.map((m, i) => `<div class="row"><img class="px" src="${faceUrl(m.o, m.inst)}" width="75" height="80" alt=""><div><h3>${m.n}</h3>${pips('Skill', m.skill)}${pips('Charm', m.charm)}<small>${m.trait}</small></div><button class="btn alt" data-w="${i}" ${G.tour ? 'disabled' : ''} style="min-width:76px" aria-label="Swap ${m.n}'s instrument">Swap</button></div>`).join('')}
   <h3>Setlist</h3>${has ? G.songs.map(s => `<div class="split"><b>${s[0]}</b>${stars(s[1])}</div>`).join('') : '<p>No songs yet. The band has been humming the fridge.</p>'}</div>`;
 }
-$('#panel').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; sfx.tap(); const a = b.dataset.a; if (a == 'song') songGame(); if (a == 'show') venues(); if (a == 'tour') tourGame(); if (a == 'audition') auditionGame(); if (a == 'dig') digGame(); if (b.dataset.w) swap(+b.dataset.w); };
+$('#panel').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; sfx.tap(); const a = b.dataset.a; if (a == 'song') songGame(); if (a == 'show') venues(); if (a == 'tour') tourSheet(); if (a == 'audition') auditionGame(); if (a == 'dig') digGame(); if (b.dataset.w) swap(+b.dataset.w); };
 function swap(i) {
   const m = G.band[i], opts = [...(G.rare ? [{ k: G.rare.k, rare: G.rare }] : []), ...G.floors.flatMap(f => f.slots.filter(s => s.open && s.stock > 0 && s.k != m.inst))];
   sheet(`<div class="top"><h2>${m.n} plays the ${I2(m.inst).toLowerCase()}</h2>${X}</div><p>Give them something from the shop. You could also just sell it.</p>${opts.map((o, j) => { const t = G.band.map((b, q) => q == i ? o.k : b.inst), g = GENRES.find(g => g[1].every(k => t.includes(k))); return `<div class="row">${img(o.k, 52)}<div><h3>${o.rare ? o.rare.n : I(o.k).n}</h3><small>${o.rare ? o.rare.tag + ', worth ' + money(o.rare.worth) : 'Worth ' + money(I(o.k).sell)}${g && !G.genres.has(g[0]) ? '. Something new could happen...' : ''}</small></div><button class="btn" data-j="${j}">Give</button></div>`; }).join('')}`, s => s.querySelectorAll('[data-j]').forEach(b => b.onclick = () => {
@@ -310,18 +313,32 @@ function digGame() {
     const d = Math.max(Math.abs(i % 4 - win % 4), Math.abs((i >> 2) - (win >> 2))); b.className = 'w' + (4 - d); b.innerHTML = img(pick(junk), 34) + ['', 'Hot', 'Warm', 'Cold'][d]; tone(80 - d * 8, .12); $('#dl').textContent = left ? `${left} dig${left > 1 ? 's' : ''} left` : 'Out of digs';
     if (!left) { const w = o.querySelector(`[data-i="${win}"]`); setTimeout(() => { w.className = 'win'; w.innerHTML = img(T.k, 46); }, 500); setTimeout(() => result(`${img('boot', 96)}<h2>So close</h2><p>You bought a boot. In the real game the market restocks later. Here you can go again.</p>`, 'Dig again', digGame), 1500); } };
 }
-function tourGame() {
-  let i = 0, t = 0, cash = 0, fame = 0, go = true, x = 0; const o = over('On tour', esc(G.bandName), '<canvas></canvas>', ''), c = o.querySelector('canvas'), ft = o.querySelector('footer');
-  const foot = () => { ft.innerHTML = `<b>Driving to ${TOUR[i].town}</b><span class="meter" style="height:12px;background:#241a44"><i id="tm" style="background:#ffc53d"></i></span>`; }; foot();
-  const arrive = () => { go = false; sfx.good(); const s = TOUR[i]; ft.innerHTML = `<h3>${s.town}</h3><p>${s.q}</p><div class="two"><button class="btn gold">${s.a[0]}<small>More fame</small></button><button class="btn">${s.b[0]}<small>More cash</small></button></div>`; ft.querySelectorAll('button').forEach((b, j) => b.onclick = () => { const r = j ? s.b : s.a; cash += r[2]; fame += r[3]; sfx.coin(); ft.innerHTML = `<p>${r[1]}</p><div class="split"><span class="pay" style="color:#7ff0b0">+${money(r[2])} <em style="color:#ffc53d">+${r[3]} fame</em></span><button class="btn gold">${i < 2 ? 'Drive on' : 'Head home'}</button></div>`; const nb = ft.querySelector('button'); nb.focus(); nb.onclick = () => { if (++i < 3) { t = 0; go = true; foot(); } else { sfx.fan(); result(`${img('bus', 120)}<h2>Home again</h2><p>Three towns, one goat, no refunds. The shop is packed with new fans.</p><div class="pay" style="color:#7ff0b0">+${money(cash)} <em style="color:#ffc53d">+${fame} fame</em></div>`, 'Back to the shop', () => { show('shop'); earn(cash, fame); did('tour'); G.rush = 14; }); } }; }); };
-  overLoop = dt => {
-    if (go) { t += dt; x += dt * 60; const m = $('#tm'); if (m) m.style.width = Math.min(100, t / 3 * 100) + '%'; if (t > 3) arrive(); }
-    const { g, w, h } = fit(c), H = Math.round(h * .7), q = ['#ffb36b', '#ff8f7a', '#d86a98', '#8a4fb0', '#3d2a80']; q.forEach((_, k) => R(g, 0, H * k / 5, w, H / 5 + 1, q[4 - k])); g.fillStyle = '#ffe9a0'; for (let a = -18; a <= 18; a++) { const v = Math.floor(Math.sqrt(324 - a * a)); g.fillRect(Math.round(w * .68) - v, H - 34 + a, v * 2, 1); }
-    for (const [sp, a, hh, col] of [[.15, 90, 46, '#a84f90'], [.35, 70, 30, '#7a3a86'], [.7, 46, 16, '#4f2a6a']]) for (let k = -1; k < w / a + 2; k++) { const px = k * a - (x * sp) % a, j = Math.floor(x * sp / a) + k; for (let z = 0; z < hh; z += 2) { const ww = a * .9 * Math.sqrt(1 - z / hh); R(g, px + a / 2 - ww / 2, H - z - 2 + (j % 2 ? 6 : 0), Math.round(ww), 8, col); } }
-    R(g, 0, H, w, h, '#3f3858'); R(g, 0, H, w, 3, '#6a6480'); for (let k = -1; k < w / 26 + 1; k++) R(g, k * 26 - x % 26, H + 24, 14, 3, '#ffe08a'); R(g, 0, H + 48, w, h, '#4f8a4a'); R(g, 0, H + 48, w, 2, '#6ab85a');
-    const d = Math.max(0, 3 - t) * 60, tx = Math.round(w - 62 + d); if (tx < w + 60) { R(g, tx, H - 30, 2, 32, INK); R(g, tx + 44, H - 30, 2, 32, INK); R(g, tx - 6, H - 46, 60, 18, INK); R(g, tx - 5, H - 45, 58, 16, '#1f9d63'); txt(g, TOUR[i]?.town ?? 'Home', tx + 24, H - 36.5, 8, '#fff', 'center'); }
-    const by = H - 24 + (go && !calm.matches ? Math.floor(t * 8) % 2 : 0); g.drawImage(S.bus, 0, 0, 24, 24, Math.round(w * .28) - 24, by - 6, 48, 48);
-  };
+// Touring is a background job: send them, keep playing, tap the bus when it is back.
+const left = () => { const m = Math.ceil(G.tour.r.mins * (1 - G.tour.t / G.tour.r.secs)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m + ' min'; }, home = () => G.tour && G.tour.t >= G.tour.r.secs;
+function tourSheet() {
+  if (G.tour) return home() ? welcome() : diary(); const l = lvl(G.fame);
+  sheet(`<div class="top"><h2>Go on tour</h2>${X}</div><p>The band drives off and you carry on with the shop. They cannot play shows while they are away.</p>${TOURS.map((r, i) => { const no = r.lv > l; return `<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${r.n}, ${r.len}</h3><small>${no ? 'Opens at fame level ' + r.lv : `Brings home ${money(r.cash)} and ${r.fame} fame`}</small></div><button class="btn" data-r="${i}" ${no || G.cash < r.cost ? 'disabled' : ''}>${no ? 'Locked' : 'Send'}<small>${money(r.cost)}</small></button></div>`; }).join('')}`,
+    s => s.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const r = TOURS[b.dataset.r]; G.cash -= r.cost; G.tour = { r, t: 0, seen: 0 }; closeSheet(); sfx.fan(); show('shop'); away(); did('send'); toast('Off they go! Back in ' + r.len + '.'); }));
+}
+const cards = n => G.tour.r.cards.slice(0, n).map(([t, m]) => `<div class="card"><h3>${t}</h3>${m}</div>`).join('');
+function diary() { sheet(`<div class="top"><h2>Postcards</h2>${X}</div><p>${esc(G.bandName)} will be home in <b id="dleft">${left()}</b>.</p>${G.tour.seen ? cards(G.tour.seen) : '<p>Nothing yet. They only just found second gear.</p>'}<button class="btn wide" data-x>Back to work</button>`); }
+function welcome() {
+  const r = G.tour.r; sheet(`<h2>The band is home!</h2>${cards(3)}<div class="split"><span class="pay">+${money(r.cash)} <em>+${r.fame} fame</em></span>${img('bus', 64)}</div><button class="btn wide" data-x>Unload the bus</button>`, null, () => { G.tour = null; G.toured = true; away(); G.rush = 14; earn(r.cash, r.fame); did('tour'); if (tab == 'band') bandPanel(); });
+}
+function away() { const e = $('#away'), b = home(); e.hidden = !G.tour; if (!G.tour) return; e.classList.toggle('home', b); e.querySelector('span').textContent = b ? 'The band is home!' : 'On tour, ' + left(); e.querySelector('i').style.width = Math.min(100, G.tour.t / G.tour.r.secs * 100) + '%'; }
+function tourTick(dt) {
+  const q = G.tour; if (!q || home()) return; q.t += dt; const n = Math.min(3, Math.floor(q.t / q.r.secs * 3.6)), busy = !$('#sheet').hidden || !$('#over').hidden;
+  if (n > q.seen) { q.seen = n; if (!busy) { sfx.tap(); toast('Postcard from ' + q.r.cards[n - 1][0]); } }
+  away(); if ($('#dleft')) $('#dleft').textContent = left(); if ($('#tleft')) $('#tleft').textContent = 'Home in ' + left();
+  if (home()) { sfx.fan(); if (tab == 'band' && !busy) bandPanel(); if ($('#dleft')) closeSheet(); }
+}
+$('#away').onclick = () => { sfx.tap(); tourSheet(); };
+function drawRoad(g, w, h, x, sign) {
+  const H = Math.round(h * .74), q = ['#ffb36b', '#ff8f7a', '#d86a98', '#8a4fb0', '#3d2a80']; q.forEach((_, k) => R(g, 0, H * k / 5, w, H / 5 + 1, q[4 - k])); g.fillStyle = '#ffe9a0'; for (let a = -13; a <= 13; a++) { const v = Math.floor(Math.sqrt(169 - a * a)); g.fillRect(Math.round(w * .74) - v, H - 24 + a, v * 2, 1); }
+  for (const [sp, a, hh, col] of [[.15, 90, 34, '#a84f90'], [.35, 70, 22, '#7a3a86'], [.7, 46, 12, '#4f2a6a']]) for (let k = -1; k < w / a + 2; k++) { const px = k * a - (x * sp) % a; for (let z = 0; z < hh; z += 2) { const ww = a * .9 * Math.sqrt(1 - z / hh); R(g, px + a / 2 - ww / 2, H - z - 2, Math.round(ww), 6, col); } }
+  R(g, 0, H, w, h, '#3f3858'); R(g, 0, H, w, 2, '#6a6480'); for (let k = -1; k < w / 26 + 1; k++) R(g, k * 26 - x % 26, H + 13, 14, 2, '#ffe08a');
+  const tx = Math.round(w - x % (w + 160)); R(g, tx, H - 16, 2, 17, INK); R(g, tx + 40, H - 16, 2, 17, INK); R(g, tx - 7, H - 31, 56, 16, INK); R(g, tx - 6, H - 30, 54, 14, '#1f9d63'); txt(g, sign, tx + 21, H - 22.5, 7.5, '#fff', 'center');
+  g.drawImage(S.bus, 0, 0, 24, 24, Math.round(w * .3) - 24, H - 32 + (calm.matches ? 0 : Math.floor(x / 8) % 2), 48, 48);
 }
 function bookPanel() {
   const own = new Set(G.floors.flatMap(f => f.slots.filter(s => s.open).map(s => s.k))), all = DEPTS.flatMap(d => d.items), bj = G.rare || G.band.some(m => m.inst == 'banjo');
@@ -333,7 +350,7 @@ let last = 0; function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt);
   if (!$('#over').hidden) overLoop?.(dt);
   else if (tab == 'shop') drawScene(dt);
-  else if (tab == 'band' && $('#room')) { const { g, w, h } = fit($('#room')); R(g, 0, 0, w, h, '#241a30'); g.save(); g.translate(0, Math.round((h - 62) / 2)); drawBasement(g, Math.floor((w - BW) / 2), 0, G.t, () => { }); g.restore(); }
+  else if (tab == 'band' && $('#room')) { const { g, w, h } = fit($('#room')); if (G.tour && !home()) drawRoad(g, w, h, G.t * 60, G.tour.r.cards[Math.min(2, G.tour.seen)][0]); else { R(g, 0, 0, w, h, '#241a30'); g.save(); g.translate(0, Math.round((h - 62) / 2)); drawBasement(g, Math.floor((w - BW) / 2), 0, G.t, () => { }); g.restore(); } }
   requestAnimationFrame(frame);
 }
 load(location.hash.slice(1)); { const f = fit(cv); VH = f.h; cam = P.basement == 'noise' ? 84 - VH : 30 - VH; }
