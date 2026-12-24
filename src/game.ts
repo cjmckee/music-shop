@@ -1,4 +1,5 @@
 import { sfx } from './audio/sound.ts';
+import { NEXT_LOT } from './content/departments.ts';
 import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
@@ -145,6 +146,6 @@ export const game = {
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
-  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Keys shop is still being tuned. Coming soon.'); },
+  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },
   replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };

@@ -1,5 +1,6 @@
 import { randomLook, type Look } from '../art/people.ts';
 import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
+import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { bandWaiting } from '../sim/band.ts';
 import { FIRST_REQUESTS, gradeOfProduct, inStock, PATIENCE, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
@@ -41,8 +42,8 @@ const BROWSERS = 3;
 const BROWSE = [6, 20] as const, STARE = 5;
 const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-/** The two ends of the street, just out of sight: past the garage, and past the empty lot. */
-export const ends = (shops: number): [number, number] => [-136, (shops + 1) * LOT + 24];
+/** The two ends of the street, just out of sight: past the garage, and past the empty lot, or the last tree when there is no lot left. */
+export const ends = (shops: number): [number, number] => [-136, shops < DEPARTMENTS.length || NEXT_LOT ? (shops + 1) * LOT + 24 : shops * LOT + 34];
 /** Chance that the next person to walk in is one of the regulars, if none is around. */
 const REGULAR = .12;
 /** How many people are strolling by at any time. */

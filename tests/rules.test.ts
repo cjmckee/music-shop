@@ -175,7 +175,7 @@ describe('later shops', () => {
       expect(members).toHaveLength(3); for (const m of members) expect(d.products.map(p => p.id)).toContain(m.plays); expect(goals.length).toBeGreaterThan(3);
       for (const c of repair.cases) { if (c.stuck) expect(hasArt(c.stuck), c.stuck).toBe(true); if (c.only) expect(d.products.map(p => p.id)).toContain(c.only); }
     }
-    const looks = CAST.map(m => Object.values(m.look).join()); expect(new Set(looks).size).toBe(looks.length); expect(new Set(CAST.map(m => m.id)).size).toBe(CAST.length); expect(new Set(GOALS.map(g => g.text)).size).toBeGreaterThan(GOALS.length - 4);
+    const looks = CAST.map(m => Object.values(m.look).join()); expect(new Set(looks).size).toBe(looks.length); expect(new Set(CAST.map(m => m.id)).size).toBe(CAST.length); expect(new Set(CAST.map(m => m.name)).size).toBe(CAST.length); expect(new Set(GOALS.map(g => g.text)).size).toBeGreaterThan(GOALS.length - 4);
   });
 });
 
