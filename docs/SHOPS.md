@@ -62,4 +62,7 @@ Speeding up every Fame Level helps players without a band almost as much, becaus
 1. **Every new shop needs both: the cash and a Fame Level.** The shop earns the cash and the band is the fast way to the fame, so players have to progress in both. The empty lot shows the price and the level, and greys out until both are met. Brass at 8 and Woodwind at 12 are starting points: with a band, level 13 comes at about 145 minutes, and without one at about 256.
 2. **More fame brings more people.** Today fame only makes stock sell faster by itself. More customers should come to the door, and the street should visibly fill up.
 
+3. **Three more venues, eight in all to match the eight shops:** town hall, county fair and concert hall. Each follows the two rules for venues: 2 stars need more Sound than 4 stars at the one before, and its fame per minute is about 2.5 times higher.
+4. **New ways to raise Sound, or nobody could earn stars there.** The best possible band reaches 89 today and the music club already asks 88 for 5 stars. Candidates: a fourth and fifth song in the setlist, and a sixth stage spot. Work out the best possible Sound with all eight shops first, and check that 4 stars can be reached at every venue.
+
 On hold: fame that pays actively, such as better tips, bigger orders, or a band member pulling a crowd to the shop that sells their instrument.
