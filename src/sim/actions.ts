@@ -1,0 +1,67 @@
+import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
+import type { UpgradeId } from '../content/upgrades.ts';
+import { deliveryTime, quote, upgradeCost } from './rules.ts';
+import { deptDef, fameLevel, newDept, type State } from './state.ts';
+
+// Every action returns whether it happened, and changes nothing when it did not.
+
+function pay(s: State, cost: number) { if (s.cash < cost) return false; s.cash -= cost; return true; }
+
+export function order(s: State, dept: number, shelf: number): boolean {
+  const d = s.depts[dept], sh = d?.shelves[shelf];
+  if (!d || !sh?.open || d.order || sh.crate) return false;
+  const p = deptDef(d).products[shelf]!;
+  const { units, cost } = quote(s, d, p);
+  if (!units || !pay(s, cost)) return false;
+  const total = deliveryTime(d, p);
+  d.order = { shelf, units, total, left: total }; s.stats.ordered++;
+  return true;
+}
+
+export function unpack(s: State, dept: number, shelf: number): number {
+  const sh = s.depts[dept]?.shelves[shelf];
+  if (!sh?.crate) return 0;
+  const units = sh.crate; sh.stock += units; sh.crate = 0; s.stats.unpacked++;
+  return units;
+}
+
+/** Products unlock in order. A new one arrives with three units to get it started. */
+export function unlock(s: State, dept: number, shelf: number): boolean {
+  const d = s.depts[dept], sh = d?.shelves[shelf];
+  if (!d || !sh || sh.open || (shelf > 0 && !d.shelves[shelf - 1]!.open)) return false;
+  if (!pay(s, deptDef(d).products[shelf]!.unlock)) return false;
+  sh.open = true; sh.stock = 3;
+  return true;
+}
+
+export const nextDepartment = (s: State) => DEPARTMENTS[s.depts.length] ?? null;
+
+export function openDepartment(s: State): boolean {
+  const d = nextDepartment(s);
+  if (!d || !pay(s, d.cost)) return false;
+  s.depts.push(newDept(d.id, 8));
+  return true;
+}
+
+export function upgrade(s: State, dept: number, id: UpgradeId): boolean {
+  const d = s.depts[dept], cost = d && upgradeCost(d, id);
+  if (!d || cost == null || !pay(s, cost)) return false;
+  d.upgrades[id]++;
+  return true;
+}
+
+/** Right: the item sells at its normal price with 2 fame. Wrong: no sale at all. */
+export function help(s: State, wanted: string, picked: string): number {
+  const sh = s.depts.flatMap(d => d.shelves.map((shelf, i) => ({ shelf, id: deptDef(d).products[i]!.id }))).find(x => x.id == wanted)?.shelf;
+  if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
+  const price = PRODUCTS[wanted]!.sell;
+  sh.stock--; s.cash += price; s.fame += 2; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
+  return price;
+}
+
+/** A small tip, three times as big if the note is right. */
+export function tune(s: State, good: boolean): number {
+  const tip = 8 * fameLevel(s.fame) * (good ? 3 : 1);
+  s.cash += tip; s.fame += good ? 2 : 0; s.stats.tuned++; s.stats.earned += tip;
+  return tip;
+}

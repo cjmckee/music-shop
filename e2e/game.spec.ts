@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PRODUCTS } from '../src/content/departments.ts';
+import { newDept, newGame, type State } from '../src/sim/state.ts';
+
+const SAVE = 'music-shop-save';
+const errors = new WeakMap<Page, string[]>();
+
+test.beforeEach(({ page }) => {
+  const list: string[] = [];
+  errors.set(page, list);
+  page.on('pageerror', e => list.push(e.message));
+  page.on('console', m => { if (m.type() == 'error') list.push(m.text()); });
+});
+test.afterEach(async ({ page }) => {
+  expect(errors.get(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+/** Open the game, optionally with a prepared save. */
+async function start(page: Page, change?: (s: State) => void) {
+  if (change) {
+    const s = newGame(Date.now());
+    change(s);
+    await page.addInitScript(([key, value]) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(key!, value!);
+    }, [SAVE, JSON.stringify(s)]);
+  }
+  await page.goto('/');
+  await page.waitForTimeout(300);
+}
+
+/** Tap the street in the game's own pixels. Assumes the camera rests on that lot. */
+async function tapStreet(page: Page, x: number, aboveGround: number) {
+  const [px, py] = await page.locator('canvas').evaluate((c: HTMLCanvasElement, [x, up]) => {
+    const scale = Math.max(1, Math.floor(c.width / 178)), k = c.width / c.clientWidth / scale;
+    const w = Math.ceil(c.width / scale), h = Math.ceil(c.height / scale), r = c.getBoundingClientRect();
+    return [r.left + (x! + (w - 160) / 2) / k, r.top + (h - 46 - up!) / k];
+  }, [x, aboveGround]);
+  await page.touchscreen.tap(px!, py!);
+}
+
+const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!) as State, SAVE);
+const press = async (page: Page, name: string) => { await page.getByRole('button', { name }).focus(); await page.keyboard.press('Enter'); };
+
+test('a new player makes a sale within 30 seconds, then orders and unpacks', async ({ page }) => {
+  await start(page);
+  await expect.poll(async () => (await saved(page)).stats.sold, { timeout: 30_000 }).toBeGreaterThan(0);
+  await tapStreet(page, 32, 12);
+  await page.getByRole('button', { name: /^Order/ }).click();
+  await expect(page.getByRole('button', { name: /On its way/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect.poll(async () => (await saved(page)).depts[0]!.shelves[0]!.crate, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  await tapStreet(page, 32, 12);
+  await expect.poll(async () => (await saved(page)).stats.unpacked).toBe(1);
+});
+
+test('helping: the right answer pays and the wrong one does not', async ({ page }) => {
+  await start(page, s => s.depts[0]!.shelves.forEach(x => { x.open = true; x.stock = 9; }));
+  for (const right of [true, false]) {
+    await expect(async () => {
+      await press(page, 'Help a customer');
+      await expect(page.locator('.pick').first()).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 30_000 });
+    const clue = (await page.locator('.say').innerText()).trim();
+    const id = Object.values(PRODUCTS).find(p => p.clues.includes(clue))!.id, before = await saved(page);
+    await page.locator(right ? `[data-item=${id}]` : `.pick:not([data-item=${id}])`).first().click();
+    await expect(page.locator('.pay')).toHaveText(right ? `+$${PRODUCTS[id]!.sell} +2 fame` : 'No sale');
+    const after = await saved(page);
+    expect(after.stats.helped - before.stats.helped).toBe(right ? 1 : 0);
+    expect(after.stats.missed - before.stats.missed).toBe(right ? 0 : 1);
+    await page.getByRole('button', { name: right ? 'Next!' : 'Oh well' }).click();
+    await expect(page.locator('#sheet')).toHaveCount(0);
+  }
+});
+
+test('a customer on the street can be tapped', async ({ page }) => {
+  await start(page);
+  await expect(async () => {
+    await tapStreet(page, 84, -5);
+    await expect(page.locator('.pick').first()).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 20_000 });
+});
+
+test('unlock, upgrade and build Percussion', async ({ page }) => {
+  await start(page, s => { s.cash = 5000; });
+  await tapStreet(page, 32, 12);
+  await page.getByRole('button', { name: /^Unlock/ }).first().click();
+  await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await press(page, 'Build next shop');
+  await page.getByRole('button', { name: /^Build it/ }).click();
+  await expect(page.locator('#toast')).toContainText('Percussion is open', { timeout: 8000 });
+  await tapStreet(page, 32, 12);
+  await expect(page.getByRole('heading', { name: 'Percussion' })).toBeVisible();
+  const s = await saved(page);
+  expect([s.depts.length, s.depts[0]!.shelves[1]!.open, s.depts[0]!.upgrades.van]).toEqual([2, true, 1]);
+});
+
+test('the shop survives closing and reports the time away', async ({ page }) => {
+  await start(page, s => {
+    s.cash = 777; s.seen -= 2 * 3600_000;
+    s.depts[0]!.order = { shelf: 0, units: 10, total: 15, left: 15 };
+  });
+  await expect(page.locator('#sheet')).toContainText('5 instruments');
+  await expect(page.locator('#sheet')).toContainText('1 crate is waiting');
+  await page.getByRole('button', { name: 'Open the shop' }).click();
+  expect((await saved(page)).cash).toBe(777 + 90);
+  await page.reload();
+  await expect(page.locator('#cash')).toContainText('867');
+});
+
+test('a save code moves the shop, and a broken one is refused', async ({ page, browser }) => {
+  await start(page, s => { s.cash = 4321; s.depts[0]!.shelves[0]!.stock = 0; s.depts.push(newDept('percussion', 0)); });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Copy save code' }).click();
+  const code = await page.getByLabel('Your save code').inputValue();
+  const context = await browser.newContext(), other = await context.newPage();
+  await other.goto('http://localhost:4173/');
+  await other.getByRole('button', { name: 'Settings' }).click();
+  await other.getByLabel('Paste a save code').fill(code.slice(0, -9));
+  await expect(other.locator('.warn')).toBeVisible();
+  await other.getByLabel('Paste a save code').fill(code);
+  await other.getByRole('button', { name: 'Load shop with $4,321' }).click();
+  await other.getByRole('button', { name: 'Yes, replace this shop' }).click();
+  await expect(other.locator('#cash')).toContainText('4,321');
+  expect((await saved(other)).depts).toHaveLength(2);
+  await context.close();
+});
+
+test('works when the browser blocks storage', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
+  await page.goto('/');
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.locator('.warn')).toContainText('not letting the game save');
+});

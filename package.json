@@ -1,0 +1,28 @@
+{
+  "name": "music-shop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "balance": "vite-node tools/balance.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

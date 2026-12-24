@@ -1,0 +1,64 @@
+import { DEPARTMENTS } from '../content/departments.ts';
+import { FAME_LEVELS } from '../content/fame.ts';
+import type { UpgradeId } from '../content/upgrades.ts';
+
+export const SAVE_VERSION = 1;
+
+export interface ShelfState {
+  open: boolean;
+  stock: number;
+  /** Units delivered and waiting to be unpacked. */
+  crate: number;
+  /** Progress towards the next automatic sale, 0 to 1. */
+  progress: number;
+}
+
+export interface Order {
+  shelf: number;
+  units: number;
+  total: number;
+  left: number;
+}
+
+export interface DeptState {
+  id: string;
+  shelves: ShelfState[];
+  order: Order | null;
+  upgrades: Record<UpgradeId, number>;
+}
+
+export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; tuned: number; earned: number; seconds: number }
+
+export interface State {
+  v: number;
+  cash: number;
+  fame: number;
+  depts: DeptState[];
+  goal: { index: number; base: Stats };
+  stats: Stats;
+  /** Clock time of the last save, in milliseconds. */
+  seen: number;
+}
+
+const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, sold: 0, tuned: 0, earned: 0, seconds: 0 });
+
+export function newDept(id: string, stock: number): DeptState {
+  const d = DEPARTMENTS.find(d => d.id == id)!;
+  return {
+    id, order: null, upgrades: { van: 0, shelves: 0, window: 0 },
+    shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0 })),
+  };
+}
+
+/** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
+export function newGame(now: number): State {
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), seen: now };
+}
+
+export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;
+
+export function fameLevel(fame: number): number {
+  let l = 0;
+  while (l < FAME_LEVELS.length && fame >= FAME_LEVELS[l]!) l++;
+  return l;
+}

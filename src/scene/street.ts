@@ -1,0 +1,129 @@
+import { GOLD, INK } from '../art/draw.ts';
+import { building, outline, tree, van } from '../art/buildings.ts';
+import { person, type Look } from '../art/people.ts';
+import { art } from '../art/sprites.ts';
+import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
+import { BAND_LEVEL } from '../content/fame.ts';
+import { nextDepartment } from '../sim/actions.ts';
+import { deptDef, fameLevel, type State } from '../sim/state.ts';
+import { orderSize } from '../sim/rules.ts';
+import { money } from '../ui/format.ts';
+import type { Actor, Crowd } from './crowd.ts';
+
+export const LOT = 170, GARAGE = -112, GROUND = 46;
+
+export interface Taps {
+  dept(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
+  build(): void; garage(): void; glide(dept: number): void;
+}
+export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
+export interface Frame {
+  g: CanvasRenderingContext2D; w: number; h: number; time: number; dt: number; cam: number; hour: number; still: boolean;
+  state: State; crowd: Crowd; staff: Look[]; hits: Hit[]; taps: Taps;
+  /** Added after the customers, so nobody standing in front of a crate can block it. */
+  crateHits: Hit[];
+  /** Playful state that is not worth saving: crates still falling, vans driving off, a building going up. */
+  fx: { crates: Map<string, number>; vans: { dept: number; t: number }[]; building: { dept: number; t: number } | null };
+}
+
+const SKIES = {
+  day: { bands: ['#5cc4f5', '#7dd3f8', '#a2e2fa', '#c8f0fb', '#e6f9f2'], sun: '#fff0a0', cloud: ['#fff', '#d8f0fb'], far: '#8ed4ec', near: '#5cc48a' },
+  dusk: { bands: ['#5a4fb0', '#8a62b8', '#c878a8', '#f59a8a', '#ffc98a'], sun: '#ffe08a', cloud: ['#e8a0b0', '#c878a8'], far: '#a85a98', near: '#7d4490' },
+  night: { bands: ['#1b1a4b', '#272463', '#3a3080', '#573f98', '#7f56a8'], sun: '#fff6d8', cloud: ['#4a3f8c', '#3a3080'], far: '#2f2870', near: '#211c56' },
+};
+/** The street follows the player's own clock. */
+export const timeOfDay = (hour: number): keyof typeof SKIES => hour >= 7 && hour < 17 ? 'day' : hour >= 21 || hour < 5 ? 'night' : 'dusk';
+
+export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (Math.min(s.depts.length, DEPARTMENTS.length) + 1) * LOT - w + 6)];
+export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
+
+type G = CanvasRenderingContext2D;
+const R = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function text(g: G, t: string, x: number, y: number, size: number, color = '#fff') { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, x, y); }
+function oval(g: G, cx: number, cy: number, rx: number, ry: number, color: string) { g.fillStyle = color; for (let y = -Math.floor(ry); y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); g.fillRect(Math.round(cx) - v, Math.round(cy) + y, v * 2, 1); } }
+function bubble(g: G, x: number, y: number, inside: string, color = '#fff') {
+  R(g, x - 10, y - 21, 20, 18, INK); R(g, x - 11, y - 20, 22, 16, INK); R(g, x - 10, y - 20, 20, 16, color); R(g, x - 2, y - 4, 4, 3, INK); R(g, x - 1, y - 4, 2, 2, color);
+  if (inside.length > 1) g.drawImage(art(inside), x - 8, y - 20, 16, 16); else text(g, inside, x, y - 11.5, 18, '#d63d3f');
+}
+function sign(g: G, label: string, price: string, x: number, y: number, w: number, color: string) { R(g, x - w / 2, y, w, 40, INK); R(g, x - w / 2 + 2, y + 2, w - 4, 36, color); R(g, x - 2, y + 40, 5, 34, INK); text(g, label, x, y + 13, 13); text(g, price, x, y + 27, 13, '#ffe08a'); }
+function notes(f: Frame, x: number, y: number, n = 3) { const { g } = f; for (let i = 0; i < n; i++) { const q = f.still ? i / n : (f.time * .45 + i / n) % 1; g.globalAlpha = 1 - q; g.drawImage(art('note'), Math.round(x + i * 10 - 14 + Math.sin(q * 6) * 4), Math.round(y - q * 34), 14, 14); } g.globalAlpha = 1; }
+
+function backdrop(f: Frame, gy: number) {
+  const { g, w, cam, time, still } = f, name = timeOfDay(f.hour), sky = SKIES[name];
+  sky.bands.forEach((c, i) => R(g, 0, Math.floor(gy * i / 5), w, Math.ceil(gy / 5) + 1, c));
+  for (let i = 1; i < 5; i++) for (let x = i % 2 * 2; x < w; x += 4) R(g, x, Math.floor(gy * i / 5) - 2, 2, 2, sky.bands[i]!);
+  if (name == 'night') for (let i = 0; i < 50; i++) R(g, i * 47 % w, i * 83 % Math.max(1, Math.floor(gy * .7)), 1, 1, '#fff');
+  oval(g, w - 30 - cam * .02, 26, 12, 12, sky.sun);
+  for (let i = 0; i < 4; i++) { const span = w + 60, x = ((i * 71 + (still ? 0 : time * (2 + i)) - cam * .08) % span + span) % span - 40, y = 18 + i * 19; R(g, x, y, 34, 7, sky.cloud[0]!); R(g, x + 6, y - 5, 18, 6, sky.cloud[0]!); R(g, x + 12, y - 8, 8, 4, sky.cloud[0]!); R(g, x, y + 5, 34, 2, sky.cloud[1]!); }
+  const hills = (speed: number, rx: number, ry: number, c: string) => { for (let i = -3; i < 14; i++) { const x = i * rx * 1.3 - cam * speed; if (x > -rx && x < w + rx) oval(g, x, gy, rx, ry, c); } };
+  hills(.15, 60, 74, sky.far); hills(.3, 42, 42, sky.near);
+  R(g, 0, gy, w, 16, '#c9c3dd'); R(g, 0, gy, w, 1, '#f4f1ff'); for (let x = -((cam % 24) + 24) % 24; x < w; x += 24) R(g, x, gy, 1, 14, '#a39dbb');
+  R(g, 0, gy + 13, w, 3, '#8d88a5'); R(g, 0, gy + 16, w, 40, '#4a4468'); for (let x = -((cam % 30) + 30) % 30; x < w; x += 30) R(g, x, gy + 30, 16, 2, '#ffe08a');
+}
+
+function garage(f: Frame, x: number, gy: number) {
+  const { g, state: s } = f, humming = s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL;
+  R(g, x, gy - 72, 100, 72, INK); R(g, x + 1, gy - 71, 98, 71, '#8a5fb0'); for (let y = 6; y < 70; y += 7) R(g, x + 1, gy - 71 + y, 98, 1, '#77509c');
+  for (let i = 0; i < 22; i++) R(g, x - 5 + i * 2.4, gy - 72 - i, 110 - i * 4.8, 1, i > 19 ? INK : '#d63d3f'); R(g, x - 6, gy - 73, 112, 3, INK); R(g, x + 8, gy - 54, 84, 54, INK);
+  if (humming) { R(g, x + 10, gy - 52, 80, 52, '#2a2038'); for (const q of [34, 66]) { R(g, x + q - 5, gy - 22, 11, 22, '#4a3a62'); R(g, x + q - 3, gy - 18, 2, 2, '#ffe08a'); R(g, x + q + 2, gy - 18, 2, 2, '#ffe08a'); } notes(f, x + 46, gy - 34); }
+  else for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
+  R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
+}
+
+function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
+  const { g, state: s, time, still, dt } = f, d = s.depts[i]!, sh = d.shelves[j]!, p = deptDef(d).products[j]!, H = 9, top = gy - H;
+  R(g, x - 13, top - 1, 26, H + 2, INK); R(g, x - 12, top, 24, H, '#d9b98a'); R(g, x - 12, top, 24, 3, '#fff1d0');
+  if (sh.open) { const full = orderSize(d, p); R(g, x - 9, gy - 4, 18, 3, '#0004'); R(g, x - 9, gy - 4, Math.round(18 * Math.min(1, sh.stock / full)), 3, sh.stock < full * .25 ? '#e8344e' : '#1f9d63'); }
+  g.globalAlpha = sh.open ? sh.stock > 0 ? 1 : .28 : .2; g.drawImage(art(p.id), x - 12, top - 22); g.globalAlpha = 1;
+  if (!sh.open) { R(g, x - 5, top - 11, 10, 8, INK); R(g, x - 3, top - 14, 6, 4, INK); R(g, x - 2, top - 13, 4, 3, '#fff1d0'); R(g, x - 1, top - 9, 2, 3, GOLD); }
+  const coming = d.order?.shelf == j;
+  if (coming) { R(g, x - 13, top - 27, 26, 5, INK); R(g, x - 12, top - 26, 24, 3, '#fff'); R(g, x - 12, top - 26, Math.round(24 * (1 - d.order!.left / d.order!.total)), 3, '#3aa7f0'); }
+  f.hits.push([x - 16, top - 28, 33, H + 30, () => f.taps.dept(i)]);
+  if (sh.crate) {
+    const key = i + ':' + j, fall = Math.min(1, (f.fx.crates.get(key) ?? 1) + dt * 3); f.fx.crates.set(key, fall);
+    g.drawImage(art('crate'), x - 12, Math.round(top - 21 + (fall < 1 ? -(1 - fall) * 26 : still ? 0 : -Math.abs(Math.sin(time * 4)) * 3)));
+    f.crateHits.push([x - 15, top - 30, 30, H + 30, (px, py) => f.taps.unpack(i, j, px, py)]);
+  } else if (sh.open && !sh.stock && !coming && !d.order) bubble(g, x, top - 16, '!', '#ffe08a');
+}
+
+function customer(f: Frame, a: Actor, x: number, y: number) {
+  const { g } = f, walking = a.mode == 'in' || a.mode == 'out'; g.globalAlpha = a.fade;
+  R(g, x - 6, y - 1, 12, 2, '#0003'); g.save(); g.translate(x, y - 25); if (a.dir < 0) g.scale(-1, 1); g.drawImage(person(a.look, walking ? 1 + Math.floor(a.step) % 2 : 0), -9, 0); g.restore();
+  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought), x - 8, y - 41, 16, 16); g.globalAlpha = 1;
+}
+
+export function drawStreet(f: Frame) {
+  const { g, w, h, state: s, time, still, crowd, hits, taps } = f, cam = Math.round(f.cam), gy = h - GROUND, X = (x: number) => Math.round(x - cam), n = s.depts.length;
+  backdrop({ ...f, cam }, gy);
+  if (X(GARAGE + 4) > -112) garage(f, X(GARAGE + 4), gy);
+  s.depts.forEach((d, i) => {
+    const def = deptDef(d), x = X(i * LOT), rising = f.fx.building?.dept == i ? f.fx.building.t : 1;
+    if (x > w || x < -180) return;
+    if (rising < 1) { g.save(); g.beginPath(); g.rect(x, gy - 230, 160, 230); g.clip(); g.drawImage(building(d.id, def.colors), x, gy - 230 + Math.round((1 - rising) * 230)); g.restore(); if (!still) for (let q = 0; q < 9; q++) oval(g, x + Math.random() * 160, gy - Math.random() * 10, 7, 6, '#fff'); return; }
+    g.drawImage(building(d.id, def.colors), x, gy - 230); hits.push([x, gy - 215, 160, 215, () => taps.dept(i)]);
+    const sw = def.name.length * 5.6 + 14; R(g, x + 80 - sw / 2, gy - 67, sw, 15, INK); R(g, x + 81 - sw / 2, gy - 66, sw - 2, 13, def.colors.trim); text(g, def.name, x + 80, gy - 59, 13);
+    g.drawImage(person({ ...f.staff[i]!, apron: def.colors.trim }), x + 122, gy - 32 + (still ? 0 : Math.floor(time * 1.5 + i) % 2)); R(g, x + 118, gy - 14, 28, 14, INK); R(g, x + 119, gy - 13, 27, 13, '#b8743a'); R(g, x + 119, gy - 13, 27, 2, '#f2b872');
+    d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy)); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
+    g.drawImage(tree(), x + 148, gy - 56);
+    if (d.order && d.order.left < 4) g.drawImage(van(), Math.round(x + 60 - d.order.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
+  });
+  for (const v of f.fx.vans) { v.t += f.dt; g.drawImage(van(), Math.round(X(v.dept * LOT) + 60 + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2)); } f.fx.vans = f.fx.vans.filter(v => v.t < 4);
+  // the empty lot
+  const next = nextDepartment(s), lot = X(n * LOT);
+  if (lot < w) {
+    g.globalAlpha = timeOfDay(f.hour) == 'night' ? .16 : .34; g.drawImage(outline(next?.id ?? NEXT_LOT.id), lot, gy - 230); g.globalAlpha = 1;
+    for (let i = 0; i < 13; i++) { R(g, lot + 2 + i * 12, gy - 24, 9, 24, INK); R(g, lot + 3 + i * 12, gy - 23, 7, 23, '#f2b872'); } R(g, lot, gy - 17, 160, 4, INK); R(g, lot, gy - 16, 160, 2, '#d9924a');
+    if (next) sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, s.cash >= next.cost ? '#1f9d63' : '#5f5578'); else sign(g, NEXT_LOT.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
+    hits.push([lot, gy - 200, 160, 200, () => taps.build()]);
+  }
+  for (const a of crowd.actors) customer(f, a, X(a.dept * LOT + a.x), gy + 11);
+  for (const a of crowd.actors) if (a.mode == 'ask') { const x = X(a.dept * LOT + a.x); bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.kind == 'tune' ? 'note' : '?', a.kind == 'tune' ? '#a06bf0' : '#fff'); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]); }
+  hits.push(...f.crateHits);
+  // arrows towards things waiting off screen
+  for (const side of [-1, 1] as const) {
+    const lots = s.depts.map((d, i) => ({ i, n: crowd.actors.filter(a => a.dept == i && a.mode == 'ask').length + d.shelves.filter(x => x.crate).length })).filter(l => l.n && (side < 0 ? X(l.i * LOT) + 110 < 0 : X(l.i * LOT) + 50 > w));
+    if (!lots.length) continue;
+    const near = side < 0 ? lots.at(-1)! : lots[0]!, x = side < 0 ? 3 : w - 33, y = Math.max(40, gy - 108); R(g, x, y, 30, 22, INK); R(g, x + 1, y + 1, 28, 20, GOLD); R(g, x + 1, y + 18, 28, 3, '#e08a1e');
+    for (let q = 0; q < 6; q++) R(g, side < 0 ? x + 4 + q : x + 25 - q, y + 10 - q, 1, q * 2 + 1, INK); text(g, String(lots.reduce((a, l) => a + l.n, 0)), side < 0 ? x + 19 : x + 11, y + 10, 15, INK); hits.push([x - 4, y - 6, 38, 34, () => taps.glide(near.i)]);
+  }
+}

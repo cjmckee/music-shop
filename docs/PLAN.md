@@ -1,8 +1,8 @@
 # Music Shop: game plan
 
-*Working title. Status: plan and mockup agreed. No production code exists yet. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel, not as a starting codebase.*
+*Working title. Status: Milestone 1 is built and being playtested. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
 
-You run a small instrument shop. You stock it, help customers and add floors. Once the shop has a name for itself, a couple of regulars start a band in your basement. From then on the shop pays for the band, and the band's fame brings people to the shop.
+You run a small instrument shop. You stock it, help customers and build more shops along the street. Once the shop has a name for itself, a couple of regulars start a band in your garage. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
 ## Decisions already made
 
@@ -14,7 +14,7 @@ You run a small instrument shop. You stock it, help customers and add floors. On
 | Offline | Progress continues while closed, capped at 4 hours (upgradable). Timers always finish |
 | Minigames | Always optional. They improve a result and never block one |
 | Failure | None. Bad outcomes pay less and are funny |
-| Shop view | Side-on building that grows by floors |
+| Shop view | Instrument Street: each department is a building shaped like a giant instrument, and you swipe sideways |
 | Band | One band, player-named, any mix of instruments |
 | Prestige | Not in the first version, but the save format leaves room |
 | Money | No ads, no purchases |
@@ -24,7 +24,7 @@ You run a small instrument shop. You stock it, help customers and add floors. On
 ## The core loop
 
 ```
-order stock -> wait -> shelve it -> it sells -> cash -> more products, floors, upgrades
+order stock -> wait -> shelve it -> it sells -> cash -> more products, shops, upgrades
                                       |                          |
                                       v                          v
                               fame (more customers) <--- band: members, songs, shows
@@ -37,12 +37,13 @@ There are only two main numbers:
 
 ## Part 1: the shop
 
-### The building
+### The street
 
-- Each floor is a **department** with three product slots.
+- Each building is a **department** with three product slots.
 - Order: Strings, Percussion, Brass, Woodwind, Keys, Electronic.
-- The basement becomes the band's rehearsal room. A workshop floor comes later for repairs and crafting.
-- The player scrolls the building vertically and taps a floor to manage it.
+- The garage at the left end becomes the band's rehearsal room. A workshop comes later for repairs and crafting.
+- The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
+- The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
 
 ### Stock
 
@@ -56,7 +57,7 @@ There are only two main numbers:
 This is our version of Tiny Tower's elevator.
 
 1. A customer raises a speech bubble with a request, such as a silhouette or a clue: *"Something my neighbours will hate."*
-2. Tapping the customer slides up a tray with three choices. The player taps the one that fits. (A tray, not the shelves themselves, so nobody has to scroll a tall building to find an item.)
+2. Tapping the customer slides up a tray with three choices. The player taps the one that fits. (A tray, not the shelves themselves, so nobody has to swipe along the street to find an item.)
 3. **Right:** the item sells at its normal price and gives a little extra fame. **Wrong:** no sale, a funny line, and the right answer is shown. Nothing leaves the shelf.
 
 This is the baseline. Upgrades can later add tips or bonus pay. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
@@ -85,7 +86,7 @@ Occasional special visitors use the same tap:
 
 ### How it starts
 
-At **Fame Level 5 with two departments open**, two regulars are caught jamming after closing time. The player clears out the basement, names the band and picks the first two members.
+At **Fame Level 5 with two departments open**, two regulars are caught jamming after closing time. The player clears out the garage, names the band and picks the first two members.
 
 ### Members
 
@@ -144,55 +145,57 @@ Songs are stored as note data from the start, so custom song playback can be add
 
 ## Opening economy
 
-Starting values, with $100 and five ukuleles already on the shelf:
+The live numbers are in `src/content/`. Run `npm run balance` after changing any. Brass is still a sketch.
 
 | Department (cost) | Product | Buy | Sell | Batch | Delivery | One sells every | Unlock |
 |---|---|---|---|---|---|---|---|
 | Strings (free) | Ukulele | $10 | $18 | 10 | 15 s | 8 s | Free |
 | | Acoustic guitar | $40 | $70 | 12 | 90 s | 20 s | $250 |
 | | Electric guitar | $130 | $225 | 12 | 6 min | 45 s | $700 |
-| Percussion ($3,000) | Tambourine | $14 | $26 | 15 | 30 s | 9 s | Free |
+| Percussion ($2,600) | Tambourine | $14 | $26 | 15 | 30 s | 9 s | Free |
 | | Bongos | $70 | $125 | 15 | 3 min | 25 s | $1,800 |
 | | Drum kit | $300 | $520 | 12 | 15 min | 70 s | $5,000 |
 | Brass ($15,000) | Bugle | $50 | $92 | 15 | 60 s | 14 s | Free |
 | | Trumpet | $220 | $390 | 15 | 8 min | 40 s | $9,000 |
 | | Tuba | $900 | $1,560 | 12 | 40 min | 2 min | $25,000 |
 
-A normal sale gives 1 fame and helping a customer gives 2. Fame Levels 2–7 need 40, 120, 260, 480, 800 and 1,250 total fame.
+- A normal sale gives 1 fame and helping a customer gives 2. Fame Levels 2–5 need 40, 130, 340 and 750 total fame.
+- Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
+- If cash is short, an order is smaller. If the shop has no stock, no deliveries and not enough cash for one unit, the supplier sends five of the first product for free. **The player can never get stuck.**
 
-A throwaway simulation of these values gave:
+Robot players using the real rules, goals and upgrades reach:
 
-| Player | Second product | Percussion | **Band unlock** | Brass |
-|---|---|---|---|---|
-| Plays constantly, helps customers | 3 min | 40 min | **47 min** | 2.0 h |
-| Plays constantly, never helps | 4 min | 47 min | **58 min** | 2.1 h |
-| 3 minutes every 45 minutes, helps | 3 min | 28 min | **35 min** (6.8 h by the clock) | 75 min |
+| Player | Electric guitar | Percussion | **Band ready** |
+|---|---|---|---|
+| Plays constantly, helps customers | 13 min | 28 min | **37 min** |
+| Plays constantly, never helps | 23 min | 48 min | **59 min** |
+| 10 minutes, then 3 minutes every 45 | 12 min | 28 min | **34 min** (6.8 h by the clock) |
 
-Times are minutes of actual play unless noted. Helping customers made up 19–33% of profit.
+Times are minutes of actual play unless noted. The robots buy something new at least every 12 to 15 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 30–60.
 
-The simulation assumes every match is good. It leaves out goal rewards, small upgrades, special visitors and band costs. It also shows a **slow stretch between about 13 and 40 minutes**, which goals and cheap upgrades need to fill.
-
-**Watch this:** helping customers brings the band 11 minutes sooner, but Brass only 8 minutes sooner over two hours. At normal price, helping mostly sells stock faster and doesn't add much money. Upgrades that reward it should arrive by the time Percussion opens.
+**Watch this:** the wait for the electric guitar is the longest early gap. Check in playtests whether it drags.
 
 ## How it gets built
 
-- **TypeScript, Vite and Preact.** Preact runs the menus and a canvas draws the building.
+- **TypeScript, Vite and Preact.** Preact runs the menus and a canvas draws the street.
 - **The simulation is separate from the display.** It is plain TypeScript with no browser code: `advance(state, seconds)`. Live play, offline progress, tests and the balance simulator all use that same function. Customers on screen illustrate sales and don't cause them, apart from help requests.
 - **Content lives in data files.** Adding a product, venue, member or upgrade means adding an entry.
 - **Saves have a version number** with migrations, so updates never wipe progress. Turning the device clock back gives zero progress.
 - **Sprites are drawn at a small fixed size** and scaled by whole numbers to stay crisp. Characters combine body, hair, outfit and instrument layers.
-- **Installable** to the home screen and playable offline.
+- **Installable** to the home screen and playable offline. Not built yet: add it with the first public release.
 - **Checks:** unit tests for the simulation, a balance script that reports unlock times, and a browser test at phone size.
 
 ```
 src/
   sim/      game rules, offline progress, saves (no browser code)
   content/  departments, products, venues, members, songs, text
-  scene/    canvas building, characters, animation
+  scene/    canvas street, customers, camera
   ui/       menus, panels, minigame screens
   art/      sprites and palette
   audio/    chiptune sounds
 tools/      balance simulator
+tests/      rules, saves and pacing
+e2e/        browser tests at phone size
 ```
 
 ### Hosting
@@ -205,19 +208,20 @@ tools/      balance simulator
 
 Each one ends with something playable and a check-in before the next.
 
-### M1: a shop worth tapping
+### M1: a shop worth tapping (built, being playtested)
 
-- Building view with Strings and Percussion, using the table above
+- Street view with Strings and Percussion, using the table above
 - Ordering, shelving, automatic sales and offline progress with a "while you were away" summary
-- Customer requests
-- Short list of goals that doubles as the tutorial
+- Customer requests and guitar tuning
+- 18 goals that start as the tutorial, plus three upgrades per shop
 - First-pass art, basic sounds, saving, export/import
+- A playtest speed switch in Settings, included only when built with `VITE_PLAYTEST=1`
 
 **Done when** a new player makes a sale within 30 seconds without instructions, a save survives closing the browser, and the balance script unlocks Percussion within 20–50 minutes of play.
 
 ### M2: the band moves in
 
-- Fame Level 5 story moment, basement, naming, first two members
+- Fame Level 5 story moment, garage, naming, first two members
 - Songs, setlist, Stage 1 venues, reviews
 - Giving shop instruments to members
 - Songwriting minigame
@@ -239,9 +243,9 @@ Each one ends with something playable and a check-in before the next.
 
 Crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
 
-## Shop look: being decided
+## Shop look: Instrument Street
 
-Four looks are playable side by side in `docs/mockup/looks.html`. All four run the same game, so the choice affects only the scene and its navigation.
+Chosen from four looks, still playable side by side in `docs/mockup/looks.html`. The record could return as a minigame or a jukebox for the band's songs.
 
 | Look | Idea | Strength | Risk |
 |---|---|---|---|
@@ -254,10 +258,11 @@ Four looks are playable side by side in `docs/mockup/looks.html`. All four run t
 
 - **The interface grows with the game.** There are no tabs on opening day. The Band tab appears with the band, and the Book tab after that.
 - **One goal at a time**, always visible above the tabs. It doubles as the tutorial, and tapping it gives a hint.
-- **Everything about the shop starts with a tap in the building.** Details slide up from the bottom, within thumb reach.
+- **Everything about the shop starts with a tap on the street.** Details slide up from the bottom, within thumb reach.
 - **Every minigame has a skip button** that still gives a decent result.
 - **Pixel font for headings and numbers only**, and it must have clear digits. The first one we tried made 5 look like 8.
 - **The opening must always leave the player able to restock.** Starting cash was raised from $60 to $100, the price of the first ukulele order.
+- **Nothing may block a crate.** Customers wait in the gaps between shelves, and a crate wins any overlapping tap.
 
 ## Settled questions
 

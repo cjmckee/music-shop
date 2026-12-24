@@ -1,0 +1,36 @@
+import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, sprite, type Pen } from './draw.ts';
+
+// Every product needs an entry here with the same id. All are 24 x 24.
+const acousticGuitar = (p: Pen) => {
+  p.r(11, 3, 2, 10, '#7a4022'); p.r(10, 1, 4, 3, '#c26a24');
+  p.e(12, 11.5, 4.2, 3.2, '#f2a344'); p.e(12, 17.5, 6, 5, '#f2a344'); p.e(13.5, 18.5, 4, 3.5, '#c26a24'); p.e(12, 17, 5, 4, '#f2a344');
+  p.e(12, 14.5, 1.8, 1.8, INK); p.r(10, 19, 4, 1, INK); p.r(12, 4, 1, 15, '#fff3d6'); p.r(8, 15, 1, 3, '#fff3d6');
+};
+
+const ART = {
+  ukulele: (p: Pen) => { p.r(11, 7, 2, 6, '#8a4b2a'); p.r(10, 5, 4, 3, '#ff8fb8'); p.e(12, 14, 3.2, 2.6, '#38c7c0'); p.e(12, 18.5, 4.6, 4, '#38c7c0'); p.e(13.5, 19.5, 3, 2.6, '#1f9a9c'); p.e(12, 18, 3.6, 3, '#38c7c0'); p.e(12, 16, 1.4, 1.4, INK); p.r(10, 20, 4, 1, INK); p.r(9, 17, 1, 2, '#c9fff5'); },
+  acoustic: acousticGuitar,
+  electric: (p: Pen) => { p.r(11, 2, 2, 11, '#d99a5b'); p.r(10, 1, 5, 3, '#e8344e'); p.e(12, 17.5, 6, 5, '#e8344e'); p.l(7, 11, 9, 15, 3, '#e8344e'); p.l(17, 12, 15, 15, 3, '#e8344e'); p.e(14, 19, 3.5, 2.8, '#b01e3e'); p.r(10, 13, 4, 7, '#fff'); p.r(10, 14, 4, 1, INK); p.r(10, 17, 4, 1, INK); p.r(15, 19, 1, 1, GOLD); p.r(8, 16, 1, 2, '#ff9aa8'); },
+  tambourine: (p: Pen) => { p.e(12, 13, 9.5, 9, '#d9743a'); p.e(12, 13, 7.4, 7, '#fff1d0'); p.e(13, 14.5, 5.5, 5, '#ffe2a8'); for (const [x, y] of [[2, 11], [19, 11], [11, 3], [11, 20], [5, 5], [16, 5], [5, 18], [16, 18]] as [number, number][]) p.r(x, y, 3, 2, GOLD); },
+  bongos: (p: Pen) => { p.r(3, 9, 8, 12, '#e2603b'); p.r(8, 9, 3, 12, '#b8432a'); p.r(13, 11, 8, 10, '#f0913a'); p.r(18, 11, 3, 10, '#c76d24'); p.r(10, 14, 4, 3, '#6a6480'); p.e(7, 9, 4.4, 2.4, '#fff1d0'); p.e(17, 11, 4.4, 2.4, '#fff1d0'); p.r(3, 18, 8, 1, GOLD); p.r(13, 18, 8, 1, GOLD); },
+  drums: (p: Pen) => { p.r(2, 8, 1, 14, '#8d88a5'); p.r(21, 7, 1, 15, '#8d88a5'); p.r(1, 6, 7, 2, GOLD); p.r(16, 5, 7, 2, GOLD); p.r(7, 7, 5, 5, '#3aa7f0'); p.r(13, 7, 5, 5, '#3aa7f0'); p.r(7, 6, 5, 2, '#fff'); p.r(13, 6, 5, 2, '#fff'); p.e(12, 16, 6.6, 6, '#2478d0'); p.e(12, 16, 5, 4.6, '#fff'); p.e(12, 16, 2, 2, '#ff6a5a'); p.r(2, 14, 5, 5, '#3aa7f0'); p.r(2, 13, 5, 2, '#fff'); },
+  cat: (p: Pen) => { p.e(12, 17, 6, 5, '#f0913a'); p.r(7, 6, 10, 8, '#f0913a'); p.r(7, 4, 3, 3, '#f0913a'); p.r(14, 4, 3, 3, '#f0913a'); p.r(9, 9, 1, 2, INK); p.r(14, 9, 1, 2, INK); p.r(11, 11, 2, 1, '#ff6f91'); p.r(10, 16, 4, 5, '#fff1d0'); p.l(18, 20, 21, 15, 2, '#f0913a'); p.r(10, 6, 1, 1, '#b8602e'); p.r(12, 6, 1, 2, '#b8602e'); },
+  sandwich: (p: Pen) => { p.r(3, 7, 18, 4, '#e0a055'); p.r(4, 6, 16, 1, '#f2c383'); p.r(2, 11, 20, 2, '#58c75a'); p.r(3, 13, 18, 2, '#ff6a5a'); p.r(3, 15, 18, 1, GOLD); p.r(3, 16, 18, 4, '#e0a055'); p.r(16, 8, 5, 3, '#c98440'); },
+  crate: (p: Pen) => { p.r(3, 6, 18, 16, '#d9924a'); p.r(3, 6, 18, 2, '#f2b872'); p.r(3, 13, 18, 1, '#a8622c'); p.r(3, 6, 2, 16, '#b8743a'); p.r(19, 6, 2, 16, '#b8743a'); p.r(11, 9, 5, 1, '#fff'); p.r(11, 9, 1, 6, '#fff'); p.r(15, 9, 1, 5, '#fff'); p.r(9, 14, 3, 3, '#fff'); p.r(13, 13, 3, 3, '#fff'); },
+  note: (p: Pen) => { p.r(8, 4, 11, 3, '#fff'); p.r(8, 4, 2, 13, '#fff'); p.r(17, 4, 2, 11, '#fff'); p.e(7, 17.5, 3.4, 2.8, '#fff'); p.e(16, 15.5, 3.4, 2.8, '#fff'); },
+  star: (p: Pen) => { [[11, 2], [11, 2], [10, 4], [10, 4], [9, 6], [9, 6], [2, 20], [3, 18], [4, 16], [6, 12], [6, 12], [6, 12], [5, 14], [5, 14], [4, 7], [4, 6], [4, 5]].forEach(([x = 0, w = 0], i) => p.r(x, i + 3, w, 1, GOLD)); p.r(15, 15, 5, 5, GOLD); p.r(14, 17, 2, 1, GOLD); p.r(10, 8, 2, 5, GOLD_LIGHT); },
+  coin: (p: Pen) => { p.e(12, 12, 9, 9, GOLD); p.e(12, 12, 6.5, 6.5, GOLD_DARK); p.e(12, 12, 5.6, 5.6, GOLD); p.r(11, 7, 2, 10, '#a85a10'); p.r(9, 8, 6, 2, '#a85a10'); p.r(9, 11, 6, 2, '#a85a10'); p.r(9, 14, 6, 2, '#a85a10'); p.r(6, 6, 2, 3, GOLD_LIGHT); },
+  gear: (p: Pen) => { p.r(10, 2, 4, 20, '#fff'); p.r(2, 10, 20, 4, '#fff'); p.l(5, 5, 18, 18, 4, '#fff'); p.l(18, 5, 5, 18, 4, '#fff'); p.e(12, 12, 7.5, 7.5, '#fff'); p.e(12, 12, 3.4, 3.4, INK); },
+  van: (p: Pen) => { p.r(1, 6, 14, 12, '#fff'); p.r(1, 6, 14, 2, '#ff6a5a'); p.r(16, 10, 7, 8, '#ff6a5a'); p.r(17, 11, 5, 3, '#bff0ff'); p.e(6, 18.5, 2.6, 2.6, '#3f3858'); p.e(18, 18.5, 2.6, 2.6, '#3f3858'); },
+  shelves: (p: Pen) => { for (const y of [6, 13, 20]) p.r(2, y, 20, 2, '#b8743a'); p.r(2, 2, 2, 20, '#8a4b2a'); p.r(20, 2, 2, 20, '#8a4b2a'); p.r(6, 2, 4, 4, GOLD); p.r(13, 3, 5, 3, '#38c7c0'); p.r(6, 10, 6, 3, '#ff6a5a'); p.r(14, 9, 4, 4, '#a06bf0'); p.r(7, 16, 4, 4, '#58b75a'); p.r(13, 17, 5, 3, GOLD); },
+  window: (p: Pen) => { p.r(2, 3, 20, 5, '#ff6a5a'); for (let x = 4; x < 22; x += 6) p.r(x, 3, 3, 5, '#fff'); p.r(3, 8, 18, 13, '#fff1d0'); p.r(5, 10, 14, 9, '#a5e2fa'); p.l(7, 17, 12, 11, 1, '#fff'); p.l(10, 17, 15, 11, 1, '#fff'); },
+} as const;
+
+export type SpriteId = keyof typeof ART;
+const cache = new Map<string, HTMLCanvasElement>(), urls = new Map<string, string>();
+export function art(id: string): HTMLCanvasElement {
+  let c = cache.get(id);
+  if (!c) { const draw = ART[id as SpriteId]; if (!draw) throw new Error(`No sprite called ${id}`); cache.set(id, c = sprite(24, 24, draw)); }
+  return c;
+}
+export function artUrl(id: string): string { let u = urls.get(id); if (!u) urls.set(id, u = art(id).toDataURL()); return u; }

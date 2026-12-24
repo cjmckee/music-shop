@@ -1,0 +1,27 @@
+import { PRODUCTS } from '../content/departments.ts';
+import { NOT_FOR_SALE } from '../content/text.ts';
+import { deptDef, type State } from './state.ts';
+
+/** Seconds between customers who want help. The first few come quickly so a new player has something to tap. */
+export const REQUEST_EVERY = 25;
+export const FIRST_REQUESTS = [2.5, 9, 14];
+export const MAX_WAITING = 3;
+export const PATIENCE = 75;
+
+export interface Request { wanted: string; clue: string; choices: string[] }
+
+export const shuffled = <T>(a: T[], rnd: () => number): T[] => a.map(v => [rnd(), v] as const).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+
+export function inStock(s: State, dept?: number): string[] {
+  return s.depts.flatMap((d, i) => dept != null && i != dept ? [] : d.shelves.flatMap((sh, j) => sh.open && sh.stock > 0 ? [deptDef(d).products[j]!.id] : []));
+}
+
+/** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. */
+export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = ''): Request | null {
+  const all = inStock(s), here = inStock(s, dept), from = here.length ? here : all;
+  if (!from.length) return null;
+  const wanted = from[Math.floor(rnd() * from.length)]!, clues = PRODUCTS[wanted]!.clues, fresh = clues.filter(c => c != lastClue);
+  const others = shuffled(all.filter(id => id != wanted), rnd).slice(0, 2);
+  for (const j of NOT_FOR_SALE) if (others.length < 2) others.push(j.id);
+  return { wanted, clue: fresh[Math.floor(rnd() * fresh.length)] ?? clues[0]!, choices: shuffled([wanted, ...others], rnd) };
+}

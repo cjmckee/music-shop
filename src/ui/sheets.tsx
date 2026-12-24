@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { sfx, tone, wake } from '../audio/sound.ts';
+import { PRODUCTS } from '../content/departments.ts';
+import { AWAY, HAPPY, NOT_FOR_SALE, TUNE_ASK, TUNE_BAD, TUNE_GOOD, WRONG } from '../content/text.ts';
+import { UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+import { game } from '../game.ts';
+import type { Actor } from '../scene/crowd.ts';
+import { nextDepartment } from '../sim/actions.ts';
+import type { AwayReport } from '../sim/advance.ts';
+import type { Request } from '../sim/requests.ts';
+import { deliveryTime, orderSize, quote, upgradeCost } from '../sim/rules.ts';
+import { fromCode, toCode } from '../sim/save.ts';
+import { deptDef, newGame } from '../sim/state.ts';
+import { open, saveSettings, state, toast, ui } from '../store.ts';
+import { Face, Pic, Title } from './bits.tsx';
+import { duration, money } from './format.ts';
+
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
+
+export function DeptSheet({ dept }: { dept: number }) {
+  const d = state.depts[dept]!, def = deptDef(d);
+  return <>
+    <Title>{def.name}</Title>
+    {def.products.map((p, i) => {
+      const sh = d.shelves[i]!;
+      if (!sh.open) {
+        const ready = d.shelves[i - 1]!.open;
+        return <div class="row" key={p.id}><Pic id={p.id} size={56} locked /><div><h3>{p.name}</h3><small>{ready ? p.blurb : `Unlock the ${def.products[i - 1]!.name.toLowerCase()} first`}</small></div>
+          <button class="btn gold" disabled={!ready || state.cash < p.unlock} onClick={() => game.unlock(dept, i)}>Unlock<small>{money(p.unlock)}</small></button></div>;
+      }
+      const q = quote(state, d, p), coming = d.order?.shelf == i, full = orderSize(d, p);
+      return <div class="row" key={p.id}><Pic id={p.id} size={56} /><div><h3>{p.name}</h3><small>{sh.stock} on the shelf, {money(p.sell)} each</small><span class="meter"><i style={{ width: Math.min(100, sh.stock / full * 100) + '%' }} /></span></div>
+        {sh.crate ? <button class="btn gold" onClick={() => game.unpack(dept, i)}>Unpack<small>{sh.crate} waiting</small></button>
+          : coming ? <button class="btn" disabled>On its way<small>{duration(d.order!.left)}</small></button>
+            : d.order ? <button class="btn" disabled>Van is busy<small>{duration(d.order.left)}</small></button>
+              : q.free ? <button class="btn" onClick={() => game.order(dept, i)}>Beg for {q.units}<small>Free, {duration(deliveryTime(d, p))}</small></button>
+                : <button class="btn" disabled={!q.units} onClick={() => game.order(dept, i)}>Order {q.units || full}<small>{money(q.cost || p.buy)}, {duration(deliveryTime(d, p))}</small></button>}
+      </div>;
+    })}
+    <h3>Upgrades</h3>
+    {UPGRADES.map(u => {
+      const level = d.upgrades[u.id], cost = upgradeCost(d, u.id);
+      return <div class="row" key={u.id}><Pic id={u.id} size={48} /><div><h3>{u.name}</h3><small>{level ? u.effect(level) : u.blurb}</small><span class="pips" role="img" aria-label={`Level ${level} of 5`}>{[1, 2, 3, 4, 5].map(n => <u key={n} class={n <= level ? 'on' : ''} />)}</span></div>
+        {cost == null ? <button class="btn" disabled>Maxed</button> : <button class="btn gold" disabled={state.cash < cost} aria-label={`Upgrade: ${u.name}, ${money(cost)}`} onClick={() => game.upgrade(dept, u.id as UpgradeId)}>Upgrade<small>{money(cost)}</small></button>}</div>;
+    })}
+  </>;
+}
+
+export function BuildSheet() {
+  const d = nextDepartment(state);
+  if (!d) return null;
+  return <><Title>Build: {d.name}</Title><div class="picks">{d.products.map(p => <div class="pick still" key={p.id} style={{ background: d.colors.wall }}><Pic id={p.id} size={60} />{p.name}</div>)}</div>
+    <p>A new shop next door, with its own crowd and its own delivery van.</p>
+    <button class="btn wide" disabled={state.cash < d.cost} onClick={() => game.build()}>Build it<small>{money(d.cost)}{state.cash < d.cost ? `, ${money(d.cost - state.cash)} to go` : ''}</small></button></>;
+}
+
+export function RequestSheet({ actor, request }: { actor: Actor; request: Request }) {
+  const [picked, setPicked] = useState<string | null>(null), [paid, setPaid] = useState(0), right = picked == request.wanted && paid > 0;
+  const reply = useMemo(() => right ? pick(HAPPY) : NOT_FOR_SALE.find(j => j.id == picked)?.reply ?? (picked == request.wanted ? 'Someone just bought the last one. I saw it happen.' : pick(WRONG)), [picked, right]);
+  const next = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (picked) next.current?.focus(); }, [picked]);
+  return <>
+    <h2 class="hidden" id="sheet-title">Help a customer</h2>
+    <div class="ask"><Face look={actor.look} /><div class="say">{request.clue}</div></div>
+    <div class="picks">{request.choices.map(id => {
+      const joke = NOT_FOR_SALE.find(j => j.id == id), mood = !picked ? '' : id == picked ? right ? 'good' : 'bad' : id == request.wanted ? 'was' : 'off';
+      return <button key={id} data-item={id} class={'pick ' + mood} disabled={!!picked} onClick={() => { setPaid(game.answer(actor, request, id)); setPicked(id); }}><Pic id={id} size={72} />{joke?.name ?? PRODUCTS[id]!.name}<small>{joke ? 'Not for sale' : money(PRODUCTS[id]!.sell)}</small></button>;
+    })}</div>
+    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <>+{money(paid)} <em>+2 fame</em></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
+  </>;
+}
+
+export function TuneSheet({ actor }: { actor: Actor }) {
+  const needle = useRef<HTMLElement>(null), at = useRef(4), [result, setResult] = useState<{ good: boolean; tip: number } | null>(null), ask = useMemo(() => pick(TUNE_ASK), []), reply = useMemo(() => pick(result?.good ? TUNE_GOOD : TUNE_BAD), [result]);
+  useEffect(() => {
+    if (result) return; let id = 0; const t0 = performance.now();
+    const f = () => { at.current = 50 - 46 * Math.cos((performance.now() - t0) / 620); if (needle.current) needle.current.style.left = at.current + '%'; id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id);
+  }, [result]);
+  const stop = () => { const off = at.current - 50, good = Math.abs(off) < 7; tone(69 + off / 12, .6, 'triangle', .15); setTimeout(good ? sfx.good : sfx.bad, 450); setResult({ good, tip: game.tune(actor, good) }); };
+  return <><Title>Tune it up</Title><div class="ask"><Face look={actor.look} /><div class="say">{ask}</div></div><div class="gauge"><i ref={needle} /></div>
+    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} tip {result.good && <em>+2 fame</em>}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop in the green</button>}</>;
+}
+
+export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Title><div class="ask"><Face look={actor.look} /><div class="say">Your shelves are empty. Is this an art gallery?</div></div><button class="btn wide" onClick={() => open({ kind: 'dept', dept: actor.dept })}>Order something</button></>;
+
+export function AwaySheet({ report: r }: { report: AwayReport }) {
+  const line = useMemo(() => pick(AWAY), []);
+  return <><Title>While you were away</Title><div class="ask"><Pic id="coin" size={72} /><div class="say">{duration(r.seconds)} passed. {r.units ? `${r.units} instrument${r.units > 1 ? 's' : ''} found a new home.` : 'The shelves were empty, so nothing sold.'}{r.cash > 0 && <div class="pay">+{money(r.cash)}</div>}</div></div>
+    <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's are' : ' is'} waiting to be unpacked. ` : ''}{line}{r.capped ? ' The shop closes itself after 4 hours without you.' : ''}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
+}
+
+export function SettingsSheet() {
+  const [code, setCode] = useState(''), [mine, setMine] = useState(''), [sure, setSure] = useState<'load' | 'reset' | null>(null), box = useRef<HTMLTextAreaElement>(null);
+  const copy = async () => { const c = toCode(state); setMine(c); try { await navigator.clipboard.writeText(c); toast('Save code copied.'); } catch { setTimeout(() => box.current?.select()); toast('Select the code and copy it.'); } };
+  const loaded = code.trim() ? fromCode(code) : null;
+  return <><Title>Settings</Title>
+    <button class="btn alt wide" aria-pressed={ui.sound} onClick={() => { ui.sound = !ui.sound; saveSettings(); wake(); sfx.coin(); open(ui.sheet); }}>Sound is {ui.sound ? 'on' : 'off'}</button>
+    {!ui.saving && <p class="warn">This browser is not letting the game save. Copy a save code before you leave.</p>}
+    <h3>Move your shop</h3><p>Your shop is saved in this browser. To play on another device, copy a code here and paste it there.</p>
+    <button class="btn wide" onClick={copy}>Copy save code</button>{mine && <textarea ref={box} readOnly rows={3} value={mine} aria-label="Your save code" />}
+    <textarea id="code" rows={3} value={code} placeholder="Paste a save code" aria-label="Paste a save code" onInput={e => { setCode(e.currentTarget.value); setSure(null); }} />
+    {code.trim() && (loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete. Copy the whole thing and try again.</p>)}
+    {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><p>Runs the clock faster so you can try later parts. This will not be in the real release.</p><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div></>}
+    <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
+  </>;
+}

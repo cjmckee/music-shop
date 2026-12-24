@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
+import { GOALS } from '../src/content/goals.ts';
+import { help, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
+import { claimGoal, currentGoal } from '../src/sim/goals.ts';
+import { makeRequest } from '../src/sim/requests.ts';
+import { deliveryTime, orderCost, upgradeCost } from '../src/sim/rules.ts';
+import { deptDef, fameLevel, newGame } from '../src/sim/state.ts';
+
+const HOUR = 3600;
+const rich = () => { const s = newGame(0); s.cash = 1e9; return s; };
+
+describe('selling', () => {
+  it('sells within 30 seconds of a new game without any input', () => {
+    const s = newGame(0); advance(s, 30);
+    expect(s.stats.sold).toBeGreaterThan(0); expect(s.cash).toBe(100 + 18 * s.stats.sold);
+  });
+  it('never sells more than is on the shelf', () => {
+    const s = newGame(0); advance(s, HOUR);
+    expect(s.stats.sold).toBe(5); expect(s.depts[0]!.shelves[0]!.stock).toBe(0);
+  });
+  it('gives the same result in one long step or many short ones', () => {
+    const a = rich(), b = rich(); for (const s of [a, b]) { s.depts[0]!.shelves[0]!.stock = 500; order(s, 0, 0); }
+    advance(a, 600); for (let i = 0; i < 6000; i++) advance(b, .1);
+    expect(Math.abs(a.stats.sold - b.stats.sold)).toBeLessThanOrEqual(1); expect(a.depts[0]!.shelves[0]!.crate).toBe(b.depts[0]!.shelves[0]!.crate);
+  });
+});
+
+describe('ordering', () => {
+  it('lets a new player afford the first order, whatever they do first', () => {
+    const s = newGame(0); expect(order(s, 0, 0)).toBe(true); expect(s.cash).toBe(0);
+    advance(s, 15); expect(unpack(s, 0, 0)).toBe(10);
+  });
+  it('sends a smaller order when cash is short', () => { const s = newGame(0); s.cash = 37; expect(order(s, 0, 0)).toBe(true); expect([s.cash, s.depts[0]!.order!.units]).toEqual([7, 3]); });
+  it('helps out a player with nothing left, and only then', () => {
+    const s = newGame(0); s.cash = 5; expect(order(s, 0, 0)).toBe(false);
+    s.depts[0]!.shelves[0]!.stock = 0; expect(order(s, 0, 0)).toBe(true); expect([s.cash, s.depts[0]!.order!.units]).toEqual([5, 5]);
+  });
+  it('can never get stuck, even when spending money at random', () => {
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let game = 0; game < 40; game++) {
+      const s = newGame(0);
+      for (let i = 0; i < 150; i++) {
+        const d = Math.floor(rnd() * s.depts.length), sh = Math.floor(rnd() * 3);
+        upgrade(s, d, (['van', 'shelves', 'window'] as const)[sh]!); if (rnd() < .5) { unlock(s, d, sh); openDepartment(s); }
+        const sold = s.stats.sold; s.depts.forEach((x, k) => x.shelves.forEach((_, n) => order(s, k, n))); advance(s, 1000); s.depts.forEach((x, k) => x.shelves.forEach((_, n) => unpack(s, k, n))); advance(s, 200);
+        expect(s.stats.sold).toBeGreaterThan(sold);
+      }
+    }
+  });
+  it('takes one delivery at a time per shop', () => {
+    const s = rich(); unlock(s, 0, 1); expect(order(s, 0, 0)).toBe(true); expect(order(s, 0, 1)).toBe(false);
+    openDepartment(s); expect(order(s, 1, 0)).toBe(true);
+  });
+  it('changes nothing when there is not enough cash', () => {
+    const s = newGame(0), before = JSON.stringify(s);
+    expect([unlock(s, 0, 1), openDepartment(s), upgrade(s, 0, 'window'), order(s, 0, 1)]).toEqual([false, false, false, false]); expect(JSON.stringify(s)).toBe(before);
+  });
+  it('unlocks products in order', () => { const s = rich(); expect(unlock(s, 0, 2)).toBe(false); expect(unlock(s, 0, 1)).toBe(true); expect(unlock(s, 0, 2)).toBe(true); });
+  it('applies upgrades and stops at the last level', () => {
+    const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; for (let i = 0; i < 5; i++) { upgrade(s, 0, 'van'); upgrade(s, 0, 'shelves'); }
+    expect(deliveryTime(d, p)).toBeCloseTo(7.5); expect(orderCost(d, p)).toBe(300); expect(upgradeCost(d, 'van')).toBeNull(); expect(upgrade(s, 0, 'van')).toBe(false);
+  });
+});
+
+describe('helping customers', () => {
+  it('pays the normal price and 2 fame for the right item', () => { const s = newGame(0); expect(help(s, 'ukulele', 'ukulele')).toBe(18); expect([s.cash, s.fame, s.depts[0]!.shelves[0]!.stock]).toEqual([118, 2, 4]); });
+  it('makes no sale for the wrong item', () => { const s = newGame(0); expect(help(s, 'ukulele', 'cat')).toBe(0); expect([s.cash, s.fame, s.depts[0]!.shelves[0]!.stock]).toEqual([100, 0, 5]); });
+  it('makes no sale if the last one was sold in the meantime', () => { const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 0; expect(help(s, 'ukulele', 'ukulele')).toBe(0); expect(s.cash).toBe(100); });
+  it('offers three different choices including the right one', () => {
+    const s = rich(); openDepartment(s); unlock(s, 0, 1);
+    for (let i = 0; i < 200; i++) { const r = makeRequest(s, i % 2, Math.random)!; expect(new Set(r.choices).size).toBe(3); expect(r.choices).toContain(r.wanted); expect(PRODUCTS[r.wanted]!.clues).toContain(r.clue); }
+  });
+  it('asks for nothing when the shelves are empty', () => { const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 0; expect(makeRequest(s, 0, Math.random)).toBeNull(); });
+  it('tips three times as much for a good tuning', () => { const s = newGame(0); expect(tune(s, true)).toBe(3 * tune(s, false)); });
+});
+
+describe('time away', () => {
+  it('finishes deliveries and reports what sold', () => { const s = newGame(0); order(s, 0, 0); const r = catchUp(s, HOUR * 1000); expect(r).toMatchObject({ units: 5, cash: 90, crates: 1, capped: false }); });
+  it('caps sales but not deliveries', () => {
+    const s = rich(); s.depts[0]!.shelves[0]!.stock = 1e6; s.depts[0]!.order = { shelf: 0, units: 10, total: 6 * HOUR, left: 6 * HOUR };
+    const limit = OFFLINE_CAP / 8 * 2; const r = catchUp(s, 24 * HOUR * 1000); expect(r.capped).toBe(true); expect(r.units).toBeLessThan(limit); expect(s.depts[0]!.shelves[0]!.crate).toBe(10);
+  });
+  it('gives nothing when the clock is turned back', () => { const s = newGame(1e9); order(s, 0, 0); const r = catchUp(s, 1000); expect([r.units, r.seconds]).toEqual([0, 0]); expect(s.depts[0]!.order!.left).toBe(15); });
+});
+
+describe('goals', () => {
+  it('counts from when the goal appears and pays once', () => {
+    const s = newGame(0); expect(claimGoal(s)).toBeNull(); help(s, 'ukulele', 'ukulele'); expect(currentGoal(s)!.done).toBe(true);
+    const cash = s.cash; claimGoal(s); expect(s.cash).toBe(cash + GOALS[0]!.cash); expect(claimGoal(s)).toBeNull();
+  });
+  it('accepts work that was already done', () => { const s = rich(); unlock(s, 0, 1); s.goal.index = GOALS.findIndex(g => g.test.kind == 'product'); expect(currentGoal(s)!.done).toBe(true); });
+  it('ends quietly after the last one', () => { const s = newGame(0); s.goal.index = GOALS.length; expect(currentGoal(s)).toBeNull(); });
+});
+
+describe('content', () => {
+  it('has unique ids, three products each, and always sells for a profit', () => {
+    const all = DEPARTMENTS.flatMap(d => d.products); expect(new Set(all.map(p => p.id)).size).toBe(all.length);
+    for (const d of DEPARTMENTS) { expect(d.products).toHaveLength(3); expect(d.products[0]!.unlock).toBe(0); } for (const p of all) { expect(p.sell).toBeGreaterThan(p.buy); expect(p.clues.length).toBeGreaterThan(2); }
+  });
+  it('starts at fame level 1', () => expect(fameLevel(0)).toBe(1));
+});

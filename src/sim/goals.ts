@@ -1,0 +1,25 @@
+import { GOALS, type Goal } from '../content/goals.ts';
+import { upgradesOwned } from './rules.ts';
+import { deptDef, fameLevel, type State } from './state.ts';
+
+export interface GoalView { goal: Goal; have: number; need: number; done: boolean }
+
+export function currentGoal(s: State): GoalView | null {
+  const goal = GOALS[s.goal.index];
+  if (!goal) return null;
+  const t = goal.test, view = (have: number, need: number) => ({ goal, have: Math.min(have, need), need, done: have >= need });
+  switch (t.kind) {
+    case 'count': return view(s.stats[t.stat] - s.goal.base[t.stat], t.n);
+    case 'product': return view(s.depts.some(d => d.shelves.some((sh, i) => sh.open && deptDef(d).products[i]!.id == t.id)) ? 1 : 0, 1);
+    case 'department': return view(s.depts.some(d => d.id == t.id) ? 1 : 0, 1);
+    case 'upgrades': return view(upgradesOwned(s), t.n);
+    case 'fame': return view(fameLevel(s.fame), t.level);
+  }
+}
+
+export function claimGoal(s: State): Goal | null {
+  const v = currentGoal(s);
+  if (!v?.done) return null;
+  s.cash += v.goal.cash; s.fame += v.goal.fame; s.goal = { index: s.goal.index + 1, base: { ...s.stats } };
+  return v.goal;
+}

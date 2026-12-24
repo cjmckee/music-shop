@@ -1,0 +1,66 @@
+import { useEffect, useReducer } from 'preact/hooks';
+import { setSound } from './audio/sound.ts';
+import type { Actor } from './scene/crowd.ts';
+import type { AwayReport } from './sim/advance.ts';
+import type { Request } from './sim/requests.ts';
+import { parseSave } from './sim/save.ts';
+import { newGame, type State } from './sim/state.ts';
+
+// The one place that holds the running game and what the interface is showing.
+
+export type Sheet =
+  | { kind: 'dept'; dept: number }
+  | { kind: 'build' }
+  | { kind: 'request'; actor: Actor; request: Request }
+  | { kind: 'tune'; actor: Actor }
+  | { kind: 'empty'; actor: Actor }
+  | { kind: 'away'; report: AwayReport }
+  | { kind: 'settings' };
+
+export interface Pop { id: number; text: string; x: number; y: number; fame: boolean }
+
+const SAVE_KEY = 'music-shop-save', SETTINGS_KEY = 'music-shop-settings';
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+
+export const ui = {
+  sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true,
+  /** Playtest only: how many game seconds pass per real second. */
+  speed: 1,
+  /** False when this browser refuses to store the save. */
+  saving: true,
+};
+
+function loadSave(): State | null {
+  const raw = read(SAVE_KEY);
+  if (raw == null) return null;
+  let s: State | null = null;
+  try { s = parseSave(JSON.parse(raw)); } catch { /* handled below */ }
+  if (!s) { write(SAVE_KEY + '-unreadable', raw); ui.toast = 'Your save could not be read. A copy was kept.'; }
+  return s;
+}
+
+export let state: State = loadSave() ?? newGame(Date.now());
+try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = v.sound !== false; } catch { /* defaults */ }
+setSound(ui.sound);
+
+const listeners = new Set<() => void>();
+export const notify = () => listeners.forEach(f => f());
+export function useGame() { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); listeners.add(f); return () => { listeners.delete(f); }; }, []); return state; }
+
+export function save() { ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
+export function saveSettings() { setSound(ui.sound); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound })); }
+export function replaceState(s: State) { state = s; save(); notify(); }
+/** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
+export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }
+
+export function open(sheet: Sheet | null) { ui.sheet = sheet; if (sheet) ui.toast = ''; notify(); }
+
+let toastTimer = 0;
+export function toast(text: string) { ui.toast = text; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { ui.toast = ''; notify(); }, 3200); notify(); }
+
+let popId = 0;
+export function pop(text: string, x: number, y: number, fame = false) {
+  const p = { id: ++popId, text, x, y, fame }; ui.pops.push(p); notify();
+  setTimeout(() => { ui.pops = ui.pops.filter(q => q != p); notify(); }, 1000);
+}
