@@ -28,7 +28,7 @@
 
 Some customers bring something broken. This is what tuning does today, now for every shop.
 
-<p><img src="drum.png" width="240" alt="A loose drum, with a bar to stop in the green"> <img src="blow.png" width="240" alt="Something stuck in a trumpet, with a Blow button"></p>
+<p><img src="drum.png" width="240" alt="A loose drum, with a bar to stop in the green"> <img src="blow.png" width="240" alt="Something stuck in a trombone, with a Blow button"></p>
 
 | Shop | Job | How it plays |
 |---|---|---|

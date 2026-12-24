@@ -151,8 +151,8 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .job~.btn{user-select:none;-webkit-user-select:none;touch-action:none}
 .job.blow{height:176px}.blow .horn{position:relative}
 /* the thing peeks out of the bell as the pressure builds: up from a tuba, sideways from the others */
-.blow .stuck{position:absolute;left:50%;top:50%;margin:-30px;transform:translate(calc(26px + var(--out,0)*46px),-8px)}
+.blow .stuck{position:absolute;left:50%;top:50%;margin:-30px;transform:translate(calc(26px + var(--out,0)*60px),-8px)}
 .blow.tuba{place-items:end center}.blow.tuba .stuck{top:0;margin-top:0;transform:translate(0,calc(34px - var(--out,0)*30px))}
 .blow.out .stuck{z-index:1;transform:translate(96px,-8px) rotate(20deg);transition:transform .25s}.blow.tuba.out .stuck{transform:translate(74px,14px) rotate(30deg)}
-.blow.trombone .stuck{transform:translate(calc(6px + var(--out,0)*44px),-24px)}.blow.trombone.out .stuck{transform:translate(84px,-34px) rotate(20deg)}
+.blow.trombone .stuck{transform:translate(calc(6px + var(--out,0)*44px),-24px)}.blow.trombone:not(.out) .stuck{clip-path:inset(0 0 0 calc(66px - var(--out,0)*44px))}.blow.trombone.out .stuck{transform:translate(84px,-34px) rotate(20deg)}
 .meter.push{margin:0}.meter.push span{height:16px;border-radius:8px}.meter.push i{background:var(--gold)}
