@@ -20,6 +20,7 @@ Set `VITE_PLAYTEST=1` when building to add playtest buttons to Settings: speed, 
 - `src/art/`: sprites, drawn in code. Every product and department id needs one.
 - `src/scene/`: the street, customers, camera and the inside of the garage.
 - `src/ui/`: menus. `src/game.ts` connects taps to the rules, and `src/store.ts` holds the running game.
+- `docs/ADDING_A_SHOP.md`: how to add the next building.
 - `docs/mockup/`: the early prototype. Reference only.
 
 Changing the save format? Read the note at the top of `src/sim/save.ts` first.

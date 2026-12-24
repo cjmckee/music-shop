@@ -1,23 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, press, saved, start, tapStreet, test } from './play.ts';
-import { GOALS } from '../src/content/goals.ts';
-import { newDept, type State } from '../src/sim/state.ts';
-
-const street = (s: State) => { s.fame = 700; s.cash = 100_000; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.text == 'Open the Brass shop'); s.depts.push(newDept('percussion', 8), newDept('brass', 8), newDept('woodwind', 8)); };
-/** With nothing to sell, only repairs come in. */
-const repairs = (s: State) => { street(s); s.depts.forEach(d => { d.shelves[0]!.stock = 0; }); };
-/** Brings something broken to a shop and opens the job. The customer waits at one of three spots. */
-async function broken(page: Page, shop: string, title: string) {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: `Fix ${shop}`, exact: true }).click();
-  // a tap would stop the camera on its way there
-  await page.waitForTimeout(1500);
-  await expect(async () => {
-    if (await page.locator('#sheet').count()) await page.keyboard.press('Escape');
-    for (const x of [82, 49, 115]) { await tapStreet(page, x, -5); await page.waitForTimeout(120); if (await page.getByRole('heading', { name: title }).isVisible()) return; if (await page.locator('#sheet').count()) await page.keyboard.press('Escape'); }
-    throw new Error('nobody with a repair yet');
-  }).toPass({ timeout: 30_000 });
-}
+import { broken, expect, press, repairs, saved, start, street, test } from './play.ts';
 
 test('build Brass and sell in three shops', async ({ page }) => {
   await start(page, s => { street(s); s.depts.splice(2); });
@@ -73,18 +54,4 @@ test('tuning still works', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop!' }).click();
   await expect(page.locator('.pay')).toContainText('+$');
   expect((await saved(page)).depts[0]!.fixed).toBe(1);
-});
-
-test('a squeak: tap the hole that hisses, not one that sings', async ({ page }) => {
-  await start(page, repairs);
-  await broken(page, 'Woodwind', 'It squeaks');
-  await expect(page.locator('.puff')).toBeVisible();
-  await page.getByRole('button', { name: /it hisses/ }).click();
-  await expect(page.locator('.pay')).toContainText('+$200');
-  await expect(page.locator('.tube .right')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Done' }).click();
-  await broken(page, 'Woodwind', 'It squeaks');
-  await page.locator('.tube button:not([aria-label*=hisses])').first().click();
-  await expect(page.locator('.pay')).toContainText('+$50');
-  expect((await saved(page)).depts[3]!.fixed).toBe(2);
 });

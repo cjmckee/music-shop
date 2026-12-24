@@ -1,4 +1,5 @@
-import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, sprite, type Pen } from './draw.ts';
+import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, NIGHT, NIGHT_DARK, PEARL, PEARL_DARK, sprite, type Pen } from './draw.ts';
+import { SHOP_ART, type Finish } from './shops.ts';
 
 // Every product needs an entry here with the same id. All are 24 x 24.
 const acousticGuitar = (p: Pen) => {
@@ -22,9 +23,6 @@ const ART = {
   // the long slide sticks out past the bell
   trombone: (p: Pen) => { p.r(3, 7, 11, 2, GOLD); p.r(2, 8, 2, 7, GOLD); p.r(3, 14, 4, 2, GOLD_DARK); p.r(14, 6, 2, 4, GOLD); p.r(16, 4, 1, 8, GOLD); p.r(17, 2, 2, 12, GOLD_LIGHT); p.r(6, 9, 1, 10, GOLD_DARK); p.r(6, 14, 16, 1, GOLD); p.r(6, 18, 16, 1, GOLD_DARK); p.r(21, 14, 2, 5, GOLD_LIGHT); p.r(10, 14, 2, 5, '#fff'); p.r(6, 12, 2, 2, '#fff'); },
   tuba: (p: Pen) => { p.e(13, 4, 8.5, 2.8, GOLD); p.e(13, 3.6, 6, 1.4, GOLD_DARK); p.r(10, 6, 7, 4, GOLD); p.r(11, 9, 5, 6, GOLD); p.e(12, 16, 8, 6.4, GOLD); p.e(12.5, 16.5, 5, 3.6, GOLD_DARK); p.e(12, 16, 3, 2, '#7a4022'); for (const x of [8, 11, 14]) p.r(x, 12, 2, 5, GOLD_LIGHT); p.l(4, 11, 4, 15, 2, GOLD); p.r(3, 9, 3, 2, '#fff'); p.r(10, 8, 1, 6, GOLD_LIGHT); },
-  recorder: (p: Pen) => { p.r(10, 2, 4, 3, '#a8663a'); p.r(9, 4, 6, 3, '#fff1d0'); p.r(10, 7, 4, 13, '#ffe2a8'); p.r(13, 7, 1, 13, '#e0b878'); p.r(9, 19, 6, 3, '#fff1d0'); p.r(11, 6, 2, 1, INK); for (let y = 9; y < 19; y += 2) p.r(11, y, 1, 1, INK); },
-  clarinet: (p: Pen) => { p.r(11, 1, 2, 4, '#57506e'); p.r(10, 5, 4, 14, '#3f3858'); p.r(10, 5, 1, 14, '#6d668a'); p.r(9, 19, 6, 1, '#d8d4e8'); p.r(8, 20, 8, 3, '#3f3858'); p.r(10, 5, 4, 1, '#d8d4e8'); p.r(10, 12, 4, 1, '#d8d4e8'); for (const y of [7, 9, 14, 16]) { p.r(13, y, 2, 1, '#d8d4e8'); p.r(12, y, 1, 1, '#fff'); } },
-  sax: (p: Pen) => { p.l(3, 4, 8, 3, 2, GOLD); p.r(2, 4, 2, 2, INK); p.l(9, 4, 9, 17, 3, GOLD); p.e(12.5, 18, 5.2, 4.6, GOLD); p.l(16, 17, 17, 11, 4, GOLD); p.r(14, 9, 8, 3, GOLD_LIGHT); p.r(15, 10, 6, 1, GOLD_DARK); for (const y of [7, 10, 13]) p.r(10, y, 2, 2, '#fff'); p.r(8, 5, 1, 12, GOLD_LIGHT); p.l(12, 21, 16, 20, 1, GOLD_DARK); },
   sock: (p: Pen) => { p.r(8, 3, 7, 12, '#ff8fb8'); p.r(8, 3, 7, 3, '#fff'); p.r(8, 8, 7, 2, '#fff'); p.e(9, 17, 6.5, 4, '#ff8fb8'); p.e(4.5, 17.5, 2.4, 3, '#a06bf0'); p.r(12, 14, 3, 5, '#a06bf0'); },
   cat: (p: Pen) => { p.e(12, 17, 6, 5, '#f0913a'); p.r(7, 6, 10, 8, '#f0913a'); p.r(7, 4, 3, 3, '#f0913a'); p.r(14, 4, 3, 3, '#f0913a'); p.r(9, 9, 1, 2, INK); p.r(14, 9, 1, 2, INK); p.r(11, 11, 2, 1, '#ff6f91'); p.r(10, 16, 4, 5, '#fff1d0'); p.l(18, 20, 21, 15, 2, '#f0913a'); p.r(10, 6, 1, 1, '#b8602e'); p.r(12, 6, 1, 2, '#b8602e'); },
   sandwich: (p: Pen) => { p.r(3, 7, 18, 4, '#e0a055'); p.r(4, 6, 16, 1, '#f2c383'); p.r(2, 11, 20, 2, '#58c75a'); p.r(3, 13, 18, 2, '#ff6a5a'); p.r(3, 15, 18, 1, GOLD); p.r(3, 16, 18, 4, '#e0a055'); p.r(16, 8, 5, 3, '#c98440'); },
@@ -51,7 +49,8 @@ const ART = {
   // a hall with searchlights and a big marquee
   club: (p: Pen) => { p.l(5, 9, 1, 1, 2, '#fff0a8'); p.l(18, 9, 22, 1, 2, '#fff0a8'); p.r(1, 9, 22, 13, '#7a55c0'); p.r(6, 5, 12, 5, '#7a55c0'); p.r(8, 2, 8, 4, GOLD); p.r(11, 3, 2, 2, '#ff6a5a'); p.r(2, 12, 20, 4, '#fff'); for (let x = 2; x < 22; x += 3) p.r(x, 11, 1, 1, GOLD); for (let x = 4; x < 20; x += 4) p.r(x, 13, 3, 1, INK); p.r(8, 17, 8, 5, INK); lit(p, [3, 18], 18, 4); },
 } as const;
-export const hasArt = (id: string) => id in ART;
+const LATER: Record<string, (p: Pen) => void> = Object.assign({}, ...Object.values(SHOP_ART).map(a => a.sprites));
+export const hasArt = (id: string) => id in ART || id in LATER;
 
 export type SpriteId = keyof typeof ART;
 
@@ -76,8 +75,7 @@ export const soldOut = () => bareShelf ??= sprite(17, 17, p => {
 
 // Better grades repaint the same drawing: Standard gets a new color, Pro is pearl and gold,
 // and Custom is midnight purple with gold stars. The first list holds the original colors.
-const PEARL = '#f1ebff', PEARL_DARK = '#b9a9e6', NIGHT = '#5a46b8', NIGHT_DARK = '#3b2d85';
-const FINISH: Record<string, { from: string[]; to: [string[], string[], string[]]; stars: [number, number][] }> = {
+const FINISH: Record<string, Finish> = {
   ukulele: { from: ['#38c7c0', '#1f9a9c', '#c9fff5', '#ff8fb8'], to: [['#ff8a5c', '#d9603a', '#ffe0cc', '#fff1d0'], [PEARL, PEARL_DARK, '#fff', GOLD], [NIGHT, NIGHT_DARK, GOLD, GOLD]], stars: [[14, 14], [14, 18]] },
   acoustic: { from: ['#f2a344', '#c26a24', '#7a4022'], to: [['#5fb0ee', '#2f78b8', '#7a4022'], [PEARL, PEARL_DARK, GOLD_DARK], [NIGHT, NIGHT_DARK, GOLD_DARK]], stars: [[9, 11], [15, 16], [8, 18]] },
   electric: { from: ['#e8344e', '#b01e3e', '#ff9aa8', '#fff'], to: [['#2fa8c8', '#1d7594', '#b8f0fa', '#fff'], [PEARL, PEARL_DARK, '#fff', GOLD], [NIGHT, NIGHT_DARK, GOLD, GOLD_LIGHT]], stars: [[15, 16], [8, 20]] },
@@ -88,9 +86,7 @@ const FINISH: Record<string, { from: string[]; to: [string[], string[], string[]
   trumpet: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[6, 11], [12, 16]] },
   trombone: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[8, 7], [12, 7]] },
   tuba: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[7, 14], [16, 19]] },
-  recorder: { from: ['#ffe2a8', '#e0b878', '#a8663a', '#fff1d0'], to: [['#8fd8f0', '#5ab0d0', '#2f78b8', '#fff'], [PEARL, PEARL_DARK, GOLD_DARK, GOLD], [NIGHT, NIGHT_DARK, NIGHT_DARK, GOLD]], stars: [[12, 8], [12, 16]] },
-  clarinet: { from: ['#3f3858', '#6d668a', '#57506e', '#d8d4e8'], to: [['#8a3b2a', '#b8604a', '#6b2a1e', '#ffe2a8'], [PEARL, '#fff', PEARL_DARK, GOLD], [NIGHT, '#7a64d6', NIGHT_DARK, GOLD]], stars: [[11, 8], [11, 17]] },
-  sax: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[12, 18], [10, 16]] },
+  ...Object.assign({}, ...Object.values(SHOP_ART).map(a => a.finishes)),
 };
 export const hasFinishes = (id: string) => FINISH[id]?.to.length == 3;
 
@@ -105,7 +101,7 @@ const cache = new Map<string, HTMLCanvasElement>(), urls = new Map<string, strin
 export function art(id: string, grade = 0): HTMLCanvasElement {
   const key = id + grade; let c = cache.get(key);
   if (!c) {
-    const draw = ART[id as SpriteId]; if (!draw) throw new Error(`No sprite called ${id}`);
+    const draw = ART[id as SpriteId] ?? LATER[id]; if (!draw) throw new Error(`No sprite called ${id}`);
     cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); }));
   }
   return c;

@@ -1,9 +1,10 @@
 import { GOLD, INK } from '../art/draw.ts';
 import { building, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
+import { SHOP_ART } from '../art/shops.ts';
 import { person, type Look } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art, grumpy, soldOut } from '../art/sprites.ts';
-import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
+import { NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
 import { MEMBERS } from '../content/band.ts';
 import { VENUES } from '../content/venues.ts';
@@ -38,7 +39,9 @@ const SKIES = {
 /** The street follows the player's own clock. */
 export const timeOfDay = (hour: number): keyof typeof SKIES => hour >= 7 && hour < 17 ? 'day' : hour >= 21 || hour < 5 ? 'night' : 'dusk';
 
-export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (Math.min(s.depts.length, DEPARTMENTS.length) + 1) * LOT - w + 6)];
+/** Is there still something to build at the end of the street? */
+const hasLot = (s: State) => !!(nextDepartment(s) ?? NEXT_LOT);
+export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + 6)];
 export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
 
 type G = CanvasRenderingContext2D;
@@ -121,7 +124,7 @@ export function drawStreet(f: Frame) {
     const def = deptDef(d), x = X(i * LOT), rising = f.fx.building?.dept == i ? f.fx.building.t : 1;
     if (x > w || x < -180) return;
     if (rising < 1) { g.save(); g.beginPath(); g.rect(x, gy - 230, 160, 230); g.clip(); g.drawImage(building(d.id, def.colors), x, gy - 230 + Math.round((1 - rising) * 230)); g.restore(); if (!still) for (let q = 0; q < 9; q++) oval(g, x + Math.random() * 160, gy - Math.random() * 10, 7, 6, '#fff'); return; }
-    g.drawImage(building(d.id, def.colors), x, gy - 230); hits.push([x, gy - 215, 160, 215, () => taps.dept(i)]);
+    g.drawImage(building(d.id, def.colors), x, gy - 230); SHOP_ART[d.id]?.live?.(g, x, gy, time, still, timeOfDay(f.hour) == 'night'); hits.push([x, gy - 215, 160, 215, () => taps.dept(i)]);
     const sw = def.name.length * 5.6 + 14; R(g, x + 80 - sw / 2, gy - 67, sw, 15, INK); R(g, x + 81 - sw / 2, gy - 66, sw - 2, 13, def.colors.trim); text(g, def.name, x + 80, gy - 59, 13);
     g.drawImage(person({ ...f.staff[i]!, apron: def.colors.trim }), x + 122, gy - 32 + (still ? 0 : Math.floor(time * 1.5 + i) % 2)); R(g, x + 118, gy - 14, 28, 14, INK); R(g, x + 119, gy - 13, 27, 13, '#b8743a'); R(g, x + 119, gy - 13, 27, 2, '#f2b872');
     d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy)); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
@@ -131,10 +134,10 @@ export function drawStreet(f: Frame) {
   for (const v of f.fx.vans) g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   // the empty lot
   const next = nextDepartment(s), lot = X(n * LOT);
-  if (lot < w) {
-    g.globalAlpha = timeOfDay(f.hour) == 'night' ? .16 : .34; g.drawImage(outline(next?.id ?? NEXT_LOT.id), lot, gy - 230); g.globalAlpha = 1;
+  if (lot < w && hasLot(s)) {
+    g.globalAlpha = timeOfDay(f.hour) == 'night' ? .16 : .34; g.drawImage(outline((next ?? NEXT_LOT)!.id), lot, gy - 230); g.globalAlpha = 1;
     for (let i = 0; i < 13; i++) { R(g, lot + 2 + i * 12, gy - 24, 9, 24, INK); R(g, lot + 3 + i * 12, gy - 23, 7, 23, '#f2b872'); } R(g, lot, gy - 17, 160, 4, INK); R(g, lot, gy - 16, 160, 2, '#d9924a');
-    if (next) sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, s.cash >= next.cost ? '#1f9d63' : '#5f5578'); else sign(g, NEXT_LOT.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
+    if (next) sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, s.cash >= next.cost ? '#1f9d63' : '#5f5578'); else sign(g, NEXT_LOT!.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
     hits.push([lot, gy - 200, 160, 200, () => taps.build()]);
   }
   // a mat marks each free waiting spot; people standing at a shop are behind those walking past

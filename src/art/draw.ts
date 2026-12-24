@@ -1,6 +1,9 @@
 export const INK = '#2b2140';
 export const GOLD = '#ffc53d', GOLD_DARK = '#e08a1e', GOLD_LIGHT = '#fff0a8';
 
+/** Paint for the best instruments: Pro is pearl and gold, Custom is midnight purple with gold stars. */
+export const PEARL = '#f1ebff', PEARL_DARK = '#b9a9e6', NIGHT = '#5a46b8', NIGHT_DARK = '#3b2d85';
+
 export interface Pen {
   r(x: number, y: number, w: number, h: number, color: string): void;
   e(cx: number, cy: number, rx: number, ry: number, color: string): void;

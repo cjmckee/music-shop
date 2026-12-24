@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { hasMat } from '../src/art/buildings.ts';
+import { SHOP_ART } from '../src/art/shops.ts';
+import { CAST } from '../src/content/band.ts';
+import { SHOPS } from '../src/content/shops.ts';
 import { hasArt, hasFinishes } from '../src/art/sprites.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
@@ -162,6 +165,18 @@ describe('goals', () => {
     openDepartment(s); openDepartment(s); repair(s, 1, 'tambourine', false); repair(s, 2, 'trumpet', true); expect(at('repairs').done).toBe(true); expect(at('quality').done).toBe(false); unlock(s, 2, 1); unlock(s, 2, 2); improve(s, 2, 2); expect(at('quality').done).toBe(false); improve(s, 2, 2); expect(at('quality').done).toBe(true);
   });
   it('ends quietly after the last one', () => { const s = newGame(0); s.goal.index = GOALS.length; expect(currentGoal(s)).toBeNull(); });
+});
+
+describe('later shops', () => {
+  it('bring drawings, a finish, a repair, three musicians and goals', () => {
+    for (const { department: d, repair, members, goals } of SHOPS) {
+      const art = SHOP_ART[d.id]!; expect(art, d.id).toBeDefined();
+      for (const p of d.products) { expect(hasArt(p.id), p.id).toBe(true); expect(hasFinishes(p.id), p.id).toBe(true); expect(p.clues, p.id).toHaveLength(4); }
+      expect(members).toHaveLength(3); for (const m of members) expect(d.products.map(p => p.id)).toContain(m.plays); expect(goals.length).toBeGreaterThan(3);
+      for (const c of repair.cases) { if (c.stuck) expect(hasArt(c.stuck), c.stuck).toBe(true); if (c.only) expect(d.products.map(p => p.id)).toContain(c.only); }
+    }
+    const looks = CAST.map(m => Object.values(m.look).join()); expect(new Set(looks).size).toBe(looks.length); expect(new Set(CAST.map(m => m.id)).size).toBe(CAST.length); expect(new Set(GOALS.map(g => g.text)).size).toBeGreaterThan(GOALS.length - 4);
+  });
 });
 
 describe('content', () => {

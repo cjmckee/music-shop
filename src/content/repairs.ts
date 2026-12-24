@@ -1,5 +1,14 @@
 // Every shop repairs what it sells, with a job of its own. Each needs an entry here with the department's id,
-// and the job itself in src/ui/fix.tsx.
+// and the job itself in src/ui/jobs.tsx.
+
+import { SHOPS } from './shops.ts';
+
+/**
+ * tune: stop the needle in the green. tighten: hold, and let go in the green. blow: tap until it flies out.
+ * squeak: tap the hole that leaks. pull: play along the keys, and pull up the one that sticks. turn: turn the knob
+ * until the hum is gone. rub: rub off the mud. restring: drag a new string into place.
+ */
+export type JobId = 'tune' | 'tighten' | 'blow' | 'squeak' | 'pull' | 'turn' | 'rub' | 'restring';
 
 /** One reason to come in. What they say, what is shown and how they thank you always belong together. */
 export interface Case {
@@ -11,8 +20,7 @@ export interface Case {
 }
 export interface Repair {
   title: string;
-  /** tune: stop the needle in the green. tighten: hold, and let go in the green. blow: tap until it flies out. squeak: tap the hole that leaks. */
-  job: 'tune' | 'tighten' | 'blow' | 'squeak';
+  job: JobId;
   cases: Case[]; bad: string[];
 }
 
@@ -45,17 +53,7 @@ export const REPAIRS: Record<string, Repair> = {
     ],
     bad: ['It is still in there. I have given it a name.', 'It moved a bit. I heard it move.'],
   },
-  woodwind: {
-    title: 'It squeaks', job: 'squeak',
-    cases: [
-      { only: 'recorder', ask: 'My daughter plays it at breakfast. Stop the squeak, or stop breakfast.', good: 'No squeak! Now it is just very loud.' },
-      { only: 'clarinet', ask: 'Every mouse in the building comes when I play.', good: 'No more mice. One stayed for the music.' },
-      { only: 'sax', ask: 'I was being so smooth. Then it went eek.', good: 'Smooth again. Did you see me wink?' },
-      { ask: 'It leaks. When I play, my hat blows off.', good: 'The hat stays on! I look terrible in this hat.' },
-      { ask: 'It whistles back at me. I think it is flirting.', good: 'Quiet at last. I miss it already.' },
-    ],
-    bad: ['That was a good hole. It is a bit offended.', 'It squeaks in tune now. I will take it.'],
-  },
+  ...Object.fromEntries(SHOPS.map(s => [s.department.id, s.repair])),
 };
 
 export const casesFor = (dept: string, product: string) => REPAIRS[dept]!.cases.filter(c => !c.only || c.only == product);

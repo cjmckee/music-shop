@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newGame, type State } from '../src/sim/state.ts';
+import { DEPARTMENTS } from '../src/content/departments.ts';
+import { GOALS } from '../src/content/goals.ts';
+import { newDept, newGame, type State } from '../src/sim/state.ts';
 
 // What every browser test needs: a prepared save, taps on the street, and a check that nothing broke.
 export { expect, test };
@@ -45,3 +47,20 @@ export async function tapStreet(page: Page, x: number, aboveGround: number, cam?
 
 export const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!) as State, SAVE);
 export const press = async (page: Page, name: string) => { await page.getByRole('button', { name }).focus(); await page.keyboard.press('Enter'); };
+
+/** Every shop is open. */
+export const street = (s: State) => { s.fame = 700; s.cash = 100_000; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.text == 'Open the Brass shop'); s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); };
+/** With nothing to sell, only repairs come in. */
+export const repairs = (s: State) => { street(s); s.depts.forEach(d => { d.shelves[0]!.stock = 0; }); };
+/** Brings something broken to a shop and opens the job. The customer waits at one of three spots. */
+export async function broken(page: Page, shop: string, title: string) {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: `Fix ${shop}`, exact: true }).click();
+  // a tap would stop the camera on its way there
+  await page.waitForTimeout(1500);
+  await expect(async () => {
+    if (await page.locator('#sheet').count()) await page.keyboard.press('Escape');
+    for (const x of [82, 49, 115]) { await tapStreet(page, x, -5); await page.waitForTimeout(120); if (await page.getByRole('heading', { name: title }).isVisible()) return; if (await page.locator('#sheet').count()) await page.keyboard.press('Escape'); }
+    throw new Error('nobody with a repair yet');
+  }).toPass({ timeout: 30_000 });
+}

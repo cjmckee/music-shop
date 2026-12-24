@@ -147,7 +147,7 @@ test('a save code moves the shop, and a broken one is refused', async ({ page, b
   await page.getByRole('button', { name: 'Copy save code' }).click();
   const code = await page.getByLabel('Your save code').inputValue();
   const context = await browser.newContext(), other = await context.newPage();
-  await other.goto('http://localhost:4173/');
+  await other.goto(page.url());
   await other.getByRole('button', { name: 'Settings' }).click();
   await other.getByLabel('Paste a save code').fill(code.slice(0, -9));
   await expect(other.locator('.warn')).toBeVisible();
