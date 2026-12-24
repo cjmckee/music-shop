@@ -101,3 +101,41 @@ test('a shop from before the band opens with everything in it, and hears the noi
   const s = await saved(page);
   expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([4, null, 4321, 760, 2, 18, 40]);
 });
+
+test('a better instrument changes Sound and the shelf, but not during a show', async ({ page }) => {
+  await start(page, s => { named(s); Object.assign(s.depts[0]!.shelves[0]!, { grade: 2, stock: 200, progress: -1 }); });
+  await tab(page, 'Band');
+  await press(page, 'Dot');
+  const before = await saved(page), sold = before.stats.sold;
+  await page.locator('.pick.good').click();
+  await expect(page.locator('.pick.now')).toContainText('Sound 4');
+  await expect(page.locator('.tag')).toHaveText('Sound 6');
+  const after = await saved(page), dot = after.band!.members[0]!;
+  // the old ukulele goes back, so the shelf is only down by what was sold meanwhile
+  expect([dot.grade, after.depts[0]!.shelves[0]!.stock, after.band!.stats.gifts]).toEqual([2, 200 - after.stats.sold + sold, 1]);
+  await page.locator('[data-item=tambourine]').click();
+  await expect(page.locator('.pick.now')).toContainText('Sound 1');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Play a show' }).click();
+  await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
+  await expect(page.getByRole('button', { name: 'Dot', exact: true })).toHaveCount(0);
+});
+
+test('people rest on the sofa and swap places by tapping the garage', async ({ page }) => {
+  await start(page, s => { named(s); s.band!.members.push({ id: 'theo', skill: 2, practice: 0, product: 'acoustic', grade: 0, stage: false }); });
+  await tab(page, 'Band');
+  // the first seat on the sofa
+  await expect(async () => {
+    const [x, y] = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const scale = Math.floor(c.width / 178), k = c.width / c.clientWidth / scale, r = c.getBoundingClientRect(); return [r.left + 13 / k, r.bottom - 48 / k]; });
+    await page.touchscreen.tap(x!, y!);
+    await expect(page.getByRole('heading', { name: 'Theo' })).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await page.getByRole('button', { name: 'Go on stage' }).click();
+  await page.locator('[data-member=dot]').click();
+  await expect(page.locator('#sheet')).toHaveCount(0);
+  await press(page, 'Moe');
+  await page.getByRole('button', { name: 'Rest on the sofa' }).click();
+  await expect(page.locator('#sheet')).toHaveCount(0);
+  const { members } = (await saved(page)).band!;
+  expect(members.map(m => [m.id, m.stage])).toEqual([['theo', true], ['moe', false], ['dot', false]]);
+});

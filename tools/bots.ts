@@ -54,8 +54,8 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
     }
     // the goals suggest a first show before anything else
     if (b.stats.shows) for (const m of b.members) {
-      const now = band.soundWith(b, m.id, m), top = band.choices(s, m.id).sort((x, y) => band.soundWith(b, m.id, y) - band.soundWith(b, m.id, x))[0];
-      if (top && band.soundWith(b, m.id, top) > now) band.give(s, m.id, top.product);
+      const worth = (c: { product: string; grade: number }) => band.memberSound({ ...m, ...c }), top = band.choices(s, m.id).sort((x, y) => worth(y) - worth(x))[0];
+      if (top && worth(top) > worth(m)) band.give(s, m.id, top.product);
     }
     bestLineup(s);
     // whatever brings the most fame a minute, or the newest venue once it gives 2 stars

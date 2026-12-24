@@ -20,6 +20,10 @@ export type Sheet =
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'meet' }
   | { kind: 'shows' }
+  | { kind: 'member'; id: string }
+  /** Who changes places with this person. null: who takes the empty spot. */
+  | { kind: 'swap'; id: string | null }
+  | { kind: 'spot' }
   | { kind: 'review'; result: ShowResult }
   | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }

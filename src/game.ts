@@ -124,6 +124,13 @@ export const game = {
   play(venue: string) { if (!band.play(state, venue)) return; sfx.fanfare(); open(null); scene.leave(); changed(); },
   // the panel opens first, so news of a new fame level shows on top of it
   collectShow() { const result = band.collectShow(state); if (!result) return; result.stars > 2 ? sfx.fanfare() : sfx.good(); open({ kind: 'review', result }); changed(); },
+  /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
+  give(id: string, product: string) { const b = state.band!, before = band.sound(b); if (!band.give(state, id, product, held())) return; const more = band.sound(b) - before; more > 0 ? sfx.good() : sfx.tap(); if (more) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35); changed(); },
+  /** To the sofa or the stage, asking who makes room when there is none. */
+  move(id: string) { if (band.move(state, id)) { sfx.thud(); open(null); changed(); } else open({ kind: 'swap', id }); },
+  swap(id: string | null, other: string) { if (!(id ? band.trade(state, id, other) : band.move(state, other))) return; sfx.thud(); open(null); changed(); },
+  tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast('Nobody is free. A poster might help.'); },
+  openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, FOUNDERS, MEMBERS, NAME_LENGTH, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { BAND_NAMES, FOUNDERS, MEMBERS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { cleanName, reward, setlist, showTime, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, choices, cleanName, memberSound, nextSpot, onSofa, onStage, reward, setlist, showTime, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
+import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
 import { Act, CrowdSize, Fame, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
@@ -67,4 +69,35 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
 export function NewSongSheet({ song }: { song: NewSong }) {
   return <><h2 id="sheet-title">{song.name}</h2><div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
     <button class="btn wide" onClick={() => open(null)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
+}
+
+const partOf = (m: BandMember) => m.skill < MEMBERS[m.id]!.max ? Math.min(1, m.practice / PRACTICE[m.skill - 1]!) : 0;
+
+export function MemberSheet({ id }: { id: string }) {
+  const b = state.band!, m = b.members.find(m => m.id == id);
+  if (!m) return null;
+  const def = MEMBERS[id]!, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
+  // with nobody to take the last place on stage, there is nothing to choose
+  const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
+  return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><div class="stats"><div><b>Skill</b><Pips level={m.skill} of={def.max} part={partOf(m)} /></div><div><b>Charm</b><Pips level={def.charm} of={def.charm} /></div></div></div>
+    <div class="say small">{def.line} <b>{def.quirkText}.</b></div>
+    <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${GRADES[m.grade]!.name} ${PRODUCTS[m.product]!.name}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
+      {others.map(c => <button key={c.product} data-item={c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
+    <button class="btn alt wide" disabled={!canChange(b) || stuck} onClick={() => game.move(id)}>{m.stage ? 'Rest on the sofa' : 'Go on stage'}</button></>;
+}
+
+/** A few people to choose from. */
+const Choose = ({ who, pick }: { who: BandMember[]; pick: (id: string) => void }) => <div class="picks">{who.map(m => <button key={m.id} class="pick" data-member={m.id} disabled={!canChange(state.band)} onClick={() => pick(m.id)}><Portrait id={m.id} size={56} product={m.product} grade={m.grade} /><b>{MEMBERS[m.id]!.name}</b><Pips level={m.skill} of={MEMBERS[m.id]!.max} /></button>)}</div>;
+
+export function SwapSheet({ id }: { id: string | null }) {
+  const b = state.band!, onto = !id || !b.members.find(m => m.id == id)?.stage;
+  return <><Title>{id ? `Swap ${MEMBERS[id]!.name} with` : 'Go on stage'}</Title><Choose who={id && onto ? onStage(b) : onSofa(b)} pick={other => game.swap(id, other)} /></>;
+}
+
+export function SpotSheet() {
+  const next = nextSpot(state.band!);
+  if (!next) return null;
+  const ready = fameLevel(state.fame) >= next.level;
+  return <><Title>Move the boxes</Title><div class="center"><Pic id="crate" size={96} /></div>
+    <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <span class="time"><Pic id="star" size={16} />Fame level {next.level}</span>}</small></button></>;
 }

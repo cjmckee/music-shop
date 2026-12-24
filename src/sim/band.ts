@@ -142,9 +142,6 @@ export function choices(s: State, id: string, held: string | null = null): { pro
   if (!m) return [];
   return s.depts.flatMap(d => d.shelves.flatMap((sh, i) => { const product = deptDef(d).products[i]!.id; return sh.open && sh.stock > (product == held ? 1 : 0) && (product != m.product || sh.grade != m.grade) ? [{ product, grade: sh.grade }] : []; }));
 }
-/** What the band's Sound would be with this in that person's hands. */
-export const soundWith = (b: BandState, id: string, c: { product: string; grade: number }) => sound({ ...b, members: b.members.map(m => m.id == id ? { ...m, ...c, stage: true } : m) });
-
 /** Takes one from the shelf, and the old one goes back in its place. */
 export function give(s: State, id: string, product: string, held: string | null = null): boolean {
   const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product);

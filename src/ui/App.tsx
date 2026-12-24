@@ -8,12 +8,12 @@ import { NOISE_GOAL } from '../content/goals.ts';
 import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { nextDepartment } from '../sim/actions.ts';
-import { bandWaiting } from '../sim/band.ts';
+import { bandWaiting, nextSpot, onStage } from '../sim/band.ts';
 import { bandGoal, currentGoal } from '../sim/goals.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, MeetSheet, NewSongSheet, ReviewSheet, ShowsSheet } from './band.tsx';
+import { BandPanel, MeetSheet, NewSongSheet, MemberSheet, ReviewSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
@@ -54,6 +54,9 @@ function Content({ s }: { s: Sheet }) {
     case 'visitor': return <VisitorSheet actor={s.actor} id={s.id} offer={s.offer} />;
     case 'meet': return <MeetSheet />;
     case 'shows': return <ShowsSheet />;
+    case 'member': return <MemberSheet id={s.id} />;
+    case 'swap': return <SwapSheet id={s.id} />;
+    case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
     case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;
@@ -91,12 +94,13 @@ export function App() {
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
     game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }),
-      new Garage(inside.current!, { member: () => {}, spot: () => {}, box: () => {} }));
+      new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => { sfx.tap(); open({ kind: 'spot' }); } }));
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
       {!band && <Pills />}
-      {band ? <nav class="keys" aria-label="Band members">{state.band!.members.map(m => <button key={m.id}>{MEMBERS[m.id]!.name}</button>)}</nav>
+      {band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.show || !m.stage).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
+        {!state.band!.show && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => open({ kind: 'spot' })}>Boxes</button>}</nav>
         : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
     {band && <BandPanel />}
     <GoalBar />
