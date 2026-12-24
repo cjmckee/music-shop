@@ -19,6 +19,8 @@ addEventListener('pointerdown', () => { try { ac ??= new AudioContext(); if (ac.
 $('#snd').onclick = () => { sound = !sound; $('#snd').setAttribute('aria-pressed', sound); sfx.coin(); };
 
 // ---------- state ----------
+// Optional alternative looks (views.js). Without that file the tower is drawn.
+let style = 'tower'; const V = () => typeof VIEWS == 'undefined' ? null : VIEWS[style];
 let G, P, cam = 0, vel = 0, tab = 'shop', overLoop = null, sheetEnd = null;
 const lvl = f => FAME.filter(x => f >= x).length;
 function load(id) {
@@ -26,11 +28,12 @@ function load(id) {
   G = { cash: P.cash, shown: P.cash, fame: P.fame, floors: P.floors.map((s, i) => ({ d: DEPTS[i], slots: DEPTS[i].items.map((k, j) => ({ k, stock: s[j] ?? 0, open: s[j] != null, crate: false })), job: null, drop: 0, staff: look() })),
     folk: [], tabs: [...P.tabs], basement: P.basement, bandName: 'The Loose Strings', band: (P.band || []).map(m => ({ ...MEMBERS[m] })), songs: (P.songs || []).map(s => [...s]), rare: null, genres: new Set(), goal: 0, prog: 0, tour: null, toured: false, askAt: 1.2, vipAt: 14, t: 0, build: null };
   if (P.id != 'opening-day') { G.floors[0].slots[0].crate = true; if (G.floors[2]) G.floors[2].slots[1].crate = true; }
-  genre(); closeSheet(); closeOver(); show('shop'); vel = 0; cam = P.id == 'the-band' ? 84 - vh() : 30 - vh(); clampCam();
-  document.body.style.setProperty('--page', P.page);
+  genre(); closeSheet(); closeOver(); show('shop'); vel = 0; gl = null; home0();
+  if (typeof VIEWS != 'undefined' && DEPTS[G.floors.length]) G.cash = G.shown = Math.max(G.cash, DEPTS[G.floors.length].cost * 1.2);
+  document.body.style.setProperty('--page', V()?.page || P.page);
   $('#phases').innerHTML = PHASES.map(p => `<button data-p="${p.id}" ${p == P ? 'aria-current="true"' : ''}>${p.tab}</button>`).join('');
   $('#about').innerHTML = `<h2>${P.title}</h2><p>${P.when}. ${P.text}</p><h3>Things to try</h3><ul>${P.tryit.map(t => `<li>${t}</li>`).join('')}</ul>`;
-  hud(); goal(); tabs(); keys(); away();
+  hud(); goal(); tabs(); keys(); away(); { const f = fit(cv); VW = f.w; VH = f.h; home0(); }
   if (P.away) { const [t, n, c] = P.away; sheet(`<div class="top"><h2>While you were away</h2></div><div class="ask">${img('coin', 72)}<div class="say">${t} passed. ${n} instruments found new homes.<div class="pay">+${money(c)}</div></div></div><p>One delivery is waiting at the door. The cat signed for it.</p><button class="btn wide" data-x>Open the shop</button>`, null, () => earn(c, 0)); }
 }
 $('#phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p); };
@@ -93,7 +96,7 @@ function shelve(f, s, x, y) { s.crate = false; s.stock += I(s.k).batch; sfx.thud
 function buildSheet() {
   const d = DEPTS[G.floors.length]; if (!d || G.build) return; sfx.tap();
   sheet(`<div class="top"><h2>Build: ${d.n}</h2>${X}</div><div class="picks">${d.items.map(k => `<div class="pick" style="background:${d.wall};box-shadow:none">${img(k, 60)}${I(k).n}</div>`).join('')}</div><p>A new floor means a new crowd and its own delivery van.</p><button class="btn wide" id="bb" ${G.cash < d.cost ? 'disabled' : ''}>Build it<small>${money(d.cost)}${G.cash < d.cost ? ', not enough cash yet' : ''}</small></button>`,
-    s => s.querySelector('#bb').onclick = () => { G.cash -= d.cost; G.build = { d, t: 0 }; closeSheet(); sfx.thud(); glide(-(G.floors.length + 1) * FH - 40); });
+    s => s.querySelector('#bb').onclick = () => { G.cash -= d.cost; G.build = { d, t: 0 }; closeSheet(); sfx.thud(); toNew(); });
 }
 function serve(c) {
   if (c.st != 'ask') return; c.st = 'served'; sfx.tap();
@@ -128,15 +131,22 @@ function tune(c, face, leave) {
 // ---------- the building ----------
 const cv = $('#cv'), cx = cv.getContext('2d'), FH = 62, BW = 172; let sc = 2, VW = 180, VH = 300, hits = [];
 const vh = () => VH, dpr = () => Math.min(devicePixelRatio || 1, 3);
-function fit(c, want = 182) { const r = c.getBoundingClientRect(), w = Math.max(1, Math.round(r.width * dpr())), h = Math.max(1, Math.round(r.height * dpr())); if (c.width != w || c.height != h) { c.width = w; c.height = h; } const s = Math.max(1, Math.floor(w / want)), g = c.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingEnabled = false; return { g, s, w: Math.ceil(w / s), h: Math.ceil(h / s) }; }
+function fit(c, want = 178) { const r = c.getBoundingClientRect(), w = Math.max(1, Math.round(r.width * dpr())), h = Math.max(1, Math.round(r.height * dpr())); if (c.width != w || c.height != h) { c.width = w; c.height = h; } const s = Math.max(1, Math.floor(w / want)), g = c.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingEnabled = false; return { g, s, w: Math.ceil(w / s), h: Math.ceil(h / s) }; }
 const topY = () => -(G.floors.length + 1) * FH - 60, botY = () => G.basement ? 86 : 30;
-function clampCam() { const a = topY(), b = botY() - VH; cam = b < a ? b : Math.max(a, Math.min(b, cam)); }
+function clampCam() { const v = V()?.bounds(VW, VH, G); if (V()) { if (v) cam = Math.max(v[0], Math.min(v[1], cam)); return; } const a = topY(), b = botY() - VH; cam = b < a ? b : Math.max(a, Math.min(b, cam)); }
+function home0() { cam = V() ? V().start(VW, VH, G) : P.basement == 'noise' ? 84 - VH : 30 - VH; clampCam(); }
+function toNew() { if (V()) { const y = V().next(VW, VH, G); if (y != null) { const b = V().bounds(VW, VH, G); gl = Math.max(b[0], Math.min(b[1], y)); } } else glide(-(G.floors.length + 1) * FH - 40); }
 let gl = null; function glide(y) { gl = Math.max(topY(), Math.min(Math.max(topY(), botY() - VH), y)); }
 function txt(g, t, x, y, size = 7, col = '#fff', al = 'left') { g.font = `400 ${size * 1.3}px "Jersey 10",Impact,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); }
 const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 function bubble(g, x, y, art, col = '#fff') { R(g, x - 10, y - 21, 20, 18, INK); R(g, x - 11, y - 20, 22, 16, INK); R(g, x - 10, y - 20, 20, 16, col); R(g, x - 2, y - 4, 4, 3, INK); R(g, x - 1, y - 4, 2, 2, col); if (S[art]) g.drawImage(S[art], 0, 0, 24, 24, x - 8, y - 20, 16, 16); else txt(g, art, x, y - 11.5, 14, '#d63d3f', 'center'); }
 const PXX = [38, 74, 110];
 function drawScene(dt) {
+  if (V()) {
+    const f = fit(cv); sc = f.s; VW = f.w; VH = f.h; hits = []; const v = V();
+    if (gl != null) { cam += (gl - cam) * Math.min(1, dt * 7); if (Math.abs(gl - cam) < .6) gl = null; } else if (!drag) { cam += vel * dt; vel *= Math.pow(.02, dt); if (v.spin && !calm.matches) cam -= dt * 9; } clampCam();
+    return v.draw({ g: cx, w: VW, h: VH, T: G.t, dt, cam, G, P, R, txt, bubble, player, money, tone, still: calm.matches, hit: (x, y, w, h, fn) => hits.push([x, y, w, h, fn]), act: { dept, shelve, serve, build: buildSheet, basement, welcome, home, glide: x => { sfx.tap(); const b = v.bounds(VW, VH, G); gl = Math.max(b[0], Math.min(b[1], x)); } } });
+  }
   const f = fit(cv); sc = f.s; VW = f.w; VH = f.h; hits = []; const g = cx, T = G.t, bx = Math.floor((VW - BW) / 2);
   if (gl != null) { cam += (gl - cam) * Math.min(1, dt * 7); if (Math.abs(gl - cam) < .6) gl = null; } else if (!drag) { cam += vel * dt; vel *= Math.pow(.02, dt); }
   clampCam(); const cy = Math.round(cam), Y = y => y - cy, hit = (x, y, w, h, fn) => hits.push([x, y, w, h, fn]);
@@ -209,15 +219,15 @@ function tick(dt) {
   for (const c of G.folk) {
     if (c.st == 'in') { c.dir = 1; c.x += dt * 26; if (c.x >= c.to) { c.st = c.kind == 'shop' ? 'look' : 'ask'; c.t = 0; } }
     else if (c.st == 'ask') { if ((c.t += dt) > 40) c.st = 'out'; }
-    else if (c.st == 'look') { if ((c.t += dt) > 1.6) { const s = shuffle(G.floors[c.f].slots.filter(s => s.open && s.stock > 0))[0]; c.st = 'out'; if (s) { s.stock--; c.bought = s.k; G.cash += I(s.k).sell; G.fame += 1; hud(); if (tab == 'shop') { const r = sc / dpr(); pop('+' + money(I(s.k).sell), ((VW - BW) / 2 + c.x) * r, $('#scene').offsetTop + (-c.f * FH - 40 - cam) * r); sfx.coin(); } } } }
+    else if (c.st == 'look') { if ((c.t += dt) > 1.6) { const s = shuffle(G.floors[c.f].slots.filter(s => s.open && s.stock > 0))[0]; c.st = 'out'; if (s) { s.stock--; c.bought = s.k; G.cash += I(s.k).sell; G.fame += 1; hud(); if (tab == 'shop') { const r = sc / dpr(), [ax, ay] = V() ? V().at(c, VW, VH, cam) : [(VW - BW) / 2 + c.x, -c.f * FH - 40 - cam]; if (ax > -10 && ax < VW + 10) pop('+' + money(I(s.k).sell), ax * r, $('#scene').offsetTop + ay * r); sfx.coin(); } } } }
     else if (c.st == 'out') { c.dir = -1; c.x -= dt * 30; }
   }
   G.folk = G.folk.filter(c => c.x > 11);
 }
-let drag = null; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = { y: e.clientY, cam, moved: 0, t: e.timeStamp, ly: e.clientY }; vel = 0; gl = null; };
-cv.onpointermove = e => { if (!drag) return; const k = dpr() / sc, d = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.abs(d)); if (drag.moved > 8) { cam = drag.cam - d * k; vel = -(e.clientY - drag.ly) * k / Math.max(.008, (e.timeStamp - drag.t) / 1000); drag.ly = e.clientY; drag.t = e.timeStamp; } };
+let drag = null; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = { y: V()?.axis == 'x' ? e.clientX : e.clientY, cam, moved: 0, t: e.timeStamp, ly: V()?.axis == 'x' ? e.clientX : e.clientY }; vel = 0; gl = null; };
+cv.onpointermove = e => { if (!drag) return; const at = V()?.axis == 'x' ? e.clientX : e.clientY, k = dpr() / sc, d = at - drag.y; drag.moved = Math.max(drag.moved, Math.abs(d)); if (drag.moved > 8) { cam = drag.cam - d * k; vel = -(at - drag.ly) * k / Math.max(.008, (e.timeStamp - drag.t) / 1000); if (V()?.spin && Math.abs(at - drag.ly) > 5) tone(50 + Math.random() * 30, .04, 'sawtooth', .025); drag.ly = at; drag.t = e.timeStamp; } };
 cv.onpointerup = e => { const d = drag; drag = null; if (!d || d.moved > 8) return; const r = cv.getBoundingClientRect(), k = dpr() / sc, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = hits.findLast(h => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3]); h?.[4](e.clientX - r.left, e.clientY - r.top + $('#scene').offsetTop); };
-cv.onpointercancel = () => drag = null; cv.addEventListener('wheel', e => { e.preventDefault(); gl = null; cam += e.deltaY * dpr() / sc; }, { passive: false });
+cv.onpointercancel = () => drag = null; cv.addEventListener('wheel', e => { e.preventDefault(); gl = null; cam += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * dpr() / sc; }, { passive: false });
 
 // ---------- the band ----------
 function genre() { const have = new Set(G.band.map(m => m.inst)), g = GENRES.find(g => g[1].every(k => have.has(k))); if (g) G.genres.add(g[0]); return g; }
@@ -353,6 +363,7 @@ let last = 0; function frame(now) {
   else if (tab == 'band' && $('#room')) { const { g, w, h } = fit($('#room')); if (G.tour && !home()) drawRoad(g, w, h, G.t * 60, G.tour.r.cards[Math.min(2, G.tour.seen)][0]); else { R(g, 0, 0, w, h, '#241a30'); g.save(); g.translate(0, Math.round((h - 62) / 2)); drawBasement(g, Math.floor((w - BW) / 2), 0, G.t, () => { }); g.restore(); } }
   requestAnimationFrame(frame);
 }
-load(location.hash.slice(1)); { const f = fit(cv); VH = f.h; cam = P.basement == 'noise' ? 84 - VH : 30 - VH; }
+window.shop = { style(s) { style = s; $('#game').dataset.style = s; closeSheet(); closeOver(); const f = fit(cv); VW = f.w; VH = f.h; vel = 0; gl = null; show('shop'); home0(); document.body.style.setProperty('--page', V()?.page || P.page); }, go };
+load(location.hash.slice(1)); { const f = fit(cv); VW = f.w; VH = f.h; home0(); }
 requestAnimationFrame(frame);
 }

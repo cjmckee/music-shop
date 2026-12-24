@@ -1,0 +1,18 @@
+/* Page for comparing shop looks */
+#goal{display:none!important}
+#bar{display:grid;gap:5px;padding-bottom:7px}
+#looks,#stages{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+#looks button{min-height:44px;border-radius:9px;background:#0004;color:#fff;font:400 20px/1 var(--px)}
+#stages button{min-height:44px;border-radius:9px;color:#fff;background:#0002;font:400 18px/1 var(--px)}
+#looks [aria-pressed=true]{background:#fff;color:var(--ink)}
+#stages [aria-pressed=true]{background:#ffffff40;outline:2px solid #fff;outline-offset:-2px}
+#pitch{display:none}
+[data-style=floor]{--ink:#43271f;--line:#43271f;--soft:#75564a;--card:#fffaf0;--tint:#f8ead2;--go:#2a7f78;--gold:#f4b54a;--hot:#d9604a}
+[data-style=floor] #hud,[data-style=floor] #tabs{background:#fff3dc}
+[data-style=record]{--ink:#2b2140;--card:#fff;--tint:#ffeae0;--go:#0c7f7a;--gold:#ffc53d;--hot:#ff6f91}
+[data-style=record] #hud{background:#ffc53d}[data-style=record] #famebar{background:#e8447a}
+@media(min-width:900px){
+#looks{grid-auto-flow:row;grid-template-columns:1fr 1fr}#bar{padding:0}
+#pitch{display:grid;color:#fff;align-content:start;gap:12px;padding-top:26px}
+#pitch h2{font-size:54px;line-height:1}#pitch p{font-size:18px}#pitch h3{margin-top:6px}
+}

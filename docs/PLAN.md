@@ -239,6 +239,17 @@ Each one ends with something playable and a check-in before the next.
 
 Crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
 
+## Shop look: being decided
+
+Four looks are playable side by side in `docs/mockup/looks.html`. All four run the same game, so the choice affects only the scene and its navigation.
+
+| Look | Idea | Strength | Risk |
+|---|---|---|---|
+| Tower | Departments are floors, scroll up | Clear and polished | Very close to Tiny Tower |
+| Instrument Street | Each department is a building shaped like a giant instrument, swipe sideways | Its own identity, room for venues on the same street | One shop visible at a time, needs off-screen pointers |
+| Open floor | One room seen from above, knock through walls | Whole shop visible at once | Limited space, close to Kairosoft |
+| Record | Shop rides a spinning record, stock plays notes | Most original, fun to touch | Hardest to read and tap |
+
 ## Interface rules (from the mockup)
 
 - **The interface grows with the game.** There are no tabs on opening day. The Band tab appears with the band, and the Book tab after that.
