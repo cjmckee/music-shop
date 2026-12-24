@@ -1,0 +1,18 @@
+/* a row of piano keys in a case of the instrument's color */
+.job.pull{height:216px;align-content:end;justify-items:center;gap:6px}
+.pull>img{margin-bottom:2px}
+.keybed{--case:#3fb8e8;--drop:14px;position:relative;display:grid;grid-template-columns:repeat(7,1fr);width:100%;height:124px;border:3px solid var(--line);border-radius:12px;background:linear-gradient(var(--case) 0 8px,var(--ink) 8px);padding-top:10px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.accordion .keybed{--case:#e8344e}.grand .keybed{--case:#6d64a0}
+.keybed button{position:relative;min-width:44px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.keybed u{position:absolute;inset:0 1px 5px;border-radius:0 0 7px 7px;background:#fff;box-shadow:inset 0 -13px 0 #d8d4e8;transform:translateY(calc(var(--lift,0px)*-1));transition:transform .08s}
+/* the black keys only decorate, so nobody can miss a white one */
+.keybed button:nth-child(1)::after,.keybed button:nth-child(2)::after,.keybed button:nth-child(4)::after,.keybed button:nth-child(5)::after,.keybed button:nth-child(6)::after{content:'';position:absolute;z-index:2;right:-12px;top:0;width:24px;height:50px;border-radius:0 0 5px 5px;background:var(--ink);box-shadow:inset 4px 0 0 #5f5578,inset 0 -5px 0 #453a63;pointer-events:none}
+.keybed .down u,.keybed .jam u{background:#ece8f6;box-shadow:inset 0 10px 0 #b3adc9,inset 0 -4px 0 #d8d4e8;top:8px;bottom:0}
+.keybed .jam u{background:#ffe08a;box-shadow:inset 0 10px 0 #d9a83d,inset 0 -4px 0 #f2c65a}
+.keybed .right u{background:#5fd394;box-shadow:inset 0 -13px 0 #3aa86c}
+.keybed .broke u{z-index:3;background:#ffb3a8;box-shadow:inset 0 -13px 0 var(--hot),0 0 0 3px var(--ink);bottom:24px;transform:translateY(-68px) rotate(24deg);transition:transform .25s ease-out}
+.keybed .broke:first-child u{transform:translate(26px,-68px) rotate(24deg)}.keybed .broke:last-child u{transform:translate(-26px,-68px) rotate(-24deg)}
+/* what was under it jumps out of that key and lands beside the instrument */
+.found{position:absolute;z-index:3;left:calc(50% + 48px);top:8px;width:72px;height:72px;pointer-events:none;animation:found .5s ease-out}
+@keyframes found{0%{left:var(--from);margin-left:-36px;transform:translateY(110px) scale(.4)}55%{transform:translateY(-10px) scale(1.15) rotate(-14deg)}to{margin-left:0;transform:none}}
+@media(prefers-reduced-motion:reduce){.found{animation:none}}
