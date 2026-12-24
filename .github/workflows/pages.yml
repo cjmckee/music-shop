@@ -1,5 +1,5 @@
 # Puts the game on GitHub Pages whenever main changes.
-# Needs Settings > Pages > Source set to "GitHub Actions" once. Until then, pushes only run the checks and the build.
+# Settings > Pages > Source is set to "GitHub Actions".
 name: Deploy to Pages
 on:
   push:
@@ -27,7 +27,6 @@ jobs:
           path: dist
   deploy:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
     runs-on: ubuntu-latest
     permissions:
       pages: write
