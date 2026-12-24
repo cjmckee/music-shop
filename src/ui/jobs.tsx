@@ -5,5 +5,6 @@ import type { Job } from './jobs/job.ts';
 import { Pull } from './jobs/pull.tsx';
 import { Restring } from './jobs/restring.tsx';
 import { Squeak } from './jobs/squeak.tsx';
+import { Rub } from './jobs/rub.tsx';
 
-export const JOBS: Partial<Record<JobId, ComponentType<Job>>> = { tune: Tune, tighten: Tighten, blow: Blow, squeak: Squeak, pull: Pull, restring: Restring };
+export const JOBS: Partial<Record<JobId, ComponentType<Job>>> = { tune: Tune, tighten: Tighten, blow: Blow, squeak: Squeak, pull: Pull, rub: Rub, restring: Restring };

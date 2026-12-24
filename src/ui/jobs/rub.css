@@ -1,0 +1,4 @@
+/* the whole picture is one big thing to wipe */
+.job.rub{width:100%;height:216px;padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.job.rub:active{cursor:grabbing}.job.rub:disabled{cursor:default}
+.job.rub canvas{width:336px;height:216px;image-rendering:pixelated;pointer-events:none}
