@@ -11,8 +11,8 @@ export type GoalTest =
   | { kind: 'fame'; level: number }
   /** This one product at this grade or better. */
   | { kind: 'quality'; id: string; grade: number }
-  /** At least one repair in every shop there is, open or not. */
-  | { kind: 'repairs' };
+  /** At least one repair in this many shops. */
+  | { kind: 'repairs'; n: number };
 
 export interface Goal {
   text: string;
@@ -52,12 +52,19 @@ export const GOALS: Goal[] = [
   { text: 'Help 25 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 25 }, cash: 1500, fame: 40 },
   { text: 'Buy 24 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 24 }, cash: 2000, fame: 50 },
   { text: 'Open the Brass shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'brass' }, cash: 3000, fame: 60 },
-  { text: 'Repair something in every shop', hint: 'Look for customers holding something broken.', test: { kind: 'repairs' }, cash: 3000, fame: 60 },
+  { text: 'Repair something in 3 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 3 }, cash: 3000, fame: 60 },
   { text: 'Start selling trombones', hint: 'Tap a shelf in Brass, then unlock the trombone.', test: { kind: 'product', id: 'trombone' }, cash: 4000, fame: 80 },
   { text: 'Start selling tubas', hint: 'Tap a shelf in Brass, then unlock the tuba.', test: { kind: 'product', id: 'tuba' }, cash: 5000, fame: 80 },
   { text: 'Raise 6 instruments to Custom', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 3, n: 6 }, cash: 6000, fame: 100 },
   { text: 'Buy 30 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 30 }, cash: 8000, fame: 100 },
   { text: 'Raise the tuba to Pro', hint: 'Tap a shelf in Brass, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'tuba', grade: 2 }, cash: 10000, fame: 150 },
+  { text: 'Help 100 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 100 }, cash: 10000, fame: 200 },
+  { text: 'Buy 45 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 45 }, cash: 15000, fame: 250 },
+  { text: 'Open the Woodwind shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'woodwind' }, cash: 15000, fame: 300 },
+  { text: 'Repair something in 4 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 4 }, cash: 15000, fame: 300 },
+  { text: 'Start selling clarinets', hint: 'Tap a shelf in Woodwind, then unlock the clarinet.', test: { kind: 'product', id: 'clarinet' }, cash: 20000, fame: 400 },
+  { text: 'Start selling saxophones', hint: 'Tap a shelf in Woodwind, then unlock the saxophone.', test: { kind: 'product', id: 'sax' }, cash: 30000, fame: 500 },
+  { text: 'Raise 12 instruments to Custom', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 3, n: 12 }, cash: 50000, fame: 800 },
 ];
 
 /** The noise in the garage takes over the shop's goal bar until the band has a name. Paid at once. */

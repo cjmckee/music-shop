@@ -1,4 +1,3 @@
-import { DEPARTMENTS } from '../content/departments.ts';
 import { FOUNDERS } from '../content/band.ts';
 import { BAND_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
 import { VENUES } from '../content/venues.ts';
@@ -19,7 +18,7 @@ export function currentGoal(s: State): GoalView | null {
     case 'upgrades': return view(upgradesOwned(s), t.n);
     case 'grade': return view(s.depts.reduce((n, d) => n + d.shelves.filter(sh => sh.open && sh.grade >= t.grade).length, 0), t.n);
     case 'quality': return view(s.depts.some(d => d.shelves.some((sh, i) => sh.open && deptDef(d).products[i]!.id == t.id && sh.grade >= t.grade)) ? 1 : 0, 1);
-    case 'repairs': return view(s.depts.filter(d => d.fixed > 0).length, DEPARTMENTS.length);
+    case 'repairs': return view(s.depts.filter(d => d.fixed > 0).length, t.n);
     case 'fame': return view(fameLevel(s.fame), t.level);
   }
 }

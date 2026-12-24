@@ -139,9 +139,45 @@ export const DEPARTMENTS: Department[] = [
       },
     ],
   },
+  {
+    id: 'woodwind', name: 'Woodwind', cost: 90000, upgradeBase: 6000,
+    colors: { wall: '#b5e8b0', stripe: '#9fdc9c', trim: '#3a9455' },
+    products: [
+      {
+        id: 'recorder', name: 'Recorder', buy: 110, sell: 200, batch: 15, delivery: 90, interval: 15, unlock: 0, gradeCost: 2400,
+        blurb: 'Hot Cross Buns is factory-installed.',
+        clues: [
+          'I teach thirty children. They will all play it at once. Pray for me.',
+          'I want the first thing anyone ever learns, and the last thing anyone wants to hear.',
+          'A plain tube with holes. No metal, no buttons, no dignity.',
+          'I have one song in me and it is Hot Cross Buns.',
+        ],
+      },
+      {
+        id: 'clarinet', name: 'Clarinet', buy: 480, sell: 850, batch: 12, delivery: 720, interval: 45, unlock: 50000, gradeCost: 10000,
+        blurb: 'Squeaks are a feature.',
+        clues: [
+          'Something long, black and elegant that squeaks. Like my cat.',
+          'I need a straight black stick with silver bits. I own a cape.',
+          'I want to charm a snake, but in an orchestra.',
+          'Black, thin and very serious. I would also like the instrument to match me.',
+        ],
+      },
+      {
+        id: 'sax', name: 'Saxophone', buy: 1900, sell: 3300, batch: 10, delivery: 1200, interval: 135, unlock: 130000, gradeCost: 36000,
+        blurb: 'Fog not included.',
+        clues: [
+          'I stand under streetlights a lot. I need something curvy and jazzy.',
+          'I want to walk out of the fog and be smooth at people.',
+          'It is golden, it is bent, and it winks at you. You know the one.',
+          'I am a detective. It is always raining. What do I play by the window?',
+        ],
+      },
+    ],
+  },
 ];
 
 /** The next lot on the street. Shown as an outline until its milestone arrives. */
-export const NEXT_LOT = { id: 'woodwind', name: 'Woodwind' };
+export const NEXT_LOT = { id: 'keys', name: 'Keys' };
 
 export const PRODUCTS: Record<string, Product> = Object.fromEntries(DEPARTMENTS.flatMap(d => d.products.map(p => [p.id, p])));

@@ -106,7 +106,8 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
     ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (marks['Fame level 8'] && (bot.shopOnly || marks['Music club'])) break;
+    if (!next && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
+    if (marks['Shops complete'] && (bot.shopOnly || marks['Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
   return marks;

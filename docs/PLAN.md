@@ -42,7 +42,7 @@ There are only two main numbers:
 ### The street
 
 - Each building is a **department** with three product slots.
-- Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. The first three are built.
+- Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. The first four are built.
 - The garage at the left end becomes the band's rehearsal room. Repairs happen at each shop, not in a workshop of their own.
 - The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
 - The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
@@ -77,7 +77,7 @@ A request takes about three seconds, and a new one appears roughly every 18 seco
 - Automatic sales come at uneven moments that average out to the listed time.
 - Waiting pauses while any panel is open, and closing a panel without answering puts the customer back in line.
 
-Some customers bring something to repair instead. Every shop has a job of its own, and a good repair pays the same as selling one: **tuning** at Strings, **tightening** at Percussion and **blowing out whatever is stuck** at Brass. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
+Some customers bring something to repair instead. Every shop has a job of its own, and a good repair pays the same as selling one: **tuning** at Strings, **tightening** at Percussion **blowing out whatever is stuck** at Brass and **finding the squeak** at Woodwind. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
 
 Special visitors walk in with a gold star about every six minutes, from Fame Level 2. They come only when they can help, and wait 60 seconds like anyone else.
 
@@ -175,6 +175,9 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 | Brass ($25,000) | Trumpet | $50 | $92 | 15 | 60 s | 14 s | Free |
 | | Trombone | $220 | $390 | 15 | 8 min | 40 s | $15,000 |
 | | Tuba | $900 | $1,560 | 12 | 20 min | 2 min | $40,000 |
+| Woodwind ($90,000) | Recorder | $110 | $200 | 15 | 90 s | 15 s | Free |
+| | Clarinet | $480 | $850 | 12 | 12 min | 45 s | $50,000 |
+| | Saxophone | $1,900 | $3,300 | 10 | 20 min | 2:15 | $130,000 |
 
 **Pricing policy:**
 
@@ -262,7 +265,8 @@ Each one ends with something playable and a check-in before the next.
 ### M3: room to grow
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
-- Woodwind, staff automation
+- Woodwind, with a squeak to fix and three more musicians. *Built*
+- Staff automation
 - Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
 - Come soon after the music club: cash piles up from there
 

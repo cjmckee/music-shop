@@ -8,15 +8,15 @@ it.each(BOTS)('$name', bot => {
   // short visits move in steps of three minutes, so this floor is a little below the 20 minutes the plan aims for
   expect(m['Percussion']!.played).toBeGreaterThan(18); expect(m['Percussion']!.played).toBeLessThan(50);
   expect(m['Band arrives']!.played).toBeGreaterThan(25); expect(m['Band arrives']!.played).toBeLessThan(60);
-});
+}, 30_000);
 
-// The table in docs/brass/README.md, in minutes played.
-const MARKS = ['Fame level 6', 'Fame level 8', 'Backyard party', 'Coffee shop', 'Brass', 'Corner bar', 'Music club'];
+// The tables in docs/brass/README.md and docs/SHOPS.md, in minutes played.
+const MARKS = ['Fame level 6', 'Fame level 8', 'Backyard party', 'Coffee shop', 'Brass', 'Corner bar', 'Music club', 'Woodwind', 'Saxophone', 'Shops complete'];
 it.each([
-  ['Plays constantly, helps customers', 36, 62, 34, 64, 76, 95, 169],
-  ['Plays constantly, never helps', 68, 100, 63, 103, 124, 178, 238],
-  ['10 min, then 3 min every 45 min', 31, 43, 31, 40, 52, 52, 76],
-] as [string, ...number[]][])('%s: matches the Brass plan within 20%%', (name, ...plan) => {
+  ['Plays constantly, helps customers', 36, 62, 34, 64, 76, 95, 165, 145, 178, 266],
+  ['Plays constantly, never helps', 68, 100, 63, 103, 124, 178, 234, 222, 258, 378],
+  ['10 min, then 3 min every 45 min', 31, 43, 31, 40, 52, 49, 73, 88, 100, 132],
+] as [string, ...number[]][])('%s: matches the plan within 20%%', (name, ...plan) => {
   const m = typical(BOTS.find(b => b.name == name)!, 120);
   plan.forEach((minutes, i) => { const mark = MARKS[i]!; expect(m[mark]!.played / minutes, mark).toBeGreaterThan(.8); expect(m[mark]!.played / minutes, mark).toBeLessThan(1.2); });
-});
+}, 30_000);

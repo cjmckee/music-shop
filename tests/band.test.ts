@@ -123,7 +123,7 @@ describe('finding and swapping members', () => {
     const id = s.band.poster!.answers[0]!; expect([recruit(s, id), turnDown(s)]).toEqual([false, false]); advance(s, 600); expect(recruit(s, 'vic')).toBe(false); expect(turnDown(s)).toBe(true); expect(newFaces(s)).toContain(id);
   });
   it('fills a free stage spot first, and then the sofa, which has room for everybody', () => {
-    const s = start(9); openDepartment(s); s.band.spots = 3; for (const id of OTHERS) expect(join(s, id)).toBe(true); expect(member(s, 'theo').stage).toBe(true);
+    const s = start(11); while (openDepartment(s)) { /* the whole street */ } s.band.spots = 3; for (const id of OTHERS) expect(join(s, id)).toBe(true); expect(member(s, 'theo').stage).toBe(true);
     expect([onStage(s.band).length, onSofa(s.band).length]).toEqual([3, CAST.length - 3]); expect(newFaces(s)).toEqual([]); expect(putUpPoster(s, never)).toBe(false);
   });
   it('waits when the band is away', () => { const s = start(6); s.band.poster = { total: 1, left: 0, answers: ['theo'] }; play(s, 'floor'); expect(recruit(s, 'theo')).toBe(false); expect(s.band.poster).not.toBeNull(); });
@@ -143,9 +143,13 @@ describe('finding and swapping members', () => {
   });
 });
 
-describe('brass players', () => {
+describe('players from later shops', () => {
   it('answer only once the Brass shop is open', () => { const s = start(9); expect(newFaces(s)).not.toContain('gus'); openDepartment(s); expect(newFaces(s)).toEqual(expect.arrayContaining(['gus', 'juno', 'bea'])); s.fame = 4000; expect(newFaces(s)).not.toContain('gus'); });
   it('Gus adds 1 Sound for each brass player, himself included', () => { const s = start(9), b = s.band; b.songs = []; b.spots = 4; join(s, 'gus'); expect(sound(b)).toBe(4 + 5 + 1); join(s, 'juno'); expect(sound(b)).toBe(4 + 5 + 3 + 2); move(s, 'gus'); expect(sound(b)).toBe(4 + 3); });
+  it('Wim adds 1 Sound for each string player, and Opal teaches everyone twice as fast', () => {
+    const s = start(11), b = s.band; b.songs = []; b.spots = 4; join(s, 'wim'); expect(sound(b)).toBe(4 + 2 + 1); join(s, 'theo'); expect(sound(b)).toBe(4 + 2 + 3 + 2);
+    join(s, 'opal'); trade(s, 'opal', 'theo'); gig(s); expect(member(s, 'dot').skill).toBe(2); expect(member(s, 'opal').practice).toBe(2); expect(member(s, 'theo').practice).toBe(0);
+  });
   it('Bea makes shows shorter, for the same practice', () => { const s = start(9); s.band.spots = 3; join(s, 'bea'); gig(s); expect(play(s, 'floor')).toBe(true); expect(s.band.show!.total).toBe(240); advance(s, 240); collectShow(s); expect(member(s, 'dot').skill).toBe(2); });
   it('make 4 stars possible at the last venue, but only with a full stage', () => {
     const s = start(9), b = s.band, best = (n: number) => { b.members = CAST.map(m => ({ id: m.id, skill: m.max, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: 3 }, (_, i) => ({ name: `${i}`, stars: 5 })); b.slots = 3; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, VENUES.at(-1)!)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };

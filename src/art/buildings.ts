@@ -21,10 +21,18 @@ const BUILDINGS: Record<string, (p: Pen) => void> = {
     p.e(106, 34, 50, 13, GOLD_LIGHT); p.e(106, 34, 44, 9, '#a85a10'); p.e(106, 36, 36, 6, '#6b3820'); p.e(80, 182, 78, 66, GOLD_DARK); p.e(77, 179, 72, 61, GOLD); p.e(78, 172, 52, 40, GOLD_DARK); p.e(76, 170, 46, 35, GOLD); p.e(26, 156, 6, 15, GOLD_LIGHT);
     for (let i = 0; i < 3; i++) { p.r(46 + i * 15, 92, 9, 58, GOLD_DARK); p.r(46 + i * 15, 92, 4, 58, GOLD_LIGHT); p.r(44 + i * 15, 84, 13, 8, '#fff'); }
   },
-  // only its outline shows for now, on the empty lot
   woodwind(p: Pen) {
     for (let i = 0; i < 7; i++) { const x = 8 + i * 21, y = 12 + i * 17; p.r(x, y, 20, 230 - y, '#e0a860'); p.r(x + 14, y, 6, 230 - y, '#b87c3c'); p.r(x + 3, y, 3, 230 - y, '#f8d49a'); p.e(x + 10, y + 2, 10, 5, '#f8d49a'); p.e(x + 10, y + 2, 7, 3, '#5b3a2a'); p.r(x + 19, y + 6, 2, 230 - y, '#8a5a2c'); }
     for (const y of [132, 160]) { p.r(5, y, 150, 11, '#3a9455'); p.r(5, y, 150, 3, '#6ac87a'); for (let x = 10; x < 150; x += 14) p.l(x, y + 10, x + 6, y, 1, '#fff1d0'); } p.e(14, 128, 9, 5, '#58c75a'); p.e(26, 124, 7, 5, '#6ad86a');
+    // a nest on the tallest pipe that anyone can see, and somebody at home in it
+    p.r(26, 19, 28, 6, '#8a5a2c'); p.r(29, 23, 22, 5, '#6b3820'); for (const x of [28, 35, 42, 49]) p.l(x, 24, x + 4, 19, 1, '#c98440');
+    p.e(40, 13, 6, 5.5, '#ff8f6a'); p.r(46, 12, 4, 2, GOLD); p.r(42, 10, 2, 2, INK); p.e(37, 15, 3.4, 2.6, '#d9603a');
+  },
+  // only its outline shows for now, on the empty lot
+  keys(p: Pen) {
+    for (let y = 8; y < 74; y++) { const v = Math.round((y - 8) * 1.55); p.r(Math.max(10, 118 - v), y, Math.min(110, v) - 0 + 4, 1, y < 12 ? '#ff9cc8' : '#c94a86'); } p.l(134, 24, 134, 74, 3, GOLD); p.r(6, 74, 148, 156, '#e0609c'); p.r(136, 74, 18, 156, '#b83c78'); p.r(2, 70, 156, 9, '#ff9cc8'); p.r(2, 77, 156, 3, '#a83068');
+    p.r(38, 86, 84, 36, '#fff6df'); for (const y of [93, 99, 105, 111]) p.r(42, y, 76, 1, '#8d88a5'); for (const [x, y] of [[50, 104], [64, 98], [78, 107], [92, 95], [106, 101]] as const) { p.e(x, y, 3.4, 2.6, INK); p.r(x + 2, y - 10, 1, 10, INK); }
+    p.r(2, 132, 156, 38, INK); for (let i = 0; i < 17; i++) { p.r(4 + i * 9, 134, 8, 34, '#fff'); p.r(4 + i * 9, 164, 8, 4, '#d8d4e8'); } for (let i = 0; i < 16; i++) if (i % 7 != 2 && i % 7 != 6) p.r(10 + i * 9, 134, 5, 20, INK);
   },
 };
 
@@ -72,6 +80,10 @@ const MATS: Record<string, (p: Pen) => void> = {
   brass(p) {
     p.e(13, 5, 12, 4, GOLD_DARK); p.e(13, 4.6, 11.4, 3.4, GOLD); p.e(13, 4.8, 7, 2.2, GOLD_DARK); p.e(13, 5, 5.6, 1.6, '#b8651a');
     p.r(5, 2, 6, 1, GOLD_LIGHT); p.r(3, 3, 3, 1, GOLD_LIGHT); p.r(17, 7, 4, 1, GOLD_LIGHT);
+  },
+  // a leaf fallen from the vines
+  woodwind(p) {
+    p.e(12, 5, 10, 3.8, '#58c75a'); p.r(21, 4, 4, 2, '#3a9455'); p.r(4, 5, 18, 1, '#3a9455'); for (const x of [7, 11, 15]) { p.r(x, 3, 1, 2, '#3a9455'); p.r(x, 6, 1, 2, '#3a9455'); } p.r(5, 3, 6, 1, '#a5ec9c');
   },
 };
 export const hasMat = (id: string) => id in MATS;

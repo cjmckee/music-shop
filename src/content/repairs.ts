@@ -11,8 +11,8 @@ export interface Case {
 }
 export interface Repair {
   title: string;
-  /** tune: stop the needle in the green. tighten: hold, and let go in the green. blow: tap until it flies out. */
-  job: 'tune' | 'tighten' | 'blow';
+  /** tune: stop the needle in the green. tighten: hold, and let go in the green. blow: tap until it flies out. squeak: tap the hole that leaks. */
+  job: 'tune' | 'tighten' | 'blow' | 'squeak';
   cases: Case[]; bad: string[];
 }
 
@@ -44,6 +44,17 @@ export const REPAIRS: Record<string, Repair> = {
       { stuck: 'cat', ask: 'It plays fine. It just meows on the low notes.', good: 'There she is! She says it was warm in there.' },
     ],
     bad: ['It is still in there. I have given it a name.', 'It moved a bit. I heard it move.'],
+  },
+  woodwind: {
+    title: 'It squeaks', job: 'squeak',
+    cases: [
+      { only: 'recorder', ask: 'My daughter plays it at breakfast. Stop the squeak, or stop breakfast.', good: 'No squeak! Now it is just very loud.' },
+      { only: 'clarinet', ask: 'Every mouse in the building comes when I play.', good: 'No more mice. One stayed for the music.' },
+      { only: 'sax', ask: 'I was being so smooth. Then it went eek.', good: 'Smooth again. Did you see me wink?' },
+      { ask: 'It leaks. When I play, my hat blows off.', good: 'The hat stays on! I look terrible in this hat.' },
+      { ask: 'It whistles back at me. I think it is flirting.', good: 'Quiet at last. I miss it already.' },
+    ],
+    bad: ['That was a good hole. It is a bit offended.', 'It squeaks in tune now. I will take it.'],
   },
 };
 

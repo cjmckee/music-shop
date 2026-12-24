@@ -42,8 +42,8 @@ const soldAt = (dept: string, product: string) => !!DEPARTMENTS.find(d => d.id =
 export const memberSound = (m: BandMember) => m.skill + m.grade + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
 
 export function sound(b: BandState, crowd = 0): number {
-  const on = onStage(b), strings = on.filter(m => soldAt('strings', m.product)), brass = on.filter(m => soldAt('brass', m.product)).length;
-  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (q.solo && strings.length == 1 && strings[0] == m ? q.solo : 0) + (q.crowd && crowd > BIG_CROWD ? q.crowd : 0) + (q.brass ?? 0) * brass; }, 0);
+  const on = onStage(b), strings = on.filter(m => soldAt('strings', m.product));
+  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (q.solo && strings.length == 1 && strings[0] == m ? q.solo : 0) + (q.crowd && crowd > BIG_CROWD ? q.crowd : 0) + (q.fan ? on.filter(m => soldAt(q.fan!, m.product)).length : 0); }, 0);
   const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
   // whole numbers until the end, so rounding down is exact
   return Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
@@ -75,9 +75,9 @@ export interface ShowResult { venue: Venue; stars: number; cash: number; fame: n
 export function collectShow(s: State): ShowResult | null {
   const b = s.band, show = b?.show;
   if (!b || !show || show.left > 0) return null;
-  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), improved: string[] = [], on = onStage(b);
+  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), improved: string[] = [], on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
   for (const m of on) {
-    const def = MEMBERS[m.id]!, before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * (def.quirk.learn ?? 1);
+    const def = MEMBERS[m.id]!, before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * (def.quirk.learn ?? 1) * coach;
     while (m.skill < def.max && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
     if (m.skill >= def.max) m.practice = 0;
     if (m.skill > before) improved.push(m.id);

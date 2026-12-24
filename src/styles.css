@@ -156,3 +156,12 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .blow.out .stuck{z-index:1;transform:translate(96px,-8px) rotate(20deg);transition:transform .25s}.blow.tuba.out .stuck{transform:translate(74px,14px) rotate(30deg)}
 .blow.trombone .stuck{transform:translate(calc(6px + var(--out,0)*44px),-24px)}.blow.trombone:not(.out) .stuck{clip-path:inset(0 0 0 calc(66px - var(--out,0)*44px))}.blow.trombone.out .stuck{transform:translate(84px,-34px) rotate(20deg)}
 .meter.push{margin:0}.meter.push span{height:16px;border-radius:8px}.meter.push i{background:var(--gold)}
+/* a row of holes on a wooden tube */
+.job.squeak{height:176px;align-content:space-evenly}
+.tube{display:grid;grid-template-columns:repeat(6,1fr);width:calc(100% - 16px);border:3px solid var(--line);border-radius:14px;background:#e0a860;box-shadow:inset 0 8px 0 #f8d49a,inset 0 -8px 0 #b87c3c}
+.tube button{position:relative;height:56px;display:grid;place-items:center}.tube u{width:22px;height:22px;border-radius:11px;background:var(--ink)}
+.tube .right u{background:#5fd394;box-shadow:0 0 0 3px var(--ink)}.tube .wrong u{background:var(--hot);box-shadow:0 0 0 3px var(--ink)}
+.tube i{position:absolute;left:50%;top:2px;margin-left:-12px;width:24px;height:24px;pointer-events:none;animation:toot .8s ease-out forwards}
+.puff::before,.puff::after{content:'';position:absolute;border-radius:50%;background:#fff;border:2px solid #8d88a5}.puff::before{width:16px;height:16px;left:0;top:6px}.puff::after{width:12px;height:12px;left:13px;top:1px}
+@keyframes toot{0%{transform:translateY(10px) scale(.5)}40%{opacity:1}to{transform:translateY(-34px) scale(1.1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.tube i{top:-26px}}

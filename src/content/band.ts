@@ -12,8 +12,10 @@ export interface Quirk {
   rush?: number; learn?: number;
   /** Sound added when nobody else on stage plays strings, or when the crowd is over BIG_CROWD. */
   solo?: number; crowd?: number;
-  /** Sound added for each brass player on stage. */
-  brass?: number;
+  /** 1 Sound added for everyone on stage who plays something from this shop. */
+  fan?: string;
+  /** Everyone's practice counts this many times as much. */
+  coach?: number;
   /** Shows take this share less time. */
   short?: number;
 }
@@ -37,10 +39,13 @@ export const CAST: Member[] = [
   { id: 'olive', name: 'Olive', plays: 'bongos', skill: 2, max: 4, charm: 3, level: 6, line: 'Practices at 4 am. Sorry.', quirk: { learn: 2 }, quirkText: 'Learns x2', look: { skin: '#8f5636', hair: '#3aa7f0', style: 5, top: '#a06bf0', legs: '#3f4a80' } },
   { id: 'bex', name: 'Bex', plays: 'electric', skill: 3, max: 5, charm: 3, level: 8, line: 'Only solos. Even in conversation.', quirk: { solo: 2 }, quirkText: '+2 Sound if the only strings', look: { skin: '#f0b083', hair: '#e2603b', style: 2, top: '#3b3350', legs: '#3f4a80' } },
   { id: 'vic', name: 'Vic', plays: 'electric', skill: 4, max: 5, charm: 1, level: 8, line: 'Asked to leave three villages. One was next door.', quirk: { crowd: 2 }, quirkText: '+2 Sound for crowds over 50', look: { skin: '#6b3f2a', hair: '#58b75a', style: 3, top: '#ff6a5a', legs: '#4a4468' } },
-  // brass players answer once the Brass shop is open
-  { id: 'gus', name: 'Gus', plays: 'tuba', skill: 4, max: 5, charm: 3, level: 9, line: 'Names every tuba. This one is Karen.', quirk: { brass: 1 }, quirkText: '+1 Sound per brass player', look: { skin: '#8f5636', hair: '#3b2a3f', style: 2, top: '#3aa7f0', legs: '#4a4468' } },
+  // anyone answers only once the shop with their favorite is open
+  { id: 'gus', name: 'Gus', plays: 'tuba', skill: 4, max: 5, charm: 3, level: 9, line: 'Names every tuba. This one is Karen.', quirk: { fan: 'brass' }, quirkText: '+1 Sound per brass player', look: { skin: '#8f5636', hair: '#3b2a3f', style: 2, top: '#3aa7f0', legs: '#4a4468' } },
   { id: 'juno', name: 'Juno', plays: 'trumpet', skill: 2, max: 5, charm: 5, level: 9, line: 'Announces own arrival. With the trumpet.', quirk: { fame: .1 }, quirkText: '+10% fame', look: { skin: '#c98253', hair: '#58b75a', style: 0, top: '#f4f1ff', legs: '#5b3a4a' } },
   { id: 'bea', name: 'Bea', plays: 'trombone', skill: 3, max: 4, charm: 2, level: 9, line: 'Needs more room than anyone else. Takes it.', quirk: { short: .2 }, quirkText: 'Shows take 20% less time', look: { skin: '#f0b083', hair: '#e2603b', style: 5, top: '#58b75a', legs: '#7a5a3a' } },
+  { id: 'pip', name: 'Pip', plays: 'sax', skill: 3, max: 5, charm: 5, level: 11, line: 'Winks mid-solo. Has walked off a stage.', quirk: { fame: .15 }, quirkText: '+15% fame', look: { skin: '#6b3f2a', hair: '#f2b33d', style: 6, top: '#ff8fb8', legs: '#7a5a3a' } },
+  { id: 'opal', name: 'Opal', plays: 'clarinet', skill: 4, max: 5, charm: 2, level: 11, line: 'Taught by a snake. The snake was stricter.', quirk: { coach: 2 }, quirkText: 'Everyone learns x2', look: { skin: '#ffd3ae', hair: '#3b2a3f', style: 1, top: '#4a4468', legs: '#3f4a80' } },
+  { id: 'wim', name: 'Wim', plays: 'recorder', skill: 1, max: 5, charm: 4, level: 11, line: 'Only plays Hot Cross Buns. It is devastating.', quirk: { fan: 'strings' }, quirkText: '+1 Sound per string player', look: { skin: '#f0b083', hair: '#f2b33d', style: 0, top: '#38c7c0', legs: '#5b3a4a' } },
 ];
 export const MEMBERS: Record<string, Member> = Object.fromEntries(CAST.map(m => [m.id, m]));
 
