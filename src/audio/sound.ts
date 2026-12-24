@@ -9,6 +9,16 @@ export function tone(midi: number, length = .12, type: OscillatorType = 'square'
   o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12); g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(.0001, t + length);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + length);
 }
+/** A low hum that goes on until it is stopped. set: how loud and wobbly, 0 to 1. It fades by itself when nobody sets it for a moment, so a hidden page is quiet. */
+export function hum() {
+  if (!on || !ac) return { set(_: number) {}, stop() {} };
+  const audio = ac, g = audio.createGain(), a = audio.createOscillator(), b = audio.createOscillator(); a.type = b.type = 'triangle'; a.frequency.value = b.frequency.value = 110; g.gain.value = 0;
+  a.connect(g); b.connect(g); g.connect(audio.destination); a.start(); b.start(); let off = false;
+  return {
+    set(amount: number) { if (off) return; const t = audio.currentTime; b.frequency.setTargetAtTime(110 + amount * 9, t, .05); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(amount * .05, t, .04); g.gain.setTargetAtTime(0, t + .3, .08); },
+    stop() { if (off) return; off = true; const t = audio.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .03); a.stop(t + .2); b.stop(t + .2); },
+  };
+}
 /** A crowd: many short claps made of noise, more of them for more stars. */
 function clap(stars: number) {
   if (!on || !ac) return;

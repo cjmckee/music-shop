@@ -1,0 +1,15 @@
+/* a screen with a wobbly line, what is humming, and a big round knob */
+.job.turn{height:232px;grid-template-columns:1fr 1.25fr;grid-template-rows:94px 138px}
+.turn canvas{grid-column:1/-1;width:306px;height:90px;margin-top:6px;border:3px solid var(--line);border-radius:10px;image-rendering:pixelated}
+.turn .what{position:relative}
+.knob{position:relative;width:138px;height:138px;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.knob:focus-visible{outline:3px solid var(--gold);outline-offset:-2px}
+.knob u{position:absolute;left:65px;top:3px;width:8px;height:8px;border-radius:2px;background:#c3c9de;transform-origin:4px 66px}
+.knob .on{background:#a06bf0}.knob .hot{background:#ff9c8a}.knob .hot.on{background:#d63d3f}
+.knob b{position:absolute;inset:18px;border:3px solid var(--line);border-radius:50%;background:#57506e;box-shadow:0 5px 0 #0003,inset 0 -7px 0 #3f3858,inset 0 5px 0 #7a7296}
+.knob s{position:absolute;inset:12px;border-radius:50%;background:#6d668a}.knob s::before{content:'';position:absolute;left:50%;top:-9px;width:12px;height:34px;margin-left:-6px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--line)}
+.knob.idle b{animation:turn-me 1.6s ease-in-out infinite}
+.turn.good .knob b{background:#2f9d63;box-shadow:0 5px 0 #0003,inset 0 -7px 0 #1f7a4a,inset 0 5px 0 #5fd394}.turn.good .knob s{background:#5fd394}
+.turn.bad .what .px{animation:burst .3s}
+.turn.bad .what i{position:absolute;left:50%;top:-6px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #8d88a5}.turn.bad .what i:nth-of-type(2){width:15px;height:15px;margin:-10px 0 0 13px}.turn.bad .what i:nth-of-type(3){width:15px;height:15px;margin:-5px 0 0 -13px}
+@keyframes turn-me{0%,55%,to{transform:none}65%,85%{transform:rotate(16deg)}75%{transform:rotate(4deg)}}
