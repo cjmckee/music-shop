@@ -36,7 +36,8 @@ function Hud() {
 /** One goal at a time: the shop's, the band's on its own tab, or the noise in the garage until someone looks. When the shop runs out of goals, the band's show there too. */
 function GoalBar() {
   const noise = bandWaiting(state) && { goal: NOISE_GOAL, done: false, have: 0, need: 1 }, own = bandGoal(state), v = (onBand() ? null : noise || currentGoal(state)) ?? (own && { ...own, have: 0, need: 1 });
-  if (!v) return <div id="goal"><Pic id="star" size={28} /><b>You finished every goal. The cat is impressed.</b></div>;
+  // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
+  if (!v) return null;
   return <button id="goal" class={v.done ? 'done' : ''} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><b>{v.goal.text}</b><span>{v.done ? 'Claim ' + money(v.goal.cash) : v.need > 1 ? `${v.have} of ${v.need}` : money(v.goal.cash)}</span></button>;
 }
 

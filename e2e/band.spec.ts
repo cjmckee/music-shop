@@ -217,3 +217,14 @@ test('the shop shows the band\'s goal once its own are finished', async ({ page 
   await expect(page.locator('#goal')).toContainText('Write a song');
   await expect(page.locator('#street')).toBeVisible();
 });
+
+test('the goal bar goes away when nothing is left, on both tabs', async ({ page }) => {
+  await start(page, s => { named(s); s.goal.index = 99; s.band!.goal = 99; });
+  await expect(page.locator('#tabs')).toBeVisible();
+  await expect(page.locator('#goal')).toHaveCount(0);
+  await tab(page, 'Band');
+  await expect(page.locator('.band')).toBeVisible();
+  await expect(page.locator('#goal')).toHaveCount(0);
+  // the tabs still sit at the very bottom
+  expect(await page.locator('#tabs').evaluate(e => Math.round(innerHeight - e.getBoundingClientRect().bottom))).toBe(0);
+});

@@ -289,7 +289,7 @@ Chosen from four looks, still playable side by side in `docs/mockup/looks.html`.
 ## Interface rules (from the mockup)
 
 - **The interface grows with the game.** There are no tabs on opening day. The Band tab appears with the band, and the Book tab after that.
-- **One goal at a time**, always visible above the tabs. It doubles as the tutorial, and tapping it gives a hint.
+- **One goal at a time**, visible above the tabs. It doubles as the tutorial, and tapping it gives a hint. With no goal left the bar disappears, and comes back when there is a new one. One-off goals and other news can use the same place.
 - **Everything about the shop starts with a tap on the street.** Details slide up from the bottom, within thumb reach.
 - **If it needs explaining, fix the design first.** Show a number, picture or state, not a sentence about it. Never repeat in words what the screen already shows. Jokes are welcome where a character is talking.
 - **One button size, one format.** Buttons in a row are all the same size: a verb on top, then cost, then time (`$480`, a clock, `1:30`). Rewards show cash, then fame with its own small star. Cash is green and fame is purple everywhere, so gold stars always mean a rating or something to tap. A button you cannot use is greyed out and still shows only that. Use `Act` in `src/ui/bits.tsx`.
