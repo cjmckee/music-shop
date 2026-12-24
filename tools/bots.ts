@@ -4,17 +4,20 @@ import type { Product } from '../src/content/departments.ts';
 import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type State } from '../src/sim/state.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import { help, improve, nextDepartment, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
-import { claimGoal } from '../src/sim/goals.ts';
+import { claimBandGoal, claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { FIRST_REQUESTS, inStock, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
-import { BAND_LEVEL } from '../src/content/fame.ts';
+import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
+import { MEMBERS } from '../src/content/band.ts';
+import { VENUES } from '../src/content/venues.ts';
+import * as band from '../src/sim/band.ts';
 
 const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
 
-export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean }
+export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean; /** Leaves the garage alone, to see what the shop does by itself. */ shopOnly?: boolean }
 export interface Mark { played: number; clock: number; level: number }
 const LOOK = 4; // the robot acts every few seconds, like a relaxed person
 
@@ -24,6 +27,44 @@ function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string 
   const nd = nextDepartment(s);
   if (nd) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.name });
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
+}
+
+/** Puts whoever adds the most Sound on stage. */
+function bestLineup(s: State) {
+  const b = s.band!;
+  for (const m of band.onSofa(b)) {
+    if (band.canMove(b, m.id)) { band.move(s, m.id); continue; }
+    const worst = [...band.onStage(b)].sort((x, y) => band.memberSound(x) - band.memberSound(y))[0]!;
+    if (band.memberSound(m) > band.memberSound(worst)) band.trade(s, m.id, worst.id);
+  }
+}
+
+/** Runs the band like a player who looks in on it whenever something is ready. Returns whether it bought something. */
+function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: string) => void): boolean {
+  if (band.bandWaiting(s)) band.formBand(s, 'Robots');
+  const b = s.band; if (!b) return false;
+  const done = band.collectShow(s); if (done?.opened) mark(done.opened.name);
+  band.collectSong(s, rnd, helps && rnd() < .8); band.write(s);
+  while (claimBandGoal(s)) { /* as above */ }
+  if (band.canChange(b)) {
+    if (b.poster && b.poster.left <= 0) {
+      const limit = (id: string) => MEMBERS[id]!.max * 2 + MEMBERS[id]!.skill, best = [...b.poster.answers].sort((x, y) => limit(y) - limit(x))[0]!;
+      const out = [...b.members].sort((x, y) => limit(x.id) - limit(y.id))[0]!;
+      if (!band.isFull(b)) band.recruit(s, best); else if (limit(best) > limit(out.id)) band.recruit(s, best, out.id); else band.turnDown(s);
+    }
+    // the goals suggest a first show before anything else
+    if (b.stats.shows) for (const m of b.members) {
+      const now = band.soundWith(b, m.id, m), top = band.choices(s, m.id).sort((x, y) => band.soundWith(b, m.id, y) - band.soundWith(b, m.id, x))[0];
+      if (top && band.soundWith(b, m.id, top) > now) band.give(s, m.id, top.product);
+    }
+    bestLineup(s);
+    // whatever brings the most fame a minute, or the newest venue once it gives 2 stars
+    const worth = (v: typeof VENUES[number]) => band.reward(b, v, band.starsAt(b, v)).fame / v.time;
+    const go = VENUES.slice(0, b.venues).filter(v => s.cash >= v.cost * 2).sort((x, y) => worth(y) - worth(x))[0];
+    if (go) band.play(s, go.id);
+  }
+  const spot = band.nextSpot(b), wants = [spot && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null, !b.poster && band.newFaces(s).length && (b.members.length < b.spots || b.members.some(m => MEMBERS[m.id]!.max < 4)) ? { cost: band.posterCost(b), buy: () => band.putUpPoster(s, rnd) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
+  return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();
 }
 
 export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark> {
@@ -55,6 +96,8 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
       if (best) order(s, i, best.j);
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
+    if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
+    for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);
     const next = nextUnlock(s);
     if (next && s.cash >= next.cost * 1.1 && next.buy()) mark(next.name, t);
     const ups = s.depts.flatMap((d, i) => [
@@ -64,7 +107,7 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
     ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (!next && marks['Band arrives']) break;
+    if (marks['Fame level 8'] && (bot.shopOnly || marks['Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0 };
   return marks;
@@ -79,5 +122,7 @@ export function typical(bot: Bot, maxHours: number, runs = 9): Record<string, Ma
 export const BOTS: Bot[] = [
   { name: 'Plays constantly, helps customers', helps: true, accuracy: 0.9, online: () => true },
   { name: 'Plays constantly, never helps', helps: false, accuracy: 0, online: () => true },
+  { name: 'Helps customers, shop only', helps: true, accuracy: 0.9, online: () => true, shopOnly: true },
+  { name: 'Never helps, shop only', helps: false, accuracy: 0, online: () => true, shopOnly: true },
   { name: '10 min, then 3 min every 45 min', helps: true, accuracy: 0.9, online: t => t < 600 || (t % 86400 < 57600 && t % 2700 < 180) },
 ];
