@@ -70,7 +70,7 @@ describe('quality', () => {
   it('raises the cost and the price for orders, sales and helped customers', () => {
     const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; expect(improve(s, 0, 0)).toBe(true);
     expect(orderCost(d, p)).toBe(150);
-    let cash = s.cash; expect(help(s, 'ukulele', 'ukulele')).toBe(27); expect(s.cash).toBe(cash + 27);
+    let cash = s.cash; expect(help(s, 'ukulele', 'ukulele')).toBe(32); expect(s.cash).toBe(cash + 32);
     cash = s.cash; const e = advance(s, 9); expect(s.cash).toBe(cash + 27); expect(e[0]).toMatchObject({ type: 'sale', cash: 27 });
   });
   it('stops at Custom, costs more each time, and needs the product unlocked', () => {
@@ -84,7 +84,7 @@ describe('quality', () => {
 });
 
 describe('helping customers', () => {
-  it('pays the normal price and 2 fame for the right item', () => { const s = newGame(0); expect(help(s, 'ukulele', 'ukulele')).toBe(18); expect([s.cash, s.fame, s.depts[0]!.shelves[0]!.stock]).toEqual([118, 2, 4]); });
+  it('pays 20% extra and 3 fame for the right item', () => { const s = newGame(0); expect(help(s, 'ukulele', 'ukulele')).toBe(22); expect([s.cash, s.fame, s.depts[0]!.shelves[0]!.stock]).toEqual([122, 3, 4]); });
   it('makes no sale for the wrong item', () => { const s = newGame(0); expect(help(s, 'ukulele', 'cat')).toBe(0); expect([s.cash, s.fame, s.depts[0]!.shelves[0]!.stock]).toEqual([100, 0, 5]); });
   it('makes no sale if the last one was sold in the meantime', () => { const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 0; expect(help(s, 'ukulele', 'ukulele')).toBe(0); expect(s.cash).toBe(100); });
   it('offers three different choices including the right one', () => {

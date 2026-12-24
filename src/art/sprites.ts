@@ -28,6 +28,14 @@ const ART = {
 
 export type SpriteId = keyof typeof ART;
 
+let grumpyFace: HTMLCanvasElement | undefined;
+/** Small enough to float above a head without scaling. */
+export const grumpy = () => grumpyFace ??= sprite(17, 16, p => {
+  p.e(8.5, 8, 7.4, 6.9, '#f0503f'); p.r(4, 3, 4, 1, '#ff9a8a');
+  p.r(3, 5, 2, 1, INK); p.r(4, 6, 3, 1, INK); p.r(12, 5, 2, 1, INK); p.r(10, 6, 3, 1, INK);
+  p.r(5, 7, 2, 2, INK); p.r(10, 7, 2, 2, INK); p.r(6, 11, 5, 1, INK); p.r(5, 12, 1, 1, INK); p.r(11, 12, 1, 1, INK);
+});
+
 // Better grades repaint the same drawing: Standard gets a new color, Pro is pearl and gold,
 // and Custom is midnight purple with gold stars. The first list holds the original colors.
 const PEARL = '#f1ebff', PEARL_DARK = '#b9a9e6', NIGHT = '#5a46b8', NIGHT_DARK = '#3b2d85';

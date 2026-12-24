@@ -6,7 +6,8 @@ import { deptDef, type State } from './state.ts';
 export const REQUEST_EVERY = 25;
 export const FIRST_REQUESTS = [2.5, 9, 14];
 export const MAX_WAITING = 3;
-export const PATIENCE = 75;
+/** Seconds before someone gives up waiting. */
+export const PATIENCE = 60;
 
 export interface Request { wanted: string; clue: string; choices: string[] }
 

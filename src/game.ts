@@ -6,7 +6,7 @@ import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import { claimGoal, currentGoal } from './sim/goals.ts';
-import { gradeOfProduct, makeRequest, type Request } from './sim/requests.ts';
+import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
 import { notify, open, pop, replaceState, save, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
@@ -36,9 +36,8 @@ function show(events: SimEvent[]) {
 
 function comeBack() {
   const r = catchUp(state, Date.now()); changed();
-  if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) { finishServing(); open({ kind: 'away', report: r }); }
+  if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) open({ kind: 'away', report: r });
 }
-const finishServing = () => { const s = ui.sheet; if (s && 'actor' in s) scene.crowd.back(s.actor); };
 
 export const game = {
   start(s: Scene) {
@@ -67,15 +66,16 @@ export const game = {
 
   serve(actor: Actor) {
     if (actor.mode != 'ask') return; sfx.tap();
-    if (actor.kind == 'tune') { scene.crowd.serve(actor); return open({ kind: 'tune', actor }); }
-    const request = makeRequest(state, actor.dept, Math.random, lastClue); scene.crowd.serve(actor);
-    if (!request) return open({ kind: 'empty', actor }); lastClue = request.clue; open({ kind: 'request', actor, request });
+    if (actor.kind == 'tune') return open({ kind: 'tune', actor });
+    // coming back to someone finds them wanting the same thing, unless it has sold out
+    if (!actor.request || !inStock(state).includes(actor.request.wanted)) actor.request = makeRequest(state, actor.dept, Math.random, lastClue);
+    if (!actor.request) return open({ kind: 'empty', actor });
+    lastClue = actor.request.clue; open({ kind: 'request', actor, request: actor.request });
   },
-  answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted)); changed(); return paid; },
+  answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted), !paid); changed(); return paid; },
   tune(actor: Actor, good: boolean) { const tip = act.tune(state, good); scene.crowd.done(actor, null); changed(); return tip; },
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
-  closed() { finishServing(); },
 
   tapGoal() {
     const v = currentGoal(state); if (!v) return;

@@ -67,7 +67,7 @@ test('helping: the right answer pays and the wrong one does not', async ({ page 
     const clue = (await page.locator('.say').innerText()).trim();
     const id = Object.values(PRODUCTS).find(p => p.clues.includes(clue))!.id, before = await saved(page);
     await page.locator(right ? `[data-item=${id}]` : `.pick:not([data-item=${id}])`).first().click();
-    await expect(page.locator('.pay')).toHaveText(right ? `+$${PRODUCTS[id]!.sell} +2 fame` : 'No sale');
+    await expect(page.locator('.pay')).toHaveText(right ? `+$${Math.round(PRODUCTS[id]!.sell * 1.2)} +3 fame` : 'No sale');
     const after = await saved(page);
     expect(after.stats.helped - before.stats.helped).toBe(right ? 1 : 0);
     expect(after.stats.missed - before.stats.missed).toBe(right ? 0 : 1);
@@ -82,6 +82,21 @@ test('a customer on the street can be tapped', async ({ page }) => {
     await tapStreet(page, 84, -5);
     await expect(page.locator('.pick').first()).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 20_000 });
+});
+
+test('a customer can be closed and opened again, and still wants the same thing', async ({ page }) => {
+  await start(page, s => s.depts[0]!.shelves.forEach(x => { x.open = true; x.stock = 9; }));
+  const clues: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await expect(async () => {
+      await press(page, 'Help a customer');
+      await expect(page.locator('.say')).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: i ? 2000 : 20_000 });
+    clues.push(await page.locator('.say').innerText());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#sheet')).toHaveCount(0);
+  }
+  expect(new Set(clues).size).toBe(1);
 });
 
 test('unlock, upgrade and build Percussion', async ({ page }) => {

@@ -51,7 +51,7 @@ function SheetFrame({ s }: { s: Sheet }) {
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
-    addEventListener('keydown', key); return () => { removeEventListener('keydown', key); game.closed(); before?.focus?.({ preventScroll: true }); };
+    addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);
   return <><div id="shade" onClick={() => open(null)} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }

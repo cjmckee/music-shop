@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sfx, tone, wake } from '../audio/sound.ts';
+import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, TUNE_ASK, TUNE_BAD, TUNE_GOOD, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
@@ -90,7 +91,7 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
       const joke = NOT_FOR_SALE.find(j => j.id == id), mood = !picked ? '' : id == picked ? right ? 'good' : 'bad' : id == request.wanted ? 'was' : 'off';
       return <button key={id} data-item={id} class={'pick ' + mood} disabled={!!picked} onClick={() => { setPaid(game.answer(actor, request, id)); setPicked(id); }}><Pic id={id} grade={gradeOfProduct(state, id)} size={72} />{joke?.name ?? PRODUCTS[id]!.name}<small>{joke ? 'Not for sale' : money(unitPrice(PRODUCTS[id]!, gradeOfProduct(state, id)))}</small></button>;
     })}</div>
-    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <>+{money(paid)} <em>+2 fame</em></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
+    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <>+{money(paid)} <em>+{HELP_FAME} fame</em></> : 'No sale'}</div>{reply}{right && <small>Includes 20% extra for your help</small>}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
   </>;
 }
 
@@ -102,7 +103,7 @@ export function TuneSheet({ actor }: { actor: Actor }) {
   }, [result]);
   const stop = () => { const off = at.current - 50, good = Math.abs(off) < 7; tone(69 + off / 12, .6, 'triangle', .15); setTimeout(good ? sfx.good : sfx.bad, 450); setResult({ good, tip: game.tune(actor, good) }); };
   return <><Title>Tune it up</Title><div class="ask"><Face look={actor.look} /><div class="say">{ask}</div></div><div class="gauge"><i ref={needle} /></div>
-    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} tip {result.good && <em>+2 fame</em>}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop in the green</button>}</>;
+    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} tip {result.good && <em>+{HELP_FAME} fame</em>}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop in the green</button>}</>;
 }
 
 export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Title><div class="ask"><Face look={actor.look} /><div class="say">Your shelves are empty. Is this an art gallery?</div></div><button class="btn wide" onClick={() => open({ kind: 'dept', dept: actor.dept })}>Order something</button></>;

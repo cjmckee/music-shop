@@ -1,4 +1,5 @@
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
+import { HELP_FAME, HELP_PRICE } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from './rules.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
@@ -58,18 +59,18 @@ export function improve(s: State, dept: number, shelf: number): boolean {
   return true;
 }
 
-/** Right: the item sells at its normal price with 2 fame. Wrong: no sale at all. */
+/** Right: they pay extra and give extra fame. Wrong: no sale at all. */
 export function help(s: State, wanted: string, picked: string): number {
   const sh = s.depts.flatMap(d => d.shelves.map((shelf, i) => ({ shelf, id: deptDef(d).products[i]!.id }))).find(x => x.id == wanted)?.shelf;
   if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
-  const price = unitPrice(PRODUCTS[wanted]!, sh.grade);
-  sh.stock--; s.cash += price; s.fame += 2; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
+  const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * HELP_PRICE);
+  sh.stock--; s.cash += price; s.fame += HELP_FAME; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
   return price;
 }
 
 /** A small tip, three times as big if the note is right. */
 export function tune(s: State, good: boolean): number {
   const tip = 8 * fameLevel(s.fame) * (good ? 3 : 1);
-  s.cash += tip; s.fame += good ? 2 : 0; s.stats.tuned++; s.stats.earned += tip;
+  s.cash += tip; s.fame += good ? HELP_FAME : 0; s.stats.tuned++; s.stats.earned += tip;
   return tip;
 }

@@ -1,7 +1,7 @@
 import { GOLD, INK } from '../art/draw.ts';
 import { building, outline, tree, van } from '../art/buildings.ts';
 import { person, type Look } from '../art/people.ts';
-import { art } from '../art/sprites.ts';
+import { art, grumpy } from '../art/sprites.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -9,6 +9,7 @@ import { nextDepartment } from '../sim/actions.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { orderSize } from '../sim/rules.ts';
 import { money } from '../ui/format.ts';
+import { PATIENCE } from '../sim/requests.ts';
 import type { Actor, Crowd } from './crowd.ts';
 
 export const LOT = 170, GARAGE = -112, GROUND = 46;
@@ -90,7 +91,8 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
 function customer(f: Frame, a: Actor, x: number, y: number) {
   const { g } = f, walking = a.mode == 'in' || a.mode == 'out'; g.globalAlpha = a.fade;
   R(g, x - 6, y - 1, 12, 2, '#0003'); g.save(); g.translate(x, y - 25); if (a.dir < 0) g.scale(-1, 1); g.drawImage(person(a.look, walking ? 1 + Math.floor(a.step) % 2 : 0), -9, 0); g.restore();
-  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16); g.globalAlpha = 1;
+  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16);
+  if (a.grumpy) g.drawImage(grumpy(), x - 8, y - 43 + (f.still ? 0 : Math.floor(a.step) % 2)); g.globalAlpha = 1;
 }
 
 export function drawStreet(f: Frame) {
@@ -118,7 +120,11 @@ export function drawStreet(f: Frame) {
     hits.push([lot, gy - 200, 160, 200, () => taps.build()]);
   }
   for (const a of crowd.actors) customer(f, a, X(a.dept * LOT + a.x), gy + 11);
-  for (const a of crowd.actors) if (a.mode == 'ask') { const x = X(a.dept * LOT + a.x); bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.kind == 'tune' ? 'note' : '?', a.kind == 'tune' ? '#a06bf0' : '#fff'); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]); }
+  for (const a of crowd.actors) if (a.mode == 'ask') {
+    // the bubble warms up as their patience runs out
+    const x = X(a.dept * LOT + a.x), left = 1 - a.wait / PATIENCE, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.kind == 'tune' ? '#a06bf0' : '#fff';
+    bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.kind == 'tune' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
+  }
   hits.push(...f.crateHits);
   // arrows towards things waiting off screen
   for (const side of [-1, 1] as const) {
