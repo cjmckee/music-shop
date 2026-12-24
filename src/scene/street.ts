@@ -41,7 +41,8 @@ export const timeOfDay = (hour: number): keyof typeof SKIES => hour >= 7 && hour
 
 /** Is there still something to build at the end of the street? */
 const hasLot = (s: State) => !!(nextDepartment(s) ?? NEXT_LOT);
-export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + 6)];
+/** How far the camera goes. A finished street ends just past the last tree. */
+export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
 export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
 
 type G = CanvasRenderingContext2D;

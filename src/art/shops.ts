@@ -1,4 +1,5 @@
 import type { Pen } from './draw.ts';
+import { orchestra } from './shops/orchestra.ts';
 import { woodwind } from './shops/woodwind.ts';
 
 /** How a product is repainted for Standard, Pro and Custom. from: the original colors. stars: where Custom gets its gold ones. */
@@ -20,4 +21,4 @@ export interface ShopArt {
   finishes: Record<string, Finish>;
 }
 
-export const SHOP_ART: Record<string, ShopArt> = { woodwind };
+export const SHOP_ART: Record<string, ShopArt> = { woodwind, orchestra };
