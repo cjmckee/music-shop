@@ -22,12 +22,6 @@ const BUILDINGS: Record<string, (p: Pen) => void> = {
     p.e(106, 34, 50, 13, GOLD_LIGHT); p.e(106, 34, 44, 9, '#a85a10'); p.e(106, 36, 36, 6, '#6b3820'); p.e(80, 182, 78, 66, GOLD_DARK); p.e(77, 179, 72, 61, GOLD); p.e(78, 172, 52, 40, GOLD_DARK); p.e(76, 170, 46, 35, GOLD); p.e(26, 156, 6, 15, GOLD_LIGHT);
     for (let i = 0; i < 3; i++) { p.r(46 + i * 15, 92, 9, 58, GOLD_DARK); p.r(46 + i * 15, 92, 4, 58, GOLD_LIGHT); p.r(44 + i * 15, 84, 13, 8, '#fff'); }
   },
-  // only its outline shows for now, on the empty lot
-  keys(p: Pen) {
-    for (let y = 8; y < 74; y++) { const v = Math.round((y - 8) * 1.55); p.r(Math.max(10, 118 - v), y, Math.min(110, v) - 0 + 4, 1, y < 12 ? '#ff9cc8' : '#c94a86'); } p.l(134, 24, 134, 74, 3, GOLD); p.r(6, 74, 148, 156, '#e0609c'); p.r(136, 74, 18, 156, '#b83c78'); p.r(2, 70, 156, 9, '#ff9cc8'); p.r(2, 77, 156, 3, '#a83068');
-    p.r(38, 86, 84, 36, '#fff6df'); for (const y of [93, 99, 105, 111]) p.r(42, y, 76, 1, '#8d88a5'); for (const [x, y] of [[50, 104], [64, 98], [78, 107], [92, 95], [106, 101]] as const) { p.e(x, y, 3.4, 2.6, INK); p.r(x + 2, y - 10, 1, 10, INK); }
-    p.r(2, 132, 156, 38, INK); for (let i = 0; i < 17; i++) { p.r(4 + i * 9, 134, 8, 34, '#fff'); p.r(4 + i * 9, 164, 8, 4, '#d8d4e8'); } for (let i = 0; i < 16; i++) if (i % 7 != 2 && i % 7 != 6) p.r(10 + i * 9, 134, 5, 20, INK);
-  },
 };
 
 const shopWindow = (p: Pen, c: { wall: string; stripe: string; trim: string }) => {
