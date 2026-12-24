@@ -161,3 +161,26 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
   await expect(page.locator('.set .stars')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Room for another song/ })).toBeDisabled();
 });
+
+test('a poster brings new people, who wait until someone picks', async ({ page }) => {
+  await start(page, s => { named(s); s.fame = 1400; s.cash = 20_000; });
+  await tab(page, 'Band');
+  await page.getByRole('button', { name: /^Put up a poster/ }).click();
+  await expect(page.getByRole('button', { name: /^The poster is up/ })).toBeDisabled();
+  await page.evaluate(key => { const s = JSON.parse(localStorage.getItem(key)!); s.band.poster.left = 0; s.seen += 60_000; localStorage.setItem(key, JSON.stringify(s)); sessionStorage.setItem('poster', JSON.stringify(s)); }, 'music-shop-save');
+  // the page saves over it on closing, so put it back before the game starts
+  await page.addInitScript(() => { const s = sessionStorage.getItem('poster'); if (s) { sessionStorage.removeItem('poster'); localStorage.setItem('music-shop-save', s); } });
+  await page.reload();
+  await tab(page, 'Band');
+  await page.getByRole('button', { name: 'See who came' }).click();
+  await expect(page.locator('.who')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await press(page, 'Boxes');
+  await page.getByRole('button', { name: /^Make a stage spot/ }).click();
+  await page.getByRole('button', { name: 'See who came' }).click();
+  await page.getByRole('button', { name: /^Pick / }).first().click();
+  await expect(page.locator('#sheet')).toHaveCount(0);
+  const s = await saved(page), b = s.band!;
+  expect([b.spots, b.members.length, b.members[2]!.stage, b.poster, b.posters]).toEqual([3, 3, true, null, 1]);
+  await expect(page.getByRole('button', { name: /^Put up a poster/ })).toContainText('$4,000');
+});

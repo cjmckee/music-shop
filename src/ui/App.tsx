@@ -13,7 +13,7 @@ import { bandGoal, currentGoal } from '../sim/goals.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, MeetSheet, NewSongSheet, MemberSheet, ReviewSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
+import { BandPanel, FacesSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, RoomSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { JamSheet } from './song.tsx';
@@ -57,6 +57,8 @@ function Content({ s }: { s: Sheet }) {
     case 'shows': return <ShowsSheet />;
     case 'member': return <MemberSheet id={s.id} />;
     case 'swap': return <SwapSheet id={s.id} />;
+    case 'faces': return <FacesSheet />;
+    case 'room': return <RoomSheet id={s.id} />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
     case 'jam': return <JamSheet />;

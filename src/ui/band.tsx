@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, FOUNDERS, MEMBERS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { BAND_NAMES, FOUNDERS, MEMBERS, NAME_LENGTH, POSTER_SECONDS, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, choices, cleanName, memberSound, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, choices, cleanName, memberSound, newFaces, nextSpot, onSofa, onStage, posterCost, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
@@ -32,7 +32,7 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing } = b, slot = slotCost(b);
+  const b = state.band!, { show, writing, poster } = b, slot = slotCost(b);
   return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span></div>
     <div class="two">
       {!show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
@@ -43,6 +43,9 @@ export function BandPanel() {
           : <button class="btn gold" onClick={() => open({ kind: 'jam' })}>Finish the song</button>}
     </div>
     <div class="set"><div class="top"><h3>Setlist</h3>{slot != null && <button class="slot" disabled={state.cash < slot} aria-label={`Room for another song, ${money(slot)}`} onClick={() => game.openSlot()}>+ {money(slot)}</button>}</div>{setlist(b).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div>
+    {poster ? poster.left ? <button class="btn wide" disabled aria-label={`The poster is up, ${duration(poster.left)}`}><Pic id="poster" size={24} /><small><Time s={poster.left} /></small></button>
+      : <button class="btn hot wide" onClick={() => open({ kind: 'faces' })}>See who came</button>
+      : newFaces(state).length > 0 && <button class="btn alt wide" disabled={state.cash < posterCost(b)} onClick={() => game.putUpPoster()}>Put up a poster<small><span>{money(posterCost(b))}</span><Time s={POSTER_SECONDS} /></small></button>}
   </section>;
 }
 
@@ -100,4 +103,21 @@ export function SpotSheet() {
   const ready = fameLevel(state.fame) >= next.level;
   return <><Title>Move the boxes</Title><div class="center"><Pic id="crate" size={96} /></div>
     <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <span class="time"><Pic id="star" size={16} />Fame level {next.level}</span>}</small></button></>;
+}
+
+/** Someone who could join. */
+function Newcomer({ id, pick }: { id: string; pick?: () => void }) {
+  const m = MEMBERS[id]!;
+  return <div class="row who"><Portrait id={id} size={62} /><div><h3>{m.name} <small>{PRODUCTS[m.plays]!.name}</small></h3><div class="mini"><span>Skill</span><Pips level={m.skill} of={m.max} /><span>Charm</span><Pips level={m.charm} of={m.charm} /></div></div>
+    {pick && <button class="btn act" disabled={!canChange(state.band)} aria-label={`Pick ${m.name}`} onClick={pick}>Pick</button>}<p>{m.line} <b>{m.quirkText}.</b></p></div>;
+}
+
+export function FacesSheet() {
+  return <><Title>Fresh faces</Title>{state.band!.poster?.answers.map(id => <Newcomer key={id} id={id} pick={() => game.recruit(id)} />)}
+    <button class="btn alt wide" onClick={() => game.turnDown()}>None of these</button></>;
+}
+
+export function RoomSheet({ id }: { id: string }) {
+  const b = state.band!, go = (out: string) => game.recruit(id, out);
+  return <><Title>Make room for {MEMBERS[id]!.name}</Title><Newcomer id={id} /><h3>Stage</h3><Choose who={onStage(b)} pick={go} /><h3>Sofa</h3><Choose who={onSofa(b)} pick={go} /></>;
 }

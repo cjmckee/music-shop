@@ -43,7 +43,8 @@ export class Garage {
     R(SOFA_W + 8, wall, 18, 24, INK); R(SOFA_W + 9, wall + 1, 16, 22, '#ffc53d'); T('LOUD', SOFA_W + 17, wall + 6, 8, INK); g.drawImage(art('electric'), SOFA_W + 11, wall + 9, 12, 12);
     R(w - 35, wall, 28, 20, INK); R(w - 34, wall + 1, 26, 18, sky[1]); R(w - 34, wall + 1, 26, 6, sky[0]); R(w - 22, wall + 1, 2, 18, INK);
     // the sofa, for anyone resting
-    for (const x of [SOFA_W + 10, SOFA_W + 34]) { R(x, floor - 18, 17, 19, INK); R(x + 1, floor - 17, 15, 17, '#4a3f5c'); E(x + 8, floor - 7, 5, 5, INK); E(x + 8, floor - 7, 3, 3, '#6a5f80'); R(x + 3, floor - 15, 2, 1, '#ff6a5a'); }
+    // on a small phone the amps would hide the poster
+    if (floor > 60) for (const x of [SOFA_W + 10, SOFA_W + 34]) { R(x, floor - 18, 17, 19, INK); R(x + 1, floor - 17, 15, 17, '#4a3f5c'); E(x + 8, floor - 7, 5, 5, INK); E(x + 8, floor - 7, 3, 3, '#6a5f80'); R(x + 3, floor - 15, 2, 1, '#ff6a5a'); }
     R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86');
     onSofa(b).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
     R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SOFA; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
