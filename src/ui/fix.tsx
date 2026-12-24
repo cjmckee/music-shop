@@ -14,7 +14,7 @@ const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
 /** Someone brought in something broken. What to do about it depends on the shop. */
 export function FixSheet({ actor }: { actor: Actor }) {
-  const dept = deptDef(state.depts[actor.dept]!).id, def = REPAIRS[dept]!, Work = JOBS[def.job]!, why = useMemo(() => any(casesFor(dept, actor.broken!)), []), [result, setResult] = useState<{ good: boolean; paid: number } | null>(null), reply = useMemo(() => result && (result.good ? why.good : any(def.bad)), [result]), next = useRef<HTMLButtonElement>(null);
+  const dept = deptDef(state.depts[actor.dept]!).id, def = REPAIRS[dept]!, Work = JOBS[def.job], why = useMemo(() => any(casesFor(dept, actor.broken!)), []), [result, setResult] = useState<{ good: boolean; paid: number } | null>(null), reply = useMemo(() => result && (result.good ? why.good : any(def.bad)), [result]), next = useRef<HTMLButtonElement>(null);
   const done = (good: boolean) => { if (result) return; setTimeout(good ? sfx.good : sfx.bad, 350); setResult({ good, paid: game.repair(actor, good) }); };
   useEffect(() => { if (result) next.current?.focus({ preventScroll: true }); }, [result]);
   return <><Title>{def.title}</Title><div class="ask"><Face look={actor.look} /><div class="say">{why.ask}</div></div>

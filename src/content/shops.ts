@@ -2,9 +2,10 @@ import type { Member } from './band.ts';
 import type { Department } from './departments.ts';
 import type { Goal } from './goals.ts';
 import type { Repair } from './repairs.ts';
+import { electronic } from './shops/electronic.ts';
+import { folk } from './shops/folk.ts';
 import { keys } from './shops/keys.ts';
 import { orchestra } from './shops/orchestra.ts';
-import { folk } from './shops/folk.ts';
 import { woodwind } from './shops/woodwind.ts';
 
 /**
@@ -14,4 +15,4 @@ import { woodwind } from './shops/woodwind.ts';
 export interface Shop { department: Department; repair: Repair; members: Member[]; goals: Goal[] }
 
 /** In street order. Saves remember shops and goals by position, so new ones go at the end. */
-export const SHOPS: Shop[] = [woodwind, keys, folk, orchestra];
+export const SHOPS: Shop[] = [woodwind, keys, electronic, folk, orchestra];
