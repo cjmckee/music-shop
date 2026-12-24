@@ -1,6 +1,6 @@
 # Music Shop: game plan
 
-*Working title. Status: draft for review. No game code exists yet.*
+*Working title. Status: plan agreed, mockup ready for review. No production code exists yet. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel, not as a starting codebase.*
 
 You run a small instrument shop. You stock it, help customers and add floors. Once the shop has a name for itself, a couple of regulars start a band in your basement. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
@@ -56,10 +56,12 @@ There are only two main numbers:
 This is our version of Tiny Tower's elevator.
 
 1. A customer raises a speech bubble with a request, such as a silhouette or a clue: *"Something my neighbours will hate."*
-2. The player taps the item on the shelves that fits.
+2. Tapping the customer slides up a tray with three choices. The player taps the one that fits. (A tray, not the shelves themselves, so nobody has to scroll a tall building to find an item.)
 3. **Good match:** the item sells at 1.5x price with extra fame. **Poor match:** it sells at the normal price with a funny line.
 
 A request takes about three seconds, and a new one appears roughly every 25 seconds. If ignored, the customer just browses.
+
+Customers will ask for other things over time. The first is **tuning a guitar** by stopping a needle in the green. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
 
 Occasional special visitors use the same tap:
 
@@ -131,7 +133,7 @@ Songs are stored as note data from the start, so custom song playback can be add
 
 ## Opening economy
 
-Starting values, with $60 and five ukuleles already on the shelf:
+Starting values, with $100 and five ukuleles already on the shelf:
 
 | Department (cost) | Product | Buy | Sell | Batch | Delivery | One sells every | Unlock |
 |---|---|---|---|---|---|---|---|
@@ -151,9 +153,9 @@ A throwaway simulation of these values gave:
 
 | Player | Second product | Percussion | **Band unlock** | Brass |
 |---|---|---|---|---|
-| Plays constantly, helps customers | 3 min | 32 min | **42 min** | 1.5 h |
-| Plays constantly, never helps | 4 min | 47 min | **59 min** | 2.1 h |
-| 3 minutes every 45 minutes, helps | 3 min | 23 min | **31 min** (5.3 h by the clock) | 52 min |
+| Plays constantly, helps customers | 2 min | 33 min | **40 min** | 1.5 h |
+| Plays constantly, never helps | 4 min | 47 min | **58 min** | 2.1 h |
+| 3 minutes every 45 minutes, helps | 2 min | 23 min | **30 min** (5.3 h by the clock) | 55 min |
 
 Times are minutes of actual play unless noted. Helping customers made up about half of profit.
 
@@ -182,7 +184,7 @@ tools/      balance simulator
 
 ### Hosting
 
-- GitHub Pages once the repo is public. Cloudflare Pages works if it stays private.
+- GitHub Pages. The repo is public, so it is free.
 - itch.io is a good second home for a wider release, because people browse for games there.
 - **Choose the permanent address before sharing widely.** Saves belong to the web address, so moving later means every player has to use an export code.
 
@@ -224,11 +226,18 @@ Each one ends with something playable and a check-in before the next.
 
 Crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
 
-## Open questions
+## Interface rules (from the mockup)
 
-Each has a suggested answer that we use unless you say otherwise.
+- **The interface grows with the game.** There are no tabs on opening day. The Band tab appears with the band, and the Book tab after that.
+- **One goal at a time**, always visible above the tabs. It doubles as the tutorial, and tapping it gives a hint.
+- **Everything about the shop starts with a tap in the building.** Details slide up from the bottom, within thumb reach.
+- **Every minigame has a skip button** that still gives a decent result.
+- **Pixel font for headings and numbers only**, and it must have clear digits. The first one we tried made 5 look like 8.
+- **The opening must always leave the player able to restock.** Starting cash was raised from $60 to $100, the price of the first ukulele order.
 
-1. **Customer requests:** clue matching as described above? *Suggested: yes. It is the part most worth getting right in M1.*
-2. **Songwriting:** falling notes, or arranging notes on a grid? *Suggested: falling notes now, and the grid when custom songs arrive.*
-3. **Tone:** gentle and silly, or drier music-nerd jokes? *Suggested: gentle and silly, with nerd jokes in item descriptions.*
-4. **Orientation:** portrait only, with a centered column on desktop? *Suggested: yes.*
+## Settled questions
+
+- Customers are matched to instruments by clue, with more kinds of request to follow.
+- Songwriting uses falling notes for now. A note grid can come with custom songs.
+- The tone is gentle, silly and cartoonish, with nerd jokes in item descriptions.
+- The game is portrait only, centered on desktop.

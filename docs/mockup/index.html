@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music Shop mockup</title>
+<meta name="claude:search" content="A clickable mockup of Music Shop, a pixel-art idle management game in the spirit of Tiny Tower. Four tabs jump between stages: opening day, a growing shop, the band and a tour. The player stocks instruments, matches customers to them by clue, writes songs by tapping notes, plays shows, hunts for treasure and goes on tour. Bright cartoon colours and chunky buttons.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="page">
+  <header id="bar">
+    <nav id="phases" aria-label="Game stages"></nav>
+    <p>Clickable mockup. Pick a stage. Timers are sped up.</p>
+  </header>
+  <aside id="about" aria-live="polite"></aside>
+  <main id="game">
+    <div id="hud">
+      <div id="cash"><img class="px" id="coin" width="28" height="28" alt="Cash"><b id="cashn">$0</b></div>
+      <div id="fame"><img class="px" id="starimg" width="28" height="28" alt=""><div><b id="lv">Fame 1</b><i><s id="famebar"></s></i></div></div>
+      <button id="snd" aria-pressed="true" aria-label="Sound"><img class="px" id="noteimg" width="28" height="28" alt=""></button>
+    </div>
+    <div id="scene"><canvas id="cv" aria-hidden="true"></canvas><div id="keys" aria-label="Shop controls"></div></div>
+    <button id="goal"></button>
+    <nav id="tabs" aria-label="Game screens"></nav>
+    <section id="panel" hidden></section>
+    <div id="toast" role="status"></div>
+    <div id="shade" hidden></div>
+    <section id="sheet" role="dialog" aria-modal="true" hidden></section>
+    <section id="over" role="dialog" aria-modal="true" hidden></section>
+    <div id="fx" aria-hidden="true"></div>
+  </main>
+</div>
+<script src="art.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
