@@ -1,5 +1,6 @@
 import type { Product } from '../content/departments.ts';
 import { FAME_SPEED } from '../content/fame.ts';
+import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
 import { GRADE_GROWTH, GRADES, MAX_GRADE } from '../content/grades.ts';
 import { COST_GROWTH, MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
@@ -25,7 +26,7 @@ export function quote(s: State, d: DeptState, p: Product): { units: number; cost
 }
 export const deliveryTime = (d: DeptState, p: Product) => p.delivery * (1 - 0.1 * d.upgrades.van);
 /** Sales per second while in stock. */
-export const saleRate = (s: State, d: DeptState, p: Product) => (s.boost > 0 ? BOOST_SPEED : 1) * (1 + FAME_SPEED * (fameLevel(s.fame) - 1)) * (1 + 0.1 * d.upgrades.window) / p.interval;
+export const saleRate = (s: State, d: DeptState, p: Product) => (s.boost > 0 ? BOOST_SPEED : 1) * (s.band?.rush?.products.includes(p.id) ? RUSH_SPEED : 1) * (1 + FAME_SPEED * (fameLevel(s.fame) - 1)) * (1 + 0.1 * d.upgrades.window) / p.interval;
 
 export function upgradeCost(d: DeptState, id: UpgradeId): number | null {
   const level = d.upgrades[id];

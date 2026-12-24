@@ -30,6 +30,7 @@ function changed() {
 function show(events: SimEvent[]) {
   for (const e of events) {
     if (e.type == 'delivered') { scene.delivered(e.dept, e.shelf); sfx.thud(); continue; }
+    if (e.type != 'sale') { sfx.good(); continue; }
     const a = scene.crowd.sold(state, e.dept, e.shelf), at = scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }

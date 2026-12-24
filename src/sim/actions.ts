@@ -6,7 +6,7 @@ import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
 // Every action returns whether it happened, and changes nothing when it did not.
 
-function pay(s: State, cost: number) { if (s.cash < cost) return false; s.cash -= cost; return true; }
+export function pay(s: State, cost: number) { if (s.cash < cost) return false; s.cash -= cost; return true; }
 
 export function order(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf];
@@ -31,7 +31,7 @@ export function unlock(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf];
   if (!d || !sh || sh.open || (shelf > 0 && !d.shelves[shelf - 1]!.open)) return false;
   if (!pay(s, deptDef(d).products[shelf]!.unlock)) return false;
-  sh.open = true; sh.stock = 3;
+  sh.open = true; sh.stock += 3;
   return true;
 }
 

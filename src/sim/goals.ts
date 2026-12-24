@@ -1,4 +1,7 @@
-import { GOALS, type Goal } from '../content/goals.ts';
+import { FOUNDERS } from '../content/band.ts';
+import { BAND_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
+import { VENUES } from '../content/venues.ts';
+import { onStage } from './band.ts';
 import { upgradesOwned } from './rules.ts';
 import { deptDef, fameLevel, type State } from './state.ts';
 
@@ -22,5 +25,23 @@ export function claimGoal(s: State): Goal | null {
   const v = currentGoal(s);
   if (!v?.done) return null;
   s.cash += v.goal.cash; s.fame += v.goal.fame; s.goal = { index: s.goal.index + 1, base: { ...s.stats } };
+  return v.goal;
+}
+
+export function bandGoal(s: State): { goal: BandGoal; done: boolean } | null {
+  const b = s.band, goal = b && BAND_GOALS[b.goal];
+  if (!b || !goal) return null;
+  const t = goal.test, on = onStage(b);
+  switch (t.kind) {
+    case 'count': return { goal, done: b.stats[t.stat] > 0 };
+    case 'venue': return { goal, done: b.venues > VENUES.findIndex(v => v.id == t.id) + 1 };
+    case 'replace': return { goal, done: on.length >= FOUNDERS.length && !FOUNDERS.every(id => on.some(m => m.id == id)) };
+  }
+}
+
+export function claimBandGoal(s: State): BandGoal | null {
+  const v = bandGoal(s);
+  if (!v?.done) return null;
+  s.cash += v.goal.cash; s.fame += v.goal.fame; s.band!.goal++;
   return v.goal;
 }

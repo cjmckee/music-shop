@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface ShelfState {
   open: boolean;
@@ -31,6 +31,36 @@ export interface DeptState {
 
 export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; tuned: number; visitors: number; earned: number; seconds: number }
 
+/** Anything that runs in the background. At 0 it waits until the player collects it. */
+export interface Timer { total: number; left: number }
+
+export interface BandMember { id: string; skill: number; practice: number; product: string; grade: number; stage: boolean }
+
+export interface BandState {
+  name: string;
+  /** In order: on the rug from left to right, or on the sofa. */
+  members: BandMember[];
+  /** Everyone who went solo. They do not come back. */
+  gone: string[];
+  /** Stage spots and setlist slots opened, and how many venues are open. */
+  spots: number;
+  slots: number;
+  venues: number;
+  /** The best ones written so far, best first. The first few are the setlist. */
+  songs: { name: string; stars: number }[];
+  /** Stars are settled when they leave. Everything is paid on collecting. */
+  show: (Timer & { venue: string; stars: number }) | null;
+  writing: Timer | null;
+  poster: (Timer & { answers: string[] }) | null;
+  /** Put up so far, which sets the price. */
+  posters: number;
+  /** What the last crowd wants to buy. */
+  rush: { products: string[]; left: number } | null;
+  /** Index into BAND_GOALS. */
+  goal: number;
+  stats: { shows: number; songs: number; gifts: number; recruits: number };
+}
+
 export interface State {
   v: number;
   cash: number;
@@ -40,6 +70,8 @@ export interface State {
   stats: Stats;
   /** Seconds left of the critic's double sales speed. */
   boost: number;
+  /** Null until they are caught in the garage. */
+  band: BandState | null;
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
@@ -56,7 +88,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

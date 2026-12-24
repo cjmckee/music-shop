@@ -1,8 +1,11 @@
-import { DEPARTMENTS } from '../content/departments.ts';
+import { MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, SOFA } from '../content/band.ts';
+import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
+import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
 import { MAX_UPGRADE } from '../content/upgrades.ts';
-import { newGame, SAVE_VERSION, type State } from './state.ts';
+import { cleanName, sortSongs } from './band.ts';
+import { newGame, SAVE_VERSION, type BandMember, type BandState, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
@@ -11,9 +14,40 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   1: old => ({ ...old, v: 2, depts: old.depts.map((d: any) => ({ ...d, shelves: d?.shelves?.map?.((sh: any) => ({ ...sh, grade: 0 })) })), goal: { ...old.goal, index: old.goal?.index >= 6 ? old.goal.index + 1 : old.goal?.index } }),
   // 3: the critic's boost, and a visitor goal in fourteenth place
   2: old => ({ ...old, v: 3, boost: 0, goal: { ...old.goal, index: old.goal?.index >= 13 ? old.goal.index + 1 : old.goal?.index } }),
+  // 4: the band
+  3: old => ({ ...old, v: 4, band: null }),
 };
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
+
+const whole = (v: unknown, lo = 0, hi = 1e300) => Math.floor(num(v, lo, hi));
+const timer = (t: any) => { const total = num(t.total, 1); return { total, left: num(t.left, 0, total) }; };
+const list = (v: unknown): any[] => Array.isArray(v) ? v : [];
+const unique = (v: unknown, known: object): string[] => [...new Set(list(v).filter(x => typeof x == 'string' && Object.hasOwn(known, x)))];
+
+/** Every field is checked, and stage and sofa are never too full. Null if nobody in it is known. */
+function parseBand(b: any): BandState | null {
+  if (!b || typeof b != 'object') return null;
+  const spots = whole(b.spots, FIRST_SPOTS, MAX_SPOTS), members: BandMember[] = [];
+  for (const m of list(b.members)) {
+    if (typeof m?.id != 'string' || !Object.hasOwn(MEMBERS, m.id) || members.some(x => x.id == m.id)) continue;
+    const def = MEMBERS[m.id]!, stage = members.filter(x => x.stage).length, wants = m.stage || members.length - stage >= SOFA, on = wants && stage < spots;
+    if (!on && members.length - stage >= SOFA) continue;
+    members.push({ id: m.id, skill: whole(m.skill, def.skill, def.max), practice: num(m.practice), product: Object.hasOwn(PRODUCTS, m.product) ? m.product : def.plays, grade: whole(m.grade, 0, MAX_GRADE), stage: on });
+  }
+  if (!members.length) return null;
+  if (!members.some(m => m.stage)) members[0]!.stage = true;
+  const p = b.poster, answers = unique(p?.answers, MEMBERS).filter(id => !members.some(m => m.id == id)), rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue);
+  return {
+    name: cleanName(String(b.name ?? '')) || 'The Band', members, gone: unique(b.gone, MEMBERS).filter(id => !members.some(m => m.id == id)),
+    spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length), posters: whole(b.posters),
+    songs: sortSongs(list(b.songs).filter(x => typeof x?.name == 'string').map(x => ({ name: x.name, stars: whole(x.stars, 1, 5) }))),
+    show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5) } : null,
+    writing: b.writing ? timer(b.writing) : null, poster: answers.length ? { ...timer(p), answers } : null,
+    rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
+    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), recruits: whole(b.stats?.recruits) },
+  };
+}
 
 /** Turns saved data into a usable state, or null if it is not one of ours. Missing fields get defaults. */
 export function parseSave(raw: unknown): State | null {
@@ -24,7 +58,7 @@ export function parseSave(raw: unknown): State | null {
   // departments are kept in street order, so entry i must be department i
   if (d.depts.length > DEPARTMENTS.length || d.depts.some((x: any, i: number) => x?.id != DEPARTMENTS[i]!.id || !Array.isArray(x.shelves))) return null;
   return {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {
@@ -38,8 +72,8 @@ export function parseSave(raw: unknown): State | null {
 
 const sum = (t: string) => { let h = 5381; for (const c of t) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 
-/** A save as text to move between devices. The checksum catches codes that were cut short. */
-export function toCode(s: State): string { const body = btoa(JSON.stringify(s)); return `MUSICSHOP.${sum(body)}.${body}`; }
+/** A save as text to move between devices. btoa only takes plain letters, so anything else in the band's name is escaped. The checksum catches codes that were cut short. */
+export function toCode(s: State): string { const body = btoa(JSON.stringify(s).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))); return `MUSICSHOP.${sum(body)}.${body}`; }
 
 export function fromCode(code: string): State | null {
   const [tag, check, body] = code.replace(/\s+/g, '').split('.');

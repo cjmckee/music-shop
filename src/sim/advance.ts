@@ -3,9 +3,10 @@ import { deptDef, type State } from './state.ts';
 
 export type SimEvent =
   | { type: 'sale'; dept: number; shelf: number; units: number; cash: number }
-  | { type: 'delivered'; dept: number; shelf: number };
+  | { type: 'delivered'; dept: number; shelf: number }
+  | { type: 'show' | 'song' | 'poster' };
 
-/** Sales stop after this long away. Deliveries always finish. */
+/** Sales stop after this long away. Deliveries and everything the band is doing always finish. */
 export const OFFLINE_CAP = 4 * 3600;
 const STEP = 1;
 
@@ -30,6 +31,19 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null) {
     deliver(s, i, dt, events);
   });
   s.boost = Math.max(0, s.boost - dt);
+  const b = s.band;
+  if (b?.rush && (b.rush.left -= dt) <= 1e-9) b.rush = null;
+  runBand(s, dt, events);
+}
+
+/** Shows, songs and posters. A finished one stays at 0 until the player collects it. */
+function runBand(s: State, dt: number, events: SimEvent[]) {
+  const b = s.band;
+  if (!b) return;
+  for (const [type, t] of [['show', b.show], ['song', b.writing], ['poster', b.poster]] as const) {
+    if (!t || t.left <= 0 || (t.left -= dt) > 1e-9) continue;
+    t.left = 0; events.push({ type });
+  }
 }
 
 function deliver(s: State, i: number, dt: number, events: SimEvent[]) {
@@ -56,7 +70,7 @@ export function catchUp(s: State, now: number, held: string | null = null): Away
   const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP);
   s.seen = now;
   const events = advance(s, counted, held);
-  if (seconds > counted) s.depts.forEach((_, i) => deliver(s, i, seconds - counted, events));
+  if (seconds > counted) { s.depts.forEach((_, i) => deliver(s, i, seconds - counted, events)); runBand(s, seconds - counted, events); }
   const sales = events.filter(e => e.type == 'sale');
   return {
     seconds, capped: seconds > counted, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),
