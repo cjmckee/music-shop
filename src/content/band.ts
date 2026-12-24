@@ -12,6 +12,10 @@ export interface Quirk {
   rush?: number; learn?: number;
   /** Sound added when nobody else on stage plays strings, or when the crowd is over BIG_CROWD. */
   solo?: number; crowd?: number;
+  /** Sound added for each brass player on stage. */
+  brass?: number;
+  /** Shows take this share less time. */
+  short?: number;
 }
 export interface Member {
   id: string; name: string;
@@ -20,7 +24,7 @@ export interface Member {
   /** Skill to start with, and as good as they will ever get. */
   skill: number; max: number; charm: number;
   line: string; quirk: Quirk; quirkText: string;
-  /** Fame Level from which they answer posters. 0: here from the start. */
+  /** Fame Level from which they answer posters, if the shop sells their favorite. 0: here from the start. */
   level: number; look: Look;
 }
 
@@ -33,6 +37,10 @@ export const CAST: Member[] = [
   { id: 'olive', name: 'Olive', plays: 'bongos', skill: 2, max: 4, charm: 3, level: 6, line: 'Practices at 4 am. Sorry.', quirk: { learn: 2 }, quirkText: 'Learns x2', look: { skin: '#8f5636', hair: '#3aa7f0', style: 5, top: '#a06bf0', legs: '#3f4a80' } },
   { id: 'bex', name: 'Bex', plays: 'electric', skill: 3, max: 5, charm: 3, level: 8, line: 'Only solos. Even in conversation.', quirk: { solo: 2 }, quirkText: '+2 Sound if the only strings', look: { skin: '#f0b083', hair: '#e2603b', style: 2, top: '#3b3350', legs: '#3f4a80' } },
   { id: 'vic', name: 'Vic', plays: 'electric', skill: 4, max: 5, charm: 1, level: 8, line: 'Asked to leave three villages. One was next door.', quirk: { crowd: 2 }, quirkText: '+2 Sound for crowds over 50', look: { skin: '#6b3f2a', hair: '#58b75a', style: 3, top: '#ff6a5a', legs: '#4a4468' } },
+  // brass players answer once the Brass shop is open
+  { id: 'gus', name: 'Gus', plays: 'tuba', skill: 4, max: 5, charm: 3, level: 9, line: 'Names every tuba. This one is Karen.', quirk: { brass: 1 }, quirkText: '+1 Sound per brass player', look: { skin: '#8f5636', hair: '#3b2a3f', style: 2, top: '#3aa7f0', legs: '#4a4468' } },
+  { id: 'juno', name: 'Juno', plays: 'trumpet', skill: 2, max: 5, charm: 5, level: 9, line: 'Announces own arrival. With the trumpet.', quirk: { fame: .1 }, quirkText: '+10% fame', look: { skin: '#c98253', hair: '#58b75a', style: 0, top: '#f4f1ff', legs: '#5b3a4a' } },
+  { id: 'bea', name: 'Bea', plays: 'trombone', skill: 3, max: 4, charm: 2, level: 9, line: 'Needs more room than anyone else. Takes it.', quirk: { short: .2 }, quirkText: 'Shows take 20% less time', look: { skin: '#f0b083', hair: '#e2603b', style: 5, top: '#58b75a', legs: '#7a5a3a' } },
 ];
 export const MEMBERS: Record<string, Member> = Object.fromEntries(CAST.map(m => [m.id, m]));
 
@@ -48,7 +56,7 @@ export const GOODBYE_FAME = 50;
 
 export const FIRST_SPOTS = 2, SOFA = 6;
 /** Stage spots after the first two, and setlist slots after the first. */
-export const SPOTS_FOR_SALE = [{ cost: 6000, level: 6 }, { cost: 30000, level: 7 }], SLOTS_FOR_SALE = [4000, 15000];
+export const SPOTS_FOR_SALE = [{ cost: 6000, level: 6 }, { cost: 30000, level: 7 }, { cost: 60000, level: 10 }], SLOTS_FOR_SALE = [4000, 15000];
 export const MAX_SPOTS = FIRST_SPOTS + SPOTS_FOR_SALE.length, MAX_SLOTS = 1 + SLOTS_FOR_SALE.length;
 
 export const POSTER_COST = 1000, POSTER_GROWTH = 4, POSTER_MAX = 16000, POSTER_SECONDS = 600, POSTER_ANSWERS = 3;

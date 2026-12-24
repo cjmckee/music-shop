@@ -47,7 +47,7 @@ test('a first show can be sent and collected', async ({ page }) => {
   await tab(page, 'Band');
   await page.getByRole('button', { name: 'Play a show' }).click();
   await expect(page.getByRole('button', { name: /^Opens after 4 stars at the shop floor/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /^Go to the shop floor/ })).toHaveText('GoFree1:00');
+  await expect(page.getByRole('button', { name: /^Go to the shop floor/ })).toHaveText('Go1:00');
   await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
   await expect(page.getByRole('button', { name: /^Playing a show/ })).toBeDisabled();
   await tab(page, 'Shop');
@@ -63,7 +63,7 @@ test('a first show can be sent and collected', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'The band is back!' })).toBeVisible();
   await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '1 of 5 stars');
   const after = await saved(page);
-  expect([after.cash >= before.cash + 210, after.fame >= before.fame + 22, after.band!.show, after.band!.stats.shows]).toEqual([true, true, null, 1]);
+  expect([after.cash >= before.cash + 53, after.fame >= before.fame + 22, after.band!.show, after.band!.stats.shows]).toEqual([true, true, null, 1]);
   await page.getByRole('button', { name: 'Unload the van' }).click();
   await tab(page, 'Band');
   await page.locator('#goal').click();
@@ -77,7 +77,7 @@ test('a show finishes while the game is closed, and the star over the garage can
   for (let i = 0; i < 6; i++) await page.mouse.wheel(-400, 0);
   await page.waitForTimeout(300);
   await tapStreet(page, -58, 114, -112);
-  await expect(page.locator('#sheet')).toContainText('+$525');
+  await expect(page.locator('#sheet')).toContainText('+$131');
   await expect(page.locator('.fresh')).toContainText('Backyard party');
   await expect(page.locator('.rush')).toContainText('x1.5');
   await page.getByRole('button', { name: 'Unload the van' }).click();
@@ -103,7 +103,7 @@ test('a shop from before the band opens with everything in it, and hears the noi
   await expect(page.locator('#cash')).toContainText('4,321');
   await expect(page.locator('#goal')).toContainText('Find out what that noise is');
   const s = await saved(page);
-  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([4, null, 4321, 760, 2, 18, 40]);
+  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([5, null, 4321, 760, 2, 18, 40]);
 });
 
 test('a better instrument changes Sound and the shelf, but not during a show', async ({ page }) => {
@@ -198,7 +198,7 @@ test('from the very start to a first show with the playtest buttons', async ({ p
   await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
   await settings('Skip waits');
   await page.getByRole('button', { name: 'They are back!' }).click();
-  await expect(page.locator('#sheet')).toContainText('+$210');
+  await expect(page.locator('#sheet')).toContainText('+$53');
 });
 
 test('the shop shows the band\'s goal once its own are finished', async ({ page }) => {

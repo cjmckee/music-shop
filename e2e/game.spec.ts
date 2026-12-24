@@ -166,7 +166,7 @@ test('a save from the first release still opens', async ({ page }) => {
   await expect(page.locator('#cash')).toContainText('1,234');
   await expect(page.locator('#goal')).toContainText('Reach fame level 4');
   const s = await saved(page);
-  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([4, 0]);
+  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([5, 0]);
 });
 
 test('works when the browser blocks storage', async ({ page }) => {

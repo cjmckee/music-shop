@@ -312,6 +312,8 @@ npm run e2e -- --trace off
 
 # What was built differently
 
+**Changed again with [Brass](../brass/README.md):** shows are free and pay a quarter of the cash in the tables above, three brass players and a fifth stage spot were added, and Fame Levels go up to 26. The robot times below are from before that.
+
 | Planned | Built | Why |
 |---|---|---|
 | Two places on the sofa | Six | The owner's choice. All of the first eight fit, so nobody has to leave yet. The goodbye is built and tested, and first happens when a later shop brings more people |
@@ -324,7 +326,7 @@ npm run e2e -- --trace off
 | Poster button from the start | Appears at Fame Level 6 | Nobody would answer before that |
 | The new setlist slot below the songs | Next to the heading | The tab fits a 360 x 600 screen without scrolling |
 
-**The robots, in minutes played,** with quirks and the sales rush included. Every number the plan had is within 20% of it, and `tests/balance.test.ts` keeps it that way. The robots play their first show before touching any instruments, as the goals suggest.
+**The robots, in minutes played,** with quirks and the sales rush included. Every number the plan had is within 20% of it, at the time. The robots play their first show before touching any instruments, as the goals suggest.
 
 | Player | Level 6 | Level 7 | Level 8 | Backyard party | Coffee shop | Corner bar | Music club |
 |---|---|---|---|---|---|---|---|

@@ -2,7 +2,7 @@ import { randomLook, type Look } from '../art/people.ts';
 import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { bandWaiting } from '../sim/band.ts';
-import { FIRST_REQUESTS, inStock, PATIENCE, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
+import { FIRST_REQUESTS, gradeOfProduct, inStock, PATIENCE, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { visitorsFor } from '../sim/visitors.ts';
 
@@ -18,13 +18,15 @@ export interface Actor {
   look: Look; x: number; dir: 1 | -1; speed: number; lane: number; step: number;
   /** walk: passing by. in: heading for a place at a shop. look, ask: standing there. out: walking on. */
   mode: 'walk' | 'in' | 'look' | 'ask' | 'out';
-  kind: 'browse' | 'help' | 'tune' | 'visitor'; visitor: VisitorId | null;
+  kind: 'browse' | 'help' | 'fix' | 'visitor'; visitor: VisitorId | null;
   dept: number; to: number; wait: number;
   /** How long they stay before giving up. */
   limit: number;
   bought: string | null; grade: number;
   /** Leaving without what they came for. */
   grumpy: boolean;
+  /** What they brought in to be repaired. */
+  broken: string | null;
   /** What they want, once asked. Kept so closing the panel does not change it. */
   request: Request | null;
   /** A band member on the street: before the band exists, or after going solo. They only care about their favorite. */
@@ -67,7 +69,7 @@ export class Crowd {
     const [lo, hi] = ends(shops);
     this.actors.push({
       look: regular ? MEMBERS[regular]!.look : randomLook(), x: x ?? (dir > 0 ? lo : hi), dir, speed: between(19, 32), lane: Math.floor(Math.random() * 4), step: Math.random() * 9,
-      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, regular,
+      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, broken: null, regular,
     });
   }
   private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; if (Math.random() < .25) a.dir = a.dir > 0 ? -1 : 1; }
@@ -84,9 +86,13 @@ export class Crowd {
 
   /** Waiting spots at a shop that nobody has or is heading for, best first. */
   freeSpots(dept: number): number[] {
-    const taken = this.actors.filter(a => a.dept == dept && (a.kind == 'help' || a.kind == 'tune') && a.mode != 'out').map(a => a.to - dept * LOT);
+    const taken = this.actors.filter(a => a.dept == dept && (a.kind == 'help' || a.kind == 'fix') && a.mode != 'out').map(a => a.to - dept * LOT);
     return SPOT_X.filter(x => !taken.includes(x));
   }
+
+  /** Playtest only: the next customer brings something to this shop to be repaired. */
+  private brokenAt: number | null = null;
+  bringRepair(dept: number) { this.brokenAt = dept; this.askIn = 0; }
 
   /** Playtest only: this visitor comes next. */
   invite(id: VisitorId) { this.invited = id; }
@@ -94,15 +100,15 @@ export class Crowd {
   private fillSpots(dt: number, s: State) {
     const free = s.depts.map((_, i) => this.freeSpots(i)), empty = free.reduce((n, f) => n + f.length, 0);
     if ((this.askIn -= dt * requestSpeed(s.depts.length, empty)) > 0 || !empty) return;
-    const wantsTuning = fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'tune' && a.mode != 'out') && Math.random() < .2;
-    const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsTuning ? i == 0 : inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
-    const dept = from[Math.floor(Math.random() * from.length)];
-    if (dept == null) return;
-    const x = free[dept]![0]!, near = (fits: (a: Actor) => boolean) => this.passing(dept * LOT + x, 200, fits), asks = (a: Actor) => !wantsTuning && inStock(s, dept).includes(MEMBERS[a.regular!]!.plays);
+    const forced = this.brokenAt, wantsRepair = forced != null || fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'fix' && a.mode != 'out') && Math.random() < .2;
+    const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsRepair || inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
+    const dept = forced ?? from[Math.floor(Math.random() * from.length)];
+    if (dept == null || !free[dept]?.length) return;
+    const x = free[dept]![0]!, near = (fits: (a: Actor) => boolean) => this.passing(dept * LOT + x, 200, fits), asks = (a: Actor) => !wantsRepair && inStock(s, dept).includes(MEMBERS[a.regular!]!.plays);
     // a regular goes first, or they would hardly ever be seen at the counter
     const a = near(a => !!a.regular && asks(a)) ?? near(a => !a.regular);
     if (!a) return; // nobody is close enough yet, so look again next moment
-    this.send(a, dept, x, wantsTuning ? 'tune' : 'help', PATIENCE);
+    this.send(a, dept, x, wantsRepair ? 'fix' : 'help', PATIENCE); if (wantsRepair) { a.broken = pickBroken(s, dept, Math.random); a.grade = gradeOfProduct(s, a.broken); this.brokenAt = null; }
     this.lastDept = dept; this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * between(.6, 1.4);
   }
 

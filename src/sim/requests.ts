@@ -41,6 +41,9 @@ export function pickWanted(ids: string[], rnd: () => number): string | undefined
   return ids.find((_, i) => (at -= demand[i]!) < 0) ?? ids.at(-1);
 }
 
+/** What someone brings in to be repaired: something this shop sells, the cheap things most often. */
+export const pickBroken = (s: State, dept: number, rnd: () => number) => { const d = s.depts[dept]!; return pickWanted(d.shelves.flatMap((sh, i) => sh.open ? [deptDef(d).products[i]!.id] : []), rnd)!; };
+
 /** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. only: the one thing this person ever wants. */
 export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = '', only: string | null = null): Request | null {
   const all = inStock(s), here = inStock(s, dept), from = here.length ? here : all;

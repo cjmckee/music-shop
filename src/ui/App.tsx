@@ -16,8 +16,9 @@ import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts'
 import { BandPanel, FacesSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, RoomSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
+import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
-import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
+import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
 function useRolling(target: number) {
@@ -51,7 +52,7 @@ function Content({ s }: { s: Sheet }) {
     case 'dept': return <DeptSheet dept={s.dept} />;
     case 'build': return <BuildSheet />;
     case 'request': return <RequestSheet actor={s.actor} request={s.request} />;
-    case 'tune': return <TuneSheet actor={s.actor} />;
+    case 'fix': return <FixSheet actor={s.actor} />;
     case 'empty': return <EmptySheet actor={s.actor} />;
     case 'visitor': return <VisitorSheet actor={s.actor} id={s.id} offer={s.offer} />;
     case 'meet': return <MeetSheet />;

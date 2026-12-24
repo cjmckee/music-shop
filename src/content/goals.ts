@@ -8,7 +8,11 @@ export type GoalTest =
   | { kind: 'upgrades'; n: number }
   /** This many products at this grade or better. */
   | { kind: 'grade'; grade: number; n: number }
-  | { kind: 'fame'; level: number };
+  | { kind: 'fame'; level: number }
+  /** This one product at this grade or better. */
+  | { kind: 'quality'; id: string; grade: number }
+  /** At least one repair in every shop there is, open or not. */
+  | { kind: 'repairs' };
 
 export interface Goal {
   text: string;
@@ -44,6 +48,16 @@ export const GOALS: Goal[] = [
   { text: 'Buy 12 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 12 }, cash: 1500, fame: 30 },
   { text: 'Raise 3 instruments to Pro', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 2, n: 3 }, cash: 2500, fame: 40 },
   { text: 'Offer a Custom instrument', hint: 'Custom is the best quality there is. Klaus is waiting.', test: { kind: 'grade', grade: 3, n: 1 }, cash: 4000, fame: 50 },
+  { text: 'Repair 5 things', hint: 'Look for customers holding something broken.', test: { kind: 'count', stat: 'tuned', n: 5 }, cash: 1000, fame: 40 },
+  { text: 'Help 25 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 25 }, cash: 1500, fame: 40 },
+  { text: 'Buy 24 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 24 }, cash: 2000, fame: 50 },
+  { text: 'Open the Brass shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'brass' }, cash: 3000, fame: 60 },
+  { text: 'Repair something in every shop', hint: 'Look for customers holding something broken.', test: { kind: 'repairs' }, cash: 3000, fame: 60 },
+  { text: 'Start selling trombones', hint: 'Tap a shelf in Brass, then unlock the trombone.', test: { kind: 'product', id: 'trombone' }, cash: 4000, fame: 80 },
+  { text: 'Start selling tubas', hint: 'Tap a shelf in Brass, then unlock the tuba.', test: { kind: 'product', id: 'tuba' }, cash: 5000, fame: 80 },
+  { text: 'Raise 6 instruments to Custom', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 3, n: 6 }, cash: 6000, fame: 100 },
+  { text: 'Buy 30 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 30 }, cash: 8000, fame: 100 },
+  { text: 'Raise the tuba to Pro', hint: 'Tap a shelf in Brass, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'tuba', grade: 2 }, cash: 10000, fame: 150 },
 ];
 
 /** The noise in the garage takes over the shop's goal bar until the band has a name. Paid at once. */

@@ -21,6 +21,11 @@ const BUILDINGS: Record<string, (p: Pen) => void> = {
     p.e(106, 34, 50, 13, GOLD_LIGHT); p.e(106, 34, 44, 9, '#a85a10'); p.e(106, 36, 36, 6, '#6b3820'); p.e(80, 182, 78, 66, GOLD_DARK); p.e(77, 179, 72, 61, GOLD); p.e(78, 172, 52, 40, GOLD_DARK); p.e(76, 170, 46, 35, GOLD); p.e(26, 156, 6, 15, GOLD_LIGHT);
     for (let i = 0; i < 3; i++) { p.r(46 + i * 15, 92, 9, 58, GOLD_DARK); p.r(46 + i * 15, 92, 4, 58, GOLD_LIGHT); p.r(44 + i * 15, 84, 13, 8, '#fff'); }
   },
+  // only its outline shows for now, on the empty lot
+  woodwind(p: Pen) {
+    for (let i = 0; i < 7; i++) { const x = 8 + i * 21, y = 12 + i * 17; p.r(x, y, 20, 230 - y, '#e0a860'); p.r(x + 14, y, 6, 230 - y, '#b87c3c'); p.r(x + 3, y, 3, 230 - y, '#f8d49a'); p.e(x + 10, y + 2, 10, 5, '#f8d49a'); p.e(x + 10, y + 2, 7, 3, '#5b3a2a'); p.r(x + 19, y + 6, 2, 230 - y, '#8a5a2c'); }
+    for (const y of [132, 160]) { p.r(5, y, 150, 11, '#3a9455'); p.r(5, y, 150, 3, '#6ac87a'); for (let x = 10; x < 150; x += 14) p.l(x, y + 10, x + 6, y, 1, '#fff1d0'); } p.e(14, 128, 9, 5, '#58c75a'); p.e(26, 124, 7, 5, '#6ad86a');
+  },
 };
 
 const shopWindow = (p: Pen, c: { wall: string; stripe: string; trim: string }) => {

@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface ShelfState {
   open: boolean;
@@ -26,10 +26,12 @@ export interface DeptState {
   id: string;
   shelves: ShelfState[];
   order: Order | null;
+  /** Repairs done here. */
+  fixed: number;
   upgrades: Record<UpgradeId, number>;
 }
 
-export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; tuned: number; visitors: number; earned: number; seconds: number }
+export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; /** Repairs of any kind. */ tuned: number; visitors: number; earned: number; seconds: number }
 
 /** Anything that runs in the background. At 0 it waits until the player collects it. */
 export interface Timer { total: number; left: number }
@@ -81,7 +83,7 @@ const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, s
 export function newDept(id: string, stock: number): DeptState {
   const d = DEPARTMENTS.find(d => d.id == id)!;
   return {
-    id, order: null, upgrades: { van: 0, shelves: 0, window: 0 },
+    id, order: null, fixed: 0, upgrades: { van: 0, shelves: 0, window: 0 },
     shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0, grade: 0 })),
   };
 }

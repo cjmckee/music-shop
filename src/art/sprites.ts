@@ -18,6 +18,11 @@ const ART = {
   tambourine: (p: Pen) => { p.e(12, 13, 9.5, 9, '#d9743a'); p.e(12, 13, 7.4, 7, '#fff1d0'); p.e(13, 14.5, 5.5, 5, '#ffe2a8'); for (const [x, y] of [[2, 11], [19, 11], [11, 3], [11, 20], [5, 5], [16, 5], [5, 18], [16, 18]] as [number, number][]) p.r(x, y, 3, 2, GOLD); },
   bongos: (p: Pen) => { p.r(3, 9, 8, 12, '#e2603b'); p.r(8, 9, 3, 12, '#b8432a'); p.r(13, 11, 8, 10, '#f0913a'); p.r(18, 11, 3, 10, '#c76d24'); p.r(10, 14, 4, 3, '#6a6480'); p.e(7, 9, 4.4, 2.4, '#fff1d0'); p.e(17, 11, 4.4, 2.4, '#fff1d0'); p.r(3, 18, 8, 1, GOLD); p.r(13, 18, 8, 1, GOLD); },
   drums: (p: Pen) => { p.r(2, 8, 1, 14, '#8d88a5'); p.r(21, 7, 1, 15, '#8d88a5'); p.r(1, 6, 7, 2, GOLD); p.r(16, 5, 7, 2, GOLD); p.r(7, 7, 5, 5, '#3aa7f0'); p.r(13, 7, 5, 5, '#3aa7f0'); p.r(7, 6, 5, 2, '#fff'); p.r(13, 6, 5, 2, '#fff'); p.e(12, 16, 6.6, 6, '#2478d0'); p.e(12, 16, 5, 4.6, '#fff'); p.e(12, 16, 2, 2, '#ff6a5a'); p.r(2, 14, 5, 5, '#3aa7f0'); p.r(2, 13, 5, 2, '#fff'); },
+  trumpet: (p: Pen) => { p.l(2, 11, 16, 11, 2, GOLD); p.l(5, 16, 15, 16, 2, GOLD_DARK); p.r(4, 12, 2, 4, GOLD); p.r(15, 12, 2, 4, GOLD_DARK); for (const x of [8, 11, 14]) { p.r(x - 1, 9, 2, 8, GOLD); p.r(x - 1, 6, 2, 2, '#fff'); } p.r(17, 9, 2, 5, GOLD); p.r(19, 7, 1, 9, GOLD); p.r(20, 5, 2, 13, GOLD_LIGHT); p.r(1, 10, 1, 4, GOLD_LIGHT); },
+  // the long slide sticks out past the bell
+  trombone: (p: Pen) => { p.r(3, 7, 11, 2, GOLD); p.r(2, 8, 2, 7, GOLD); p.r(3, 14, 4, 2, GOLD_DARK); p.r(14, 6, 2, 4, GOLD); p.r(16, 4, 1, 8, GOLD); p.r(17, 2, 2, 12, GOLD_LIGHT); p.r(6, 9, 1, 10, GOLD_DARK); p.r(6, 14, 16, 1, GOLD); p.r(6, 18, 16, 1, GOLD_DARK); p.r(21, 14, 2, 5, GOLD_LIGHT); p.r(10, 14, 2, 5, '#fff'); p.r(6, 12, 2, 2, '#fff'); },
+  tuba: (p: Pen) => { p.e(13, 4, 8.5, 2.8, GOLD); p.e(13, 3.6, 6, 1.4, GOLD_DARK); p.r(10, 6, 7, 4, GOLD); p.r(11, 9, 5, 6, GOLD); p.e(12, 16, 8, 6.4, GOLD); p.e(12.5, 16.5, 5, 3.6, GOLD_DARK); p.e(12, 16, 3, 2, '#7a4022'); for (const x of [8, 11, 14]) p.r(x, 12, 2, 5, GOLD_LIGHT); p.l(4, 11, 4, 15, 2, GOLD); p.r(3, 9, 3, 2, '#fff'); p.r(10, 8, 1, 6, GOLD_LIGHT); },
+  sock: (p: Pen) => { p.r(8, 3, 7, 12, '#ff8fb8'); p.r(8, 3, 7, 3, '#fff'); p.r(8, 8, 7, 2, '#fff'); p.e(9, 17, 6.5, 4, '#ff8fb8'); p.e(4.5, 17.5, 2.4, 3, '#a06bf0'); p.r(12, 14, 3, 5, '#a06bf0'); },
   cat: (p: Pen) => { p.e(12, 17, 6, 5, '#f0913a'); p.r(7, 6, 10, 8, '#f0913a'); p.r(7, 4, 3, 3, '#f0913a'); p.r(14, 4, 3, 3, '#f0913a'); p.r(9, 9, 1, 2, INK); p.r(14, 9, 1, 2, INK); p.r(11, 11, 2, 1, '#ff6f91'); p.r(10, 16, 4, 5, '#fff1d0'); p.l(18, 20, 21, 15, 2, '#f0913a'); p.r(10, 6, 1, 1, '#b8602e'); p.r(12, 6, 1, 2, '#b8602e'); },
   sandwich: (p: Pen) => { p.r(3, 7, 18, 4, '#e0a055'); p.r(4, 6, 16, 1, '#f2c383'); p.r(2, 11, 20, 2, '#58c75a'); p.r(3, 13, 18, 2, '#ff6a5a'); p.r(3, 15, 18, 1, GOLD); p.r(3, 16, 18, 4, '#e0a055'); p.r(16, 8, 5, 3, '#c98440'); },
   crate: (p: Pen) => { p.r(3, 6, 18, 16, '#d9924a'); p.r(3, 6, 18, 2, '#f2b872'); p.r(3, 13, 18, 1, '#a8622c'); p.r(3, 6, 2, 16, '#b8743a'); p.r(19, 6, 2, 16, '#b8743a'); p.r(11, 9, 5, 1, '#fff'); p.r(11, 9, 1, 6, '#fff'); p.r(15, 9, 1, 5, '#fff'); p.r(9, 14, 3, 3, '#fff'); p.r(13, 13, 3, 3, '#fff'); },
@@ -76,6 +81,10 @@ const FINISH: Record<string, { from: string[]; to: [string[], string[], string[]
   tambourine: { from: ['#d9743a', '#ffe2a8'], to: [['#2fa89a', '#d8f5e4'], [PEARL_DARK, '#fff'], [NIGHT, GOLD_LIGHT]], stars: [[8, 6], [18, 17]] },
   bongos: { from: ['#e2603b', '#b8432a', '#f0913a', '#c76d24'], to: [['#38a7c7', '#23809c', '#5cc4a0', '#3a9878'], [PEARL, PEARL_DARK, PEARL, PEARL_DARK], [NIGHT, NIGHT_DARK, '#7a64d6', NIGHT]], stars: [[5, 14], [15, 15]] },
   drums: { from: ['#3aa7f0', '#2478d0', '#ff6a5a'], to: [['#ff8a5c', '#d9483a', '#3aa7f0'], [PEARL_DARK, '#9580d0', GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[9, 10], [15, 10], [4, 17]] },
+  // brass is gold to begin with, so Standard is silver
+  trumpet: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[6, 11], [12, 16]] },
+  trombone: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[8, 7], [12, 7]] },
+  tuba: { from: [GOLD, GOLD_DARK, GOLD_LIGHT], to: [['#d8e2ee', '#9aa8bd', '#fff'], [PEARL, PEARL_DARK, GOLD], [NIGHT, NIGHT_DARK, GOLD]], stars: [[7, 14], [16, 19]] },
 };
 export const hasFinishes = (id: string) => FINISH[id]?.to.length == 3;
 

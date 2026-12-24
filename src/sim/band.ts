@@ -36,14 +36,14 @@ export function formBand(s: State, typed: string): boolean {
 export const onStage = (b: BandState) => b.members.filter(m => m.stage);
 export const onSofa = (b: BandState) => b.members.filter(m => !m.stage);
 export const setlist = (b: BandState) => b.songs.slice(0, b.slots);
-const isStrings = (product: string) => DEPARTMENTS[0]!.products.some(p => p.id == product);
+const soldAt = (dept: string, product: string) => !!DEPARTMENTS.find(d => d.id == dept)?.products.some(p => p.id == product);
 
 /** What one person adds, before the setlist and quirks. */
 export const memberSound = (m: BandMember) => m.skill + m.grade + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
 
 export function sound(b: BandState, crowd = 0): number {
-  const on = onStage(b), strings = on.filter(m => isStrings(m.product));
-  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (q.solo && strings.length == 1 && strings[0] == m ? q.solo : 0) + (q.crowd && crowd > BIG_CROWD ? q.crowd : 0); }, 0);
+  const on = onStage(b), strings = on.filter(m => soldAt('strings', m.product)), brass = on.filter(m => soldAt('brass', m.product)).length;
+  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (q.solo && strings.length == 1 && strings[0] == m ? q.solo : 0) + (q.crowd && crowd > BIG_CROWD ? q.crowd : 0) + (q.brass ?? 0) * brass; }, 0);
   const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
   // whole numbers until the end, so rounding down is exact
   return Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
@@ -59,11 +59,11 @@ export function reward(b: BandState, v: Venue, stars: number): { cash: number; f
 
 // ---- Shows ----
 
-export const showTime = (b: BandState, v: Venue) => b.stats.shows ? v.time : FIRST_SHOW;
+export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v.time * (1 - Math.max(0, ...onStage(b).map(m => MEMBERS[m.id]!.quirk.short ?? 0)))) : FIRST_SHOW;
 
 export function play(s: State, venue: string): boolean {
   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
-  if (!b || !v || i >= b.venues || b.show || !pay(s, v.cost)) return false;
+  if (!b || !v || i >= b.venues || b.show) return false;
   const total = showTime(b, v);
   b.show = { venue, stars: starsAt(b, v), total, left: total };
   return true;
@@ -189,7 +189,7 @@ export function openSpot(s: State): boolean {
 
 export const posterCost = (b: BandState) => Math.min(POSTER_MAX, POSTER_COST * POSTER_GROWTH ** b.posters);
 /** Who might answer a poster now. */
-export const newFaces = (s: State): string[] => s.band ? CAST.filter(m => fameLevel(s.fame) >= m.level && !find(s.band, m.id) && !s.band!.gone.includes(m.id)).map(m => m.id) : [];
+export const newFaces = (s: State): string[] => s.band ? CAST.filter(m => fameLevel(s.fame) >= m.level && !find(s.band, m.id) && !s.band!.gone.includes(m.id) && s.depts.some(d => soldAt(d.id, m.plays))).map(m => m.id) : [];
 
 export function putUpPoster(s: State, rnd: () => number): boolean {
   const b = s.band, who = newFaces(s);

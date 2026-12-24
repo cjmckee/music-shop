@@ -16,6 +16,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   2: old => ({ ...old, v: 3, boost: 0, goal: { ...old.goal, index: old.goal?.index >= 13 ? old.goal.index + 1 : old.goal?.index } }),
   // 4: the band
   3: old => ({ ...old, v: 4, band: null }),
+  // 5: repairs are counted for each shop. Until now only Strings did any
+  4: old => ({ ...old, v: 5, depts: old.depts.map((d: any, i: number) => ({ ...d, fixed: i ? 0 : old.stats?.tuned })) }),
 };
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
@@ -62,7 +64,7 @@ export function parseSave(raw: unknown): State | null {
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {
-        id: x.id, upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
+        id: x.id, fixed: whole(x.fixed), upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
         shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
         order: o && Number.isInteger(o.shelf) && products[o.shelf] ? { shelf: o.shelf, units: Math.floor(num(o.units, 1)), total: num(o.total, 1), left: num(o.left, 0, num(o.total, 1)) } : null,
       };

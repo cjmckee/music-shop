@@ -2,7 +2,7 @@ import { INK } from '../art/draw.ts';
 import { person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art } from '../art/sprites.ts';
-import { FIRST_SPOTS, MAX_SPOTS, MEMBERS, SOFA } from '../content/band.ts';
+import { MAX_SPOTS, MEMBERS, SOFA } from '../content/band.ts';
 import { onSofa, onStage } from '../sim/band.ts';
 import type { State } from '../sim/state.ts';
 import { timeOfDay, type Hit } from './street.ts';
@@ -49,11 +49,11 @@ export class Garage {
     onSofa(b).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
     R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SOFA; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
     // the rug and the stage
-    const left = 52, gap = (w - left - 10) / MAX_SPOTS, mid = left + gap * 2; E(mid, h - 13, Math.floor(gap * 2 + 2), 10, '#47305f'); E(mid, h - 14, Math.floor(gap * 2), 9, '#c94f6d'); E(mid, h - 14, Math.floor(gap * 2 - 5), 6, '#e0738c');
+    const left = 46, half = (w - left - 6) / 2, gap = half * 2 / MAX_SPOTS, mid = left + half; E(mid, h - 13, Math.floor(half + 2), 10, '#47305f'); E(mid, h - 14, Math.floor(half), 9, '#c94f6d'); E(mid, h - 14, Math.floor(half - 5), 6, '#e0738c');
     const on = away ? [] : onStage(b);
     for (let i = 0; i < MAX_SPOTS; i++) {
       const x = Math.round(left + gap * (i + .5)), y = h - 10 + (i % 2 ? -2 : 1), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
-      if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i >= FIRST_SPOTS, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
+      if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i > (MAX_SPOTS - 1) / 2, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
       else if (i >= b.spots) { R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.box()); }
       else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); T('+', x, y - 9, 20, '#fff'); hit(() => this.taps.spot()); }
     }

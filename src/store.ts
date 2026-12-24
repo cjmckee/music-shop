@@ -15,7 +15,7 @@ export type Sheet =
   | { kind: 'dept'; dept: number }
   | { kind: 'build' }
   | { kind: 'request'; actor: Actor; request: Request }
-  | { kind: 'tune'; actor: Actor }
+  | { kind: 'fix'; actor: Actor }
   | { kind: 'empty'; actor: Actor }
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'meet' }

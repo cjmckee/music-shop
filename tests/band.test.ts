@@ -15,9 +15,9 @@ import { saleRate } from '../src/sim/rules.ts';
 import { deptDef, newGame, type State } from '../src/sim/state.ts';
 
 const MIN = 60, never = () => .999, low = () => 0;
-/** One more than the first eight, who all fit in the garage together. */
-const EXTRA = 'gus'; MEMBERS[EXTRA] = { ...MEMBERS.vic!, id: EXTRA, name: 'Gus' };
-const OTHERS = CAST.map(m => m.id).filter(id => !FOUNDERS.includes(id));
+/** The first eight fit in the garage together with two on stage. This is one more. */
+const EXTRA = 'kim'; MEMBERS[EXTRA] = { ...MEMBERS.vic!, id: EXTRA, name: 'Kim' };
+const FIRST = CAST.slice(0, 8).map(m => m.id), OTHERS = FIRST.filter(id => !FOUNDERS.includes(id));
 /** A rich player at this fame level whose band has just been named, with a full shop. */
 const start = (level = 5): State & { band: NonNullable<State['band']> } => {
   const s = newGame(0); s.cash = 1e9; s.fame = FAME_LEVELS[level - 1]!; openDepartment(s); for (let d = 0; d < 2; d++) for (const i of [1, 2]) unlock(s, d, i);
@@ -36,7 +36,7 @@ describe('the beginning', () => {
   });
   it('gives the founders 1 star at their first show, in one minute', () => {
     const s = start(); expect(sound(s.band)).toBe(4); play(s, 'floor'); expect(s.band.show).toMatchObject({ stars: 1, left: 60 }); advance(s, 59); expect(collectShow(s)).toBeNull(); advance(s, 1);
-    const cash = s.cash; expect(collectShow(s)).toMatchObject({ stars: 1, cash: 210, fame: 22, improved: [], rush: null, opened: null }); expect(s.cash - cash).toBe(210); expect(collectShow(s)).toBeNull();
+    const cash = s.cash; expect(collectShow(s)).toMatchObject({ stars: 1, cash: 53, fame: 22, improved: [], rush: null, opened: null }); expect(s.cash - cash).toBe(53); expect(collectShow(s)).toBeNull();
     play(s, 'floor'); expect(s.band.show!.total).toBe(300);
   });
 });
@@ -48,9 +48,9 @@ describe('Sound and stars', () => {
   });
   it('gives the stars from the plan: 5, 4 and 1 at Sound 16', () => {
     const s = start(), b = s.band; b.songs = []; member(s, 'dot').skill = 13; expect(sound(b)).toBe(16); expect(VENUES.slice(0, 3).map(v => starsAt(b, v))).toEqual([5, 4, 1]);
-    member(s, 'dot').product = 'drums'; b.members = [member(s, 'dot')]; const plain = (i: number, stars: number) => VENUES[i]!.cash * (1 + (stars - 1) / 2); expect([plain(0, 5), plain(1, 4), plain(2, 1)]).toEqual([600, 2500, 4000]);
+    member(s, 'dot').product = 'drums'; b.members = [member(s, 'dot')]; const plain = (i: number, stars: number) => VENUES[i]!.cash * (1 + (stars - 1) / 2); expect([plain(0, 5), plain(1, 4), plain(2, 1)]).toEqual([150, 625, 1000]);
   });
-  it('pays more for charm and quirks', () => { const s = start(); expect(reward(s.band, VENUES[0]!, 4)).toEqual({ cash: 525, fame: 56 }); expect(reward(s.band, VENUES[1]!, 1)).toEqual({ cash: 1050, fame: 111 }); });
+  it('pays more for charm and quirks', () => { const s = start(); expect(reward(s.band, VENUES[0]!, 4)).toEqual({ cash: 131, fame: 56 }); expect(reward(s.band, VENUES[1]!, 1)).toEqual({ cash: 263, fame: 111 }); });
   it('follows the two rules for new venues', () => {
     for (let i = 1; i < VENUES.length; i++) { const v = VENUES[i]!, old = VENUES[i - 1]!; expect(v.sound[1]).toBeGreaterThan(old.sound[3]); const k = v.fame / v.time / (old.fame / old.time); expect(k).toBeGreaterThan(2.2); expect(k).toBeLessThan(2.8); }
   });
@@ -61,9 +61,9 @@ describe('Sound and stars', () => {
 });
 
 describe('shows', () => {
-  it('open the next venue at 4 stars, once, and cost their fee', () => {
+  it('open the next venue at 4 stars, once, and cost nothing', () => {
     const s = start(); expect(play(s, 'yard')).toBe(false); member(s, 'dot').skill = 3; member(s, 'dot').grade = 3; member(s, 'moe').grade = 1; expect(gig(s).opened?.id).toBe('yard'); expect(gig(s).opened).toBeNull(); expect(s.band.venues).toBe(2);
-    const cash = s.cash; play(s, 'yard'); expect(s.cash).toBe(cash - 300); expect(play(s, 'floor')).toBe(false); s.band.show = null; s.cash = 299; expect(play(s, 'yard')).toBe(false); expect(s.cash).toBe(299);
+    s.cash = 0; expect(play(s, 'yard')).toBe(true); expect(play(s, 'floor')).toBe(false); expect(s.cash).toBe(0);
   });
   it('teach everyone on stage, up to their limit', () => {
     const s = start(), skills = () => FOUNDERS.map(id => member(s, id).skill); gig(s); expect(skills()).toEqual([1, 1]); expect(gig(s).improved).toEqual(FOUNDERS); gig(s); gig(s); expect(skills()).toEqual([2, 2]); gig(s); expect(skills()).toEqual([3, 3]);
@@ -118,7 +118,7 @@ describe('instruments', () => {
 });
 
 describe('finding and swapping members', () => {
-  it('opens spots with fame and cash', () => { const s = start(5); expect(openSpot(s)).toBe(false); s.fame = 1300; const cash = s.cash; expect([openSpot(s), openSpot(s)]).toEqual([true, false]); s.fame = 2000; expect([openSpot(s), openSpot(s)]).toEqual([true, false]); expect(cash - s.cash).toBe(36000); });
+  it('opens spots with fame and cash', () => { const s = start(5); expect(openSpot(s)).toBe(false); s.fame = 1300; const cash = s.cash; expect([openSpot(s), openSpot(s)]).toEqual([true, false]); s.fame = 2000; expect([openSpot(s), openSpot(s)]).toEqual([true, false]); s.fame = 6000; expect([openSpot(s), openSpot(s)]).toEqual([true, false]); expect(cash - s.cash).toBe(96000); });
   it('puts up posters that cost more each time, up to a limit', () => { const s = start(6), costs = [0, 1, 2, 3, 4].map(n => posterCost({ ...s.band, posters: n })); expect(costs).toEqual([1000, 4000, 16000, 16000, 16000]); });
   it('brings up to three people the band has not had, by fame level', () => {
     const low5 = start(5); expect(putUpPoster(low5, never)).toBe(false); const s = start(6); expect(newFaces(s).sort()).toEqual(['harold', 'nan', 'olive', 'theo']); putUpPoster(s, never); expect(putUpPoster(s, never)).toBe(false); expect(s.band.poster!.answers).toHaveLength(3);
@@ -144,6 +144,16 @@ describe('finding and swapping members', () => {
         const b = s.band; expect(onStage(b).length).toBeGreaterThan(0); expect(onStage(b).length).toBeLessThanOrEqual(b.spots); expect(b.spots).toBeLessThanOrEqual(MAX_SPOTS); expect(onSofa(b).length).toBeLessThanOrEqual(SOFA); expect(new Set([...b.members.map(m => m.id), ...b.gone]).size).toBe(b.members.length + b.gone.length);
       }
     }
+  });
+});
+
+describe('brass players', () => {
+  it('answer only once the Brass shop is open', () => { const s = start(9); expect(newFaces(s)).not.toContain('gus'); openDepartment(s); expect(newFaces(s)).toEqual(expect.arrayContaining(['gus', 'juno', 'bea'])); s.fame = 4000; expect(newFaces(s)).not.toContain('gus'); });
+  it('Gus adds 1 Sound for each brass player, himself included', () => { const s = start(9), b = s.band; b.songs = []; b.spots = 4; join(s, 'gus'); expect(sound(b)).toBe(4 + 5 + 1); join(s, 'juno'); expect(sound(b)).toBe(4 + 5 + 3 + 2); move(s, 'gus'); expect(sound(b)).toBe(4 + 3); });
+  it('Bea makes shows shorter, for the same practice', () => { const s = start(9); s.band.spots = 3; join(s, 'bea'); gig(s); expect(play(s, 'floor')).toBe(true); expect(s.band.show!.total).toBe(240); advance(s, 240); collectShow(s); expect(member(s, 'dot').skill).toBe(2); });
+  it('make 4 stars possible at the last venue, but only with a full stage', () => {
+    const s = start(9), b = s.band, best = (n: number) => { b.members = CAST.map(m => ({ id: m.id, skill: m.max, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: 3 }, (_, i) => ({ name: `${i}`, stars: 5 })); b.slots = 3; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, VENUES.at(-1)!)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
+    expect(best(4)).toBeLessThan(5); expect(best(MAX_SPOTS)).toBeGreaterThanOrEqual(4);
   });
 });
 

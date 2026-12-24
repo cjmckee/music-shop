@@ -108,7 +108,7 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
 function customer(f: Frame, a: Actor, x: number, y: number) {
   const { g } = f, walking = a.mode == 'in' || a.mode == 'out';
   R(g, x - 6, y - 1, 12, 2, '#0003'); g.save(); g.translate(x, y - 25); if (a.dir < 0) g.scale(-1, 1); g.drawImage(person(a.look, walking ? 1 + Math.floor(a.step) % 2 : 0), -9, 0); g.restore();
-  if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16);
+  if (a.broken && a.mode != 'out') g.drawImage(art(a.broken, a.grade), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16);
   // browsers only leave unhappy when the whole shop is sold out; everyone else was not helped
   if (a.grumpy) g.drawImage(a.kind == 'browse' ? soldOut() : grumpy(), x - 8, y - 43 + (f.still ? 0 : Math.floor(a.step) % 2));
 }
@@ -143,8 +143,8 @@ export function drawStreet(f: Frame) {
   for (const a of [...crowd.actors].sort((a, b) => depth(a) - depth(b))) { const x = X(a.x); if (x > -20 && x < w + 20) customer(f, a, x, gy + depth(a)); }
   for (const a of crowd.actors) if (a.mode == 'ask') {
     // the bubble warms up as their patience runs out
-    const x = X(a.x), left = 1 - a.wait / a.limit, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.visitor ? '#fff3b8' : a.kind == 'tune' ? '#a06bf0' : '#fff';
-    bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.visitor ? 'star' : a.kind == 'tune' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
+    const x = X(a.x), left = 1 - a.wait / a.limit, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.visitor ? '#fff3b8' : a.kind == 'fix' ? '#a06bf0' : '#fff';
+    bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.visitor ? 'star' : a.kind == 'fix' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
   }
   hits.push(...f.crateHits);
   // arrows towards things waiting off screen

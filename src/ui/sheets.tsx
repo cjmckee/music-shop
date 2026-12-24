@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { sfx, tone, wake } from '../audio/sound.ts';
+import { sfx, wake } from '../audio/sound.ts';
 import { HELP_FAME, HELP_PRICE } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
-import { AWAY, HAPPY, NOT_FOR_SALE, TUNE_ASK, TUNE_BAD, TUNE_GOOD, WRONG } from '../content/text.ts';
+import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
@@ -91,17 +91,6 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
   </>;
 }
 
-export function TuneSheet({ actor }: { actor: Actor }) {
-  const needle = useRef<HTMLElement>(null), at = useRef(4), [result, setResult] = useState<{ good: boolean; tip: number } | null>(null), ask = useMemo(() => pick(TUNE_ASK), []), reply = useMemo(() => pick(result?.good ? TUNE_GOOD : TUNE_BAD), [result]);
-  useEffect(() => {
-    if (result) return; let id = 0; const t0 = performance.now();
-    const f = () => { at.current = 50 - 46 * Math.cos((performance.now() - t0) / 620); if (needle.current) needle.current.style.left = at.current + '%'; id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id);
-  }, [result]);
-  const stop = () => { const off = at.current - 50, good = Math.abs(off) < 7; tone(69 + off / 12, .6, 'triangle', .15); setTimeout(good ? sfx.good : sfx.bad, 450); setResult({ good, tip: game.tune(actor, good) }); };
-  return <><Title>Tune it up</Title><div class="ask"><Face look={actor.look} /><div class="say">{ask}</div></div><div class="gauge"><i ref={needle} /></div>
-    {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} {result.good && <FameGain n={HELP_FAME} />}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop!</button>}</>;
-}
-
 export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId; offer: Offer | null }) {
   const v = VISITORS[id], [result, setResult] = useState<ComponentChildren>(null), line = useMemo(() => pick(v.lines), []), thanks = useMemo(() => pick(v.thanks), []);
   const orders = state.depts.flatMap((d, dept) => d.order && d.order.left > 0 ? [{ dept, order: d.order, p: deptDef(d).products[d.order.shelf]! }] : []);
@@ -137,7 +126,8 @@ export function SettingsSheet() {
     {code.trim() && (loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete.</p>)}
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
       <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
-      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash()}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button></div></>}
+      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash()}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button></div>
+      <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
     <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
   </>;
 }

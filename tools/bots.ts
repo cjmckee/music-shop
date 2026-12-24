@@ -3,11 +3,11 @@
 import type { Product } from '../src/content/departments.ts';
 import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type State } from '../src/sim/state.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
-import { help, improve, nextDepartment, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { help, improve, nextDepartment, openDepartment, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { claimBandGoal, claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
-import { FIRST_REQUESTS, inStock, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
+import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
@@ -60,7 +60,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
     bestLineup(s);
     // whatever brings the most fame a minute, or the newest venue once it gives 2 stars
     const worth = (v: typeof VENUES[number]) => band.reward(b, v, band.starsAt(b, v)).fame / v.time;
-    const go = VENUES.slice(0, b.venues).filter(v => s.cash >= v.cost * 2).sort((x, y) => worth(y) - worth(x))[0];
+    const go = VENUES.slice(0, b.venues).sort((x, y) => worth(y) - worth(x))[0];
     if (go) band.play(s, go.id);
   }
   const spot = band.nextSpot(b), wants = [spot && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null, !b.poster && band.newFaces(s).length && (b.members.length < b.spots || b.members.some(m => MEMBERS[m.id]!.max < 4)) ? { cost: band.posterCost(b), buy: () => band.putUpPoster(s, rnd) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
@@ -80,7 +80,7 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
       nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1) + 4; // one spot is usually busy, plus the time to walk up
       const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
-      if (fameLevel(s.fame) > 1 && rnd() < 0.2) tune(s, good); else if (wanted) help(s, wanted, good ? wanted : 'cat');
+      if (fameLevel(s.fame) > 1 && rnd() < 0.2) { const at = Math.floor(rnd() * s.depts.length); repair(s, at, pickBroken(s, at, rnd), good); } else if (wanted) help(s, wanted, good ? wanted : 'cat');
     }
     if (bot.helps && fameLevel(s.fame) > 1 && (nextVisitor -= LOOK) <= 0) {
       const options = visitorsFor(s), v = options[Math.floor(rnd() * options.length)], offers = teacherOffers(s);

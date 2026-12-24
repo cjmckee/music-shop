@@ -85,7 +85,7 @@ export const game = {
 
   serve(actor: Actor) {
     if (actor.mode != 'ask' || ui.sheet) return; sfx.tap();
-    if (actor.kind == 'tune') return open({ kind: 'tune', actor });
+    if (actor.kind == 'fix') return open({ kind: 'fix', actor });
     if (actor.visitor) { const o = actor.visitor == 'teacher' ? teacherOffers(state) : []; return open({ kind: 'visitor', actor, id: actor.visitor, offer: o[Math.floor(Math.random() * o.length)] ?? null }); }
     // coming back to someone finds them wanting the same thing, unless it has sold out
     if (!actor.request || !inStock(state).includes(actor.request.wanted)) actor.request = makeRequest(state, actor.dept, Math.random, lastClue, actor.regular && MEMBERS[actor.regular]!.plays);
@@ -93,7 +93,7 @@ export const game = {
     lastClue = actor.request.clue; open({ kind: 'request', actor, request: actor.request });
   },
   answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted), !paid); changed(); return paid; },
-  tune(actor: Actor, good: boolean) { const tip = act.tune(state, good); scene.crowd.done(actor, null); changed(); return tip; },
+  repair(actor: Actor, good: boolean) { const paid = act.repair(state, actor.dept, actor.broken!, good); scene.crowd.done(actor, actor.broken, actor.grade); changed(); return paid; },
   /** A special visitor does their thing. Each returns what to show. */
   rush(actor: Actor, dept: number) { if (!rushDelivery(state, dept)) return; sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
   sellAll(actor: Actor, o: Offer) { const d = state.depts[o.dept]!, cash = sellShelf(state, o); sfx.fanfare(); scene.crowd.done(actor, deptDef(d).products[o.shelf]!.id, d.shelves[o.shelf]!.grade); changed(); return cash; },
@@ -106,6 +106,7 @@ export const game = {
     cash() { state.cash += 50_000; changed(); },
     fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
   },
+  bringRepair(dept: number) { scene.crowd.bringRepair(dept); open(null); show('shop'); scene.glide(dept); toast('Something just broke.'); },
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
@@ -149,6 +150,6 @@ export const game = {
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
-  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },
+  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Woodwind shop is still being carved. Coming soon.'); },
   replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };

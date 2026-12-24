@@ -41,7 +41,7 @@ it('brings everyone in from the ends of the street, and nobody jumps', () => {
 it('gives each shop its own spots, one person each', () => {
   const c = new Crowd(false, 2), s = shop(5); let most = 0;
   run(c, s, 3600, () => {
-    for (let i = 0; i < 2; i++) { const here = c.actors.filter(a => a.dept == i && (a.kind == 'help' || a.kind == 'tune') && a.mode != 'out'); most = Math.max(most, here.length); expect(new Set(here.map(a => a.to)).size).toBe(here.length); expect(c.freeSpots(i).length).toBe(SPOTS - here.length); }
+    for (let i = 0; i < 2; i++) { const here = c.actors.filter(a => a.dept == i && (a.kind == 'help' || a.kind == 'fix') && a.mode != 'out'); most = Math.max(most, here.length); expect(new Set(here.map(a => a.to)).size).toBe(here.length); expect(c.freeSpots(i).length).toBe(SPOTS - here.length); }
   });
   expect(most).toBeGreaterThan(1); expect(most).toBeLessThanOrEqual(SPOTS); expect(SPOT_X).toHaveLength(SPOTS);
   const [l, m, r] = [...SPOT_X].sort((a, b) => a - b); expect(m! - l!).toBe(r! - m!);

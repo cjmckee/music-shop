@@ -1,8 +1,8 @@
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
-import { HELP_FAME, HELP_PRICE } from '../content/fame.ts';
+import { BAD_REPAIR, HELP_FAME, HELP_PRICE } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from './rules.ts';
-import { deptDef, fameLevel, newDept, type State } from './state.ts';
+import { deptDef, newDept, type State } from './state.ts';
 
 // Every action returns whether it happened, and changes nothing when it did not.
 
@@ -68,9 +68,11 @@ export function help(s: State, wanted: string, picked: string): number {
   return price;
 }
 
-/** A small tip, three times as big if the note is right. */
-export function tune(s: State, good: boolean): number {
-  const tip = 8 * fameLevel(s.fame) * (good ? 3 : 1);
-  s.cash += tip; s.fame += good ? HELP_FAME : 0; s.stats.tuned++; s.stats.earned += tip;
-  return tip;
+/** Every shop repairs what it sells. A good repair pays the same as selling one, a bad one a quarter. Nothing leaves the shelf. */
+export function repair(s: State, dept: number, product: string, good: boolean): number {
+  const d = s.depts[dept], i = d ? deptDef(d).products.findIndex(p => p.id == product) : -1;
+  if (!d || i < 0) return 0;
+  const paid = Math.round(unitPrice(PRODUCTS[product]!, d.shelves[i]!.grade) * (good ? 1 : BAD_REPAIR));
+  s.cash += paid; s.fame += good ? HELP_FAME : 0; d.fixed++; s.stats.tuned++; s.stats.earned += paid;
+  return paid;
 }

@@ -1,10 +1,10 @@
 # Brass, repairs and the money: plan
 
-**Status: proposed, nothing built yet.** This covers the first part of milestone M3 in [the main plan](../PLAN.md). The pictures are mockups made with the game's own screens.
+**Status: built.** This is the first part of milestone M3 in [the main plan](../PLAN.md). Content is in `src/content/departments.ts` and `repairs.ts`, the jobs are in `src/ui/fix.tsx`.
 
 ## In short
 
-- **Brass is the third shop.** It sells bugles, trumpets and tubas, and opens after about 75 to 85 minutes of constant play, before cash runs out of uses.
+- **Brass is the third shop.** It sells trumpets, trombones and tubas, and opens after about 75 to 85 minutes of constant play, before cash runs out of uses.
 - **Every shop fixes things.** Each has its own quick job, like tuning at Strings. There is no separate workshop.
 - **The shop earns the money and the band earns the fame.** Shows pay a quarter of the cash they do now and cost nothing to play. Their fame stays the same.
 - **Three brass players** can join the band, and a **fifth stage spot** makes room for them.
@@ -15,20 +15,20 @@
 
 | Product | Buy | Sell | Batch | Delivery | One sells every | Unlock | First quality step |
 |---|---|---|---|---|---|---|---|
-| Bugle | $50 | $92 | 15 | 1 min | 14 s | Free | $1,100 |
-| Trumpet | $220 | $390 | 15 | 8 min | 40 s | $15,000 | $4,500 |
+| Trumpet | $50 | $92 | 15 | 1 min | 14 s | Free | $1,100 |
+| Trombone | $220 | $390 | 15 | 8 min | 40 s | $15,000 | $4,500 |
 | Tuba | $900 | $1,560 | 12 | 20 min | 2 min | $40,000 | $16,000 |
 
 - It works exactly like the other two shops: one van, three upgrades with five levels, four grades.
 - With everything open it earns nearly twice what Percussion does at the same quality. Its upgrades start at $2,000, $3,000 and $4,000.
 - The tuba's delivery drops from the 40 minutes in the old sketch to 20. A full shelf sells out in 24, so at 40 it would mostly stand empty.
-- The building, its mat and the outline on the empty lot are already drawn. The instruments are drawn in `docs/mockup/art.js` and need their finishes, plus at least three clues each.
+- Brass is gold to begin with, so its Standard finish is silver.
 
 ## Repairs, one job per shop
 
 Some customers bring something broken. This is what tuning does today, now for every shop.
 
-<p><img src="drum.png" width="240" alt="A loose drum, with a bar to stop in the green"> <img src="blow.png" width="240" alt="A cat stuck in a tuba, with a Blow button"></p>
+<p><img src="drum.png" width="240" alt="A loose drum, with a bar to stop in the green"> <img src="blow.png" width="240" alt="Something stuck in a trumpet, with a Blow button"></p>
 
 | Shop | Job | How it plays |
 |---|---|---|
@@ -42,6 +42,7 @@ Some customers bring something broken. This is what tuning does today, now for e
 - **They carry something you sell, and a good repair pays the same as selling one.** A bad one pays a quarter. It is one rule to learn, and it grows with your quality and with every new shop. Nothing leaves the shelf.
 - A good repair gives 3 fame, like helping does.
 - About 1 in 5 people who ask for help want a repair, as now.
+- **What they say, what is shown and how they thank you always match.** A cold left foot means a sock, a missing lunch means the sandwich, and meowing means the cat.
 - Every job takes about 5 seconds and one thumb.
 - This replaces today's tip, which only grows with Fame Level. Early on, repairs pay a little less than now, and the band arrives about 3 minutes later.
 
@@ -66,13 +67,13 @@ The band already gives most of the fame: about three quarters for a constant pla
 |---|---|---|---|---|---|---|
 | Gus | Tuba | 4 | 5 | 3 | Names every tuba. This one is Karen. | +1 Sound for each brass player |
 | Juno | Trumpet | 2 | 5 | 5 | Announces own arrival. With the trumpet. | +10% fame |
-| Bea | Bugle | 3 | 4 | 2 | Ex-army. Sleeps standing up. Wakes everyone else. | Shows are 20% shorter |
+| Bea | Trombone | 3 | 4 | 2 | Needs more room than anyone else. Takes it. | Shows take 20% less time |
 
 They answer posters from Fame Level 9, once Brass is open.
 
 **The fifth stage spot costs $60,000 at Fame Level 10.** It fixes a real problem: with four on stage, the best possible band today reaches Sound 66, and the music club needs 76 for 4 stars. No venue after it could ever open. Five players can reach about 80.
 
-That makes 11 people and exactly 11 places, so still nobody has to leave. Woodwind would bring the first goodbye.
+That makes 11 people and exactly 11 places. With every spot open nobody has to leave, but a player who fills the garage before buying the fifth spot will meet the first goodbye.
 
 ## Goals
 
@@ -80,38 +81,33 @@ These go after the last shop goal, so the bar comes back when there is something
 
 | Goal | Cash | Fame |
 |---|---|---|
+| Repair 5 things | $1,000 | 40 |
+| Help 25 customers | $1,500 | 40 |
+| Buy 24 upgrades | $2,000 | 50 |
 | Open the Brass shop | $3,000 | 60 |
-| Fix something in every shop | $3,000 | 60 |
-| Start selling trumpets | $4,000 | 80 |
+| Repair something in every shop | $3,000 | 60 |
+| Start selling trombones | $4,000 | 80 |
 | Start selling tubas | $5,000 | 80 |
 | Raise 6 instruments to Custom | $6,000 | 100 |
 | Buy 30 upgrades | $8,000 | 100 |
-| Raise a tuba to Pro | $10,000 | 150 |
+| Raise the tuba to Pro | $10,000 | 150 |
 
 The first one would show from about 45 minutes, when the current goals run out, so there is always something to save for.
 
 ## What the robots say
 
-Minutes played, the middle of three runs. The new quirks and goals are not included.
+Minutes played, the middle of nine runs with everything built. `tests/balance.test.ts` holds them to this within 20%.
 
-| Player | Brass opens | Trumpet | Tuba | Everything bought | Everything bought today |
-|---|---|---|---|---|---|
-| Plays constantly, helps | 84 | 88 | 117 | 189 | 101 |
-| Plays constantly, never helps | 121 | 128 | 161 | Over 240 | 157 |
-| 10 minutes, then 3 every 45 | 55 | 60 | 77 | 109 | 63 |
+| Player | Band arrives | Coffee shop | Brass | Trombone | Tuba | Corner bar | Music club |
+|---|---|---|---|---|---|---|---|
+| Plays constantly, helps | 28 | 64 | 77 | 80 | 105 | 95 | 169 |
+| Plays constantly, never helps | 57 | 103 | 124 | 129 | 166 | 178 | 238 |
+| 10 minutes, then 3 every 45 | 27 | 40 | 52 | 56 | 70 | 49 | 73 |
 
 - **Brass adds about 90 minutes of things to buy** for a constant player. Cash still piles up after that, so Woodwind should follow. Prices alone cannot fix it.
-- At $15,000 Brass would open at about 63 minutes, right on top of the coffee shop. At $40,000 it would open at about 90.
-- The music club opens at about 148 minutes for a constant player instead of 115, which is one or two more corner bar shows. The likely reason is that saving for Brass delays better instruments. Check it when balancing.
-- These runs were made before songs started to depend on skill, so the later venues will open somewhat later than shown.
-- The robots cannot say whether any of this is fun.
+- Robots that press the real buttons played two and a half hours without a crash or a stuck panel.
+- They cannot say whether any of this is fun.
 
-## Building it
+## Saves
 
-1. **Money first.** Venue cash, free shows, longer Fame Levels, repair pay. Rerun the robots.
-2. **Brass.** Content, clues, finishes, and a browser test with three shops.
-3. **Repairs.** One shared panel, then the Percussion and Brass jobs. Each works by touch, by keyboard and with sound off.
-4. **Band.** Gus, Juno, Bea and the fifth spot. The rug needs to be a little wider.
-5. **Goals and balance.** Update the targets in `tests/balance.test.ts` and the main plan.
-
-Shops, members and goals are all added at the end of their lists, so existing saves carry over. A player who already has a lot of cash can buy Brass and most of what is in it at once.
+Version 5 counts repairs for each shop. Shops, members and goals are all added at the end of their lists, so older saves carry over. A player who already has a lot of cash can buy Brass and most of what is in it at once.

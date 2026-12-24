@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { hasMat } from '../src/art/buildings.ts';
-import { hasFinishes } from '../src/art/sprites.ts';
+import { hasArt, hasFinishes } from '../src/art/sprites.ts';
+import { FAME_LEVELS } from '../src/content/fame.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
-import { help, improve, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { help, improve, openDepartment, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
 import { claimGoal, currentGoal } from '../src/sim/goals.ts';
-import { makeRequest } from '../src/sim/requests.ts';
+import { casesFor, REPAIRS } from '../src/content/repairs.ts';
+import { makeRequest, pickBroken } from '../src/sim/requests.ts';
 import { deliveryTime, gradeCost, orderCost, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { deptDef, fameLevel, newGame } from '../src/sim/state.ts';
@@ -113,7 +115,15 @@ describe('helping customers', () => {
     });
   });
   it('asks for nothing when the shelves are empty', () => { const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 0; expect(makeRequest(s, 0, Math.random)).toBeNull(); });
-  it('tips three times as much for a good tuning', () => { const s = newGame(0); expect(tune(s, true)).toBe(3 * tune(s, false)); });
+  it('pays the price of a repaired instrument, a quarter when it goes badly, and takes nothing from the shelf', () => {
+    const s = rich(); s.depts[0]!.shelves[0]!.grade = 1; const before = structuredClone(s.depts[0]!.shelves), cash = s.cash;
+    expect([repair(s, 0, 'ukulele', true), repair(s, 0, 'ukulele', false)]).toEqual([36, 9]); expect([s.cash - cash, s.fame, s.stats.tuned, s.depts[0]!.fixed]).toEqual([45, 3, 2, 2]); expect(s.depts[0]!.shelves).toEqual(before);
+    expect([repair(s, 0, 'drums', true), repair(s, 1, 'drums', true)]).toEqual([0, 0]);
+  });
+  it('has a job for every shop, on something it sells', () => {
+    const s = rich(); while (openDepartment(s)) { /* the whole street */ }
+    s.depts.forEach((d, i) => { const r = REPAIRS[d.id]!; expect(r.bad.length).toBeGreaterThan(1); for (const p of deptDef(d).products) expect(casesFor(d.id, p.id).length, p.id).toBeGreaterThan(1); if (r.job == 'blow') for (const c of r.cases) expect(hasArt(c.stuck!)).toBe(true); for (let k = 0; k < 20; k++) expect(pickBroken(s, i, Math.random)).toBe(deptDef(d).products[0]!.id); unlock(s, i, 1); const seen = new Set(Array.from({ length: 200 }, () => pickBroken(s, i, Math.random))); expect(seen.size).toBe(2); });
+  });
 });
 
 describe('special visitors', () => {
@@ -147,6 +157,10 @@ describe('goals', () => {
     const cash = s.cash; claimGoal(s); expect(s.cash).toBe(cash + GOALS[0]!.cash); expect(claimGoal(s)).toBeNull();
   });
   it('accepts work that was already done', () => { const s = rich(); unlock(s, 0, 1); s.goal.index = GOALS.findIndex(g => g.test.kind == 'product'); expect(currentGoal(s)!.done).toBe(true); });
+  it('asks for a repair in every shop there is, and for a better tuba', () => {
+    const s = rich(), at = (kind: string) => { s.goal.index = GOALS.findIndex(g => g.test.kind == kind); return currentGoal(s)!; }; repair(s, 0, 'ukulele', true); repair(s, 0, 'ukulele', true); expect(at('repairs')).toMatchObject({ have: 1, need: 3, done: false });
+    openDepartment(s); openDepartment(s); repair(s, 1, 'tambourine', false); repair(s, 2, 'trumpet', true); expect(at('repairs').done).toBe(true); expect(at('quality').done).toBe(false); unlock(s, 2, 1); unlock(s, 2, 2); improve(s, 2, 2); expect(at('quality').done).toBe(false); improve(s, 2, 2); expect(at('quality').done).toBe(true);
+  });
   it('ends quietly after the last one', () => { const s = newGame(0); s.goal.index = GOALS.length; expect(currentGoal(s)).toBeNull(); });
 });
 
@@ -155,5 +169,6 @@ describe('content', () => {
     const all = DEPARTMENTS.flatMap(d => d.products); expect(new Set(all.map(p => p.id)).size).toBe(all.length);
     for (const d of DEPARTMENTS) { expect(d.products).toHaveLength(3); expect(d.products[0]!.unlock).toBe(0); expect(hasMat(d.id), d.id).toBe(true); } for (const p of all) { expect(p.sell).toBeGreaterThan(p.buy); expect(p.clues.length).toBeGreaterThan(2); }
   });
+  it('keeps every fame level further away than the last', () => { for (let i = 2; i < FAME_LEVELS.length; i++) expect(FAME_LEVELS[i]! - FAME_LEVELS[i - 1]!).toBeGreaterThanOrEqual(FAME_LEVELS[i - 1]! - FAME_LEVELS[i - 2]!); expect(fameLevel(1e9)).toBe(FAME_LEVELS.length); });
   it('starts at fame level 1', () => expect(fameLevel(0)).toBe(1));
 });

@@ -103,9 +103,45 @@ export const DEPARTMENTS: Department[] = [
       },
     ],
   },
+  {
+    id: 'brass', name: 'Brass', cost: 25000, upgradeBase: 2000,
+    colors: { wall: '#a5d8ff', stripe: '#8fcbfb', trim: '#2a78c8' },
+    products: [
+      {
+        id: 'trumpet', name: 'Trumpet', buy: 50, sell: 92, batch: 15, delivery: 60, interval: 14, unlock: 0, gradeCost: 1100,
+        blurb: 'Three buttons, infinite confidence.',
+        clues: [
+          'I make dramatic entrances. Something shiny with three buttons.',
+          'I need my roommates awake at 5 am. Small, loud, golden.',
+          'I want to announce the king. There is no king. I will announce lunch.',
+          'Three buttons is the most I can handle. It must be heard from space.',
+        ],
+      },
+      {
+        id: 'trombone', name: 'Trombone', buy: 220, sell: 390, batch: 15, delivery: 480, interval: 40, unlock: 15000, gradeCost: 4500,
+        blurb: 'Please stand back. Further.',
+        clues: [
+          'I want to hit the person in front of me, but musically. Does it slide?',
+          'I need the noise that plays when someone falls over. Wah, wah, waaah.',
+          'No buttons. I do not trust buttons. I want to pull a long tube in and out.',
+          'My arms are very long and nobody appreciates it. What slides?',
+        ],
+      },
+      {
+        id: 'tuba', name: 'Tuba', buy: 900, sell: 1560, batch: 12, delivery: 1200, interval: 120, unlock: 40000, gradeCost: 16000,
+        blurb: 'Technically a vehicle.',
+        clues: [
+          'I have huge lungs and a very strong back.',
+          'I want to go oompah. I want the floor to go oompah too.',
+          'What is the biggest thing I can hug and blow into?',
+          'I need something that also works as a bath. Low notes, please.',
+        ],
+      },
+    ],
+  },
 ];
 
 /** The next lot on the street. Shown as an outline until its milestone arrives. */
-export const NEXT_LOT = { id: 'brass', name: 'Brass' };
+export const NEXT_LOT = { id: 'woodwind', name: 'Woodwind' };
 
 export const PRODUCTS: Record<string, Product> = Object.fromEntries(DEPARTMENTS.flatMap(d => d.products.map(p => [p.id, p])));

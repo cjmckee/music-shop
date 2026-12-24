@@ -77,7 +77,7 @@ A request takes about three seconds, and a new one appears roughly every 18 seco
 - Automatic sales come at uneven moments that average out to the listed time.
 - Waiting pauses while any panel is open, and closing a panel without answering puts the customer back in line.
 
-Customers will ask for other things over time. The first is **tuning a guitar** by stopping a needle in the green. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
+Some customers bring something to repair instead. Every shop has a job of its own, and a good repair pays the same as selling one: **tuning** at Strings, **tightening** at Percussion and **blowing out whatever is stuck** at Brass. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
 
 Special visitors walk in with a gold star about every six minutes, from Fame Level 2. They come only when they can help, and wait 60 seconds like anyone else.
 
@@ -146,7 +146,7 @@ Every venue starts at 1 star. Four stars opens the next one, and venues themselv
 
 The same rule applies to every band activity: **it runs by itself, and watching or joining in is optional.** Regular shows already work this way.
 
-Shows cost cash and pay mostly in fame, so the shop stays important throughout.
+Shows are free and pay mostly in fame, so the shop earns the money and the band speeds it up.
 
 ## Part 3: minigames
 
@@ -162,7 +162,7 @@ Songs are stored as note data from the start, so custom song playback can be add
 
 ## Opening economy
 
-The live numbers are in `src/content/`. Run `npm run balance` after changing any. Brass is still a sketch.
+The live numbers are in `src/content/`. Run `npm run balance` after changing any.
 
 | Department (cost) | Product | Buy | Sell | Batch | Delivery | One sells every | Unlock |
 |---|---|---|---|---|---|---|---|
@@ -172,9 +172,9 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 | Percussion ($3,200) | Tambourine | $14 | $26 | 15 | 30 s | 9 s | Free |
 | | Bongos | $70 | $125 | 15 | 3 min | 25 s | $1,800 |
 | | Drum kit | $300 | $520 | 12 | 15 min | 70 s | $5,000 |
-| Brass ($15,000) | Bugle | $50 | $92 | 15 | 60 s | 14 s | Free |
-| | Trumpet | $220 | $390 | 15 | 8 min | 40 s | $9,000 |
-| | Tuba | $900 | $1,560 | 12 | 40 min | 2 min | $25,000 |
+| Brass ($25,000) | Trumpet | $50 | $92 | 15 | 60 s | 14 s | Free |
+| | Trombone | $220 | $390 | 15 | 8 min | 40 s | $15,000 |
+| | Tuba | $900 | $1,560 | 12 | 20 min | 2 min | $40,000 |
 
 **Pricing policy:**
 
@@ -261,7 +261,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### M3: room to grow
 
-- Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md), proposed
+- Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, staff automation
 - Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
 - Come soon after the music club: cash piles up from there
