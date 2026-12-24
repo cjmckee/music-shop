@@ -110,9 +110,9 @@ export const game = {
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
   tapGoal() {
-    if (onBand()) {
+    if (onBand() || (!currentGoal(state) && !band.bandWaiting(state))) {
       const v = bandGoal(state); if (!v) return;
-      if (!v.done) return toast(v.goal.hint);
+      if (!v.done) return onBand() ? toast(v.goal.hint) : show('band');
       claimBandGoal(state); return earned(v.goal);
     }
     if (band.bandWaiting(state)) return scene.glide(-1);

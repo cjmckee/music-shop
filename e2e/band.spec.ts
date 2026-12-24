@@ -200,3 +200,20 @@ test('from the very start to a first show with the playtest buttons', async ({ p
   await page.getByRole('button', { name: 'They are back!' }).click();
   await expect(page.locator('#sheet')).toContainText('+$210');
 });
+
+test('the shop shows the band\'s goal once its own are finished', async ({ page }) => {
+  await start(page, s => { named(s); s.goal.index = 99; });
+  await expect(page.locator('#goal')).toContainText('Play your first show');
+  await page.locator('#goal').click();
+  await expect(page.locator('.band')).toBeVisible();
+  await tab(page, 'Shop');
+  await press(page, 'Garage'); await page.getByRole('button', { name: 'Play a show' }).click();
+  await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
+  await tab(page, 'Shop');
+  await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: 'Skip waits' }).click();
+  await expect(page.locator('#gig')).toHaveCount(0);
+  await press(page, 'Garage'); await page.getByRole('button', { name: 'Unload the van' }).click();
+  await page.locator('#goal.done').click();
+  await expect(page.locator('#goal')).toContainText('Write a song');
+  await expect(page.locator('#street')).toBeVisible();
+});

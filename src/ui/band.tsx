@@ -53,7 +53,7 @@ export function ShowsSheet() {
   const b = state.band!;
   return <><Title>Play a show</Title><div class="ladder">{VENUES.map((v, i) => {
     const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues;
-    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3><CrowdSize n={v.crowd} />{open && <><Stars n={stars} /><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
+    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
       {open ? <Act kind="hot" cost={v.cost ? money(v.cost) : 'Free'} time={showTime(b, v)} disabled={!!b.show || state.cash < v.cost} aria-label={`Go to the ${v.name.toLowerCase()}, ${v.cost ? money(v.cost) : 'free'}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
         : i == b.venues && <button class="btn act" disabled aria-label={`Opens after ${OPENS_NEXT} stars at the ${VENUES[i - 1]!.name.toLowerCase()}`}><span class="key">{Array.from({ length: OPENS_NEXT }, (_, n) => <Pic key={n} id="star" size={20} />)}</span><small>{VENUES[i - 1]!.name}</small></button>}</div>;
   })}</div></>;
@@ -102,7 +102,7 @@ export function SpotSheet() {
   if (!next) return null;
   const ready = fameLevel(state.fame) >= next.level;
   return <><Title>Move the boxes</Title><div class="center"><Pic id="crate" size={96} /></div>
-    <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <span class="time"><Pic id="star" size={16} />Fame level {next.level}</span>}</small></button></>;
+    <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <span class="time"><Pic id="fame" size={16} />Fame level {next.level}</span>}</small></button></>;
 }
 
 /** Someone who could join. */

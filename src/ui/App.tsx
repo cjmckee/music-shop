@@ -29,13 +29,13 @@ function useRolling(target: number) {
 function Hud() {
   const level = fameLevel(state.fame), from = FAME_LEVELS[level - 1]!, to = FAME_LEVELS[level], cash = useRolling(state.cash);
   return <header id="hud"><div id="cash"><Pic id="coin" size={28} alt="Cash" /><b>{money(cash)}</b></div>
-    <div id="fame"><Pic id="star" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></div>
+    <div id="fame"><Pic id="fame" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></div>
     <button id="settings" aria-label="Settings" onClick={() => open({ kind: 'settings' })}><Pic id="gear" size={28} /></button></header>;
 }
 
-/** One goal at a time: the shop's, the band's on its own tab, or the noise in the garage until someone looks. */
+/** One goal at a time: the shop's, the band's on its own tab, or the noise in the garage until someone looks. When the shop runs out of goals, the band's show there too. */
 function GoalBar() {
-  const noise = bandWaiting(state) && { goal: NOISE_GOAL, done: false, have: 0, need: 1 }, own = onBand() ? bandGoal(state) : null, v = onBand() ? own && { ...own, have: 0, need: 1 } : noise || currentGoal(state);
+  const noise = bandWaiting(state) && { goal: NOISE_GOAL, done: false, have: 0, need: 1 }, own = bandGoal(state), v = (onBand() ? null : noise || currentGoal(state)) ?? (own && { ...own, have: 0, need: 1 });
   if (!v) return <div id="goal"><Pic id="star" size={28} /><b>You finished every goal. The cat is impressed.</b></div>;
   return <button id="goal" class={v.done ? 'done' : ''} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><b>{v.goal.text}</b><span>{v.done ? 'Claim ' + money(v.goal.cash) : v.need > 1 ? `${v.have} of ${v.need}` : money(v.goal.cash)}</span></button>;
 }
@@ -114,6 +114,6 @@ export function App() {
     {state.band && <Tabs />}
     <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
     {s && <SheetFrame key={sheetKey} s={s} />}
-    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>
+    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : p.text.startsWith('+$') ? 'cash' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>
   </main>;
 }

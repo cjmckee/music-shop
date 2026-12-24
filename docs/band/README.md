@@ -218,7 +218,7 @@ For whoever implements this. Read [the project README](../../README.md) and the 
 The owner's clearest note so far: **if you have to explain it, the design needs work.** Before adding a line of text, try a picture, a number or a state.
 
 - Buttons use `Act` and `Time` from `src/ui/bits.tsx`: one size, a verb on top, then cost, then time. Never a sentence.
-- **Fame gets a small icon, like time does.** Rewards read cash, then fame: `$525`, a small star, `56`. Never write the word. The icon is one colour, so it is not mistaken for the gold rating stars. Add it next to `Time` in `src/ui/bits.tsx` (the drawing is `fame` in `screens.ts`) and use it for the shop's rewards too.
+- **Fame gets a small icon, like time does.** Rewards read cash, then fame: `$525`, a small star, `56`. Never write the word. Fame is always purple and cash green, so neither is mistaken for the gold rating stars. Add it next to `Time` in `src/ui/bits.tsx` (the drawing is `fame` in `screens.ts`) and use it for the shop's rewards too.
 - A button that cannot be used is greyed out and still shows its cost. Do not add "needs", "short by" or "to go". The next venue shows the four stars and the place that open it, and later ones are shadows with only a name and a crowd.
 - While something is under way, its button shows a small picture and a countdown, like the van in the Stock tab.
 - Small bonuses flash above the money and disappear, like the 20% for helping. Do not list them.
@@ -252,7 +252,7 @@ interface BandState {
 
 ## Goals
 
-Shop goals run in order and new ones go at the end, so band goals cannot simply be added: a player would have to finish every shop goal first. **Give the band its own list.** The goal bar shows the shop's goal on the Shop tab and the band's on the Band tab. The noise goal is the one exception: it takes over the bar on the Shop tab until the band is named.
+Shop goals run in order and new ones go at the end, so band goals cannot simply be added: a player would have to finish every shop goal first. **Give the band its own list.** The goal bar shows the shop's goal on the Shop tab and the band's on the Band tab. Once the shop's goals run out, the band's show there too. The noise goal is the one exception: it takes over the bar on the Shop tab until the band is named.
 
 | Goal | Cash | Fame |
 |---|---|---|
@@ -335,4 +335,5 @@ npm run e2e -- --trace off
 
 - The backyard party and the coffee shop each take about 30 minutes to reach 4 stars.
 - Cash runs out of uses around the music club, with $100,000 or more in hand. Brass and the next venues need to come soon after.
+- *Reach fame level 4* stays up for about 13 to 17 minutes, the longest of the early goals.
 - Tapping every pad as fast as possible also wins the songwriting game. It is only a bonus star, so it was left alone.
