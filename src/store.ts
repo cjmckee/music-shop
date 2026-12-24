@@ -1,10 +1,12 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import { setSound } from './audio/sound.ts';
+import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { AwayReport } from './sim/advance.ts';
 import type { Request } from './sim/requests.ts';
 import { parseSave } from './sim/save.ts';
 import { newGame, type State } from './sim/state.ts';
+import type { Offer } from './sim/visitors.ts';
 
 // The one place that holds the running game and what the interface is showing.
 
@@ -14,6 +16,7 @@ export type Sheet =
   | { kind: 'request'; actor: Actor; request: Request }
   | { kind: 'tune'; actor: Actor }
   | { kind: 'empty'; actor: Actor }
+  | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' };
 

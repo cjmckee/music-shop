@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FAME_LEVELS } from '../content/fame.ts';
 import { game } from '../game.ts';
 import { Scene } from '../scene/scene.ts';
@@ -7,8 +7,8 @@ import { currentGoal } from '../sim/goals.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { open, state, ui, useGame, type Sheet } from '../store.ts';
 import { Pic } from './bits.tsx';
-import { money } from './format.ts';
-import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet } from './sheets.tsx';
+import { clock, money } from './format.ts';
+import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
 function useRolling(target: number) {
@@ -37,6 +37,7 @@ function Content({ s }: { s: Sheet }) {
     case 'request': return <RequestSheet actor={s.actor} request={s.request} />;
     case 'tune': return <TuneSheet actor={s.actor} />;
     case 'empty': return <EmptySheet actor={s.actor} />;
+    case 'visitor': return <VisitorSheet actor={s.actor} id={s.id} offer={s.offer} />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
   }
@@ -44,7 +45,8 @@ function Content({ s }: { s: Sheet }) {
 
 function SheetFrame({ s }: { s: Sheet }) {
   const box = useRef<HTMLElement>(null);
-  useEffect(() => {
+  // before the panel is painted, so a quick Escape is never lost
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null; box.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key == 'Escape') return open(null); if (e.key != 'Tab' || !box.current) return;
@@ -62,10 +64,11 @@ export function App() {
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
-    game.start(new Scene(canvas.current!, state.stats.helped + state.stats.missed == 0, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }));
+    game.start(new Scene(canvas.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, { dept: dept => open({ kind: 'dept', dept }), unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }));
   }, []);
   return <main id="game"><Hud />
     <div id="scene"><canvas ref={canvas} aria-hidden="true" />
+      {state.boost > 0 && <div id="boost"><Pic id="star" size={24} />Sales x2<b>{clock(state.boost)}</b></div>}
       <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav></div>
     <GoalBar />
     <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>

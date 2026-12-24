@@ -2,7 +2,7 @@
 // 'count' goals start counting when they appear. The others look at the shop, so work already done counts.
 
 export type GoalTest =
-  | { kind: 'count'; stat: 'helped' | 'ordered' | 'unpacked' | 'sold' | 'tuned'; n: number }
+  | { kind: 'count'; stat: 'helped' | 'ordered' | 'unpacked' | 'sold' | 'tuned' | 'visitors'; n: number }
   | { kind: 'product'; id: string }
   | { kind: 'department'; id: string }
   | { kind: 'upgrades'; n: number }
@@ -35,6 +35,7 @@ export const GOALS: Goal[] = [
   { text: 'Reach fame level 4', hint: 'Every sale earns fame. Helping people earns more.', test: { kind: 'fame', level: 4 }, cash: 150, fame: 10 },
   { text: 'Buy 3 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 3 }, cash: 200, fame: 10 },
   { text: 'Help 10 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 10 }, cash: 200, fame: 10 },
+  { text: 'Welcome a special visitor', hint: 'Look for a gold star above someone on the street. They drop by every few minutes.', test: { kind: 'count', stat: 'visitors', n: 1 }, cash: 250, fame: 10 },
   { text: 'Open the Percussion shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'percussion' }, cash: 400, fame: 20 },
   { text: 'Start selling bongos', hint: 'Tap a shelf in Percussion, then unlock them.', test: { kind: 'product', id: 'bongos' }, cash: 300, fame: 15 },
   { text: 'Reach fame level 5', hint: 'Every sale earns fame. Helping people earns more.', test: { kind: 'fame', level: 5 }, cash: 400, fame: 15 },

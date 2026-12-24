@@ -29,6 +29,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null) {
     });
     deliver(s, i, dt, events);
   });
+  s.boost = Math.max(0, s.boost - dt);
 }
 
 function deliver(s: State, i: number, dt: number, events: SimEvent[]) {

@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface ShelfState {
   open: boolean;
@@ -29,7 +29,7 @@ export interface DeptState {
   upgrades: Record<UpgradeId, number>;
 }
 
-export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; tuned: number; earned: number; seconds: number }
+export interface Stats { helped: number; missed: number; ordered: number; unpacked: number; sold: number; tuned: number; visitors: number; earned: number; seconds: number }
 
 export interface State {
   v: number;
@@ -38,11 +38,13 @@ export interface State {
   depts: DeptState[];
   goal: { index: number; base: Stats };
   stats: Stats;
+  /** Seconds left of the critic's double sales speed. */
+  boost: number;
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
 
-const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, sold: 0, tuned: 0, earned: 0, seconds: 0 });
+const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, sold: 0, tuned: 0, visitors: 0, earned: 0, seconds: 0 });
 
 export function newDept(id: string, stock: number): DeptState {
   const d = DEPARTMENTS.find(d => d.id == id)!;
@@ -54,7 +56,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

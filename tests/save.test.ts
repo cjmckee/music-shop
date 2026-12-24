@@ -7,18 +7,21 @@ import { newGame } from '../src/sim/state.ts';
 // A real save from every released version. Never edit these: add one when SAVE_VERSION goes up.
 const V1 = { v: 1, cash: 742, fame: 151, depts: [{ id: 'strings', order: { shelf: 1, units: 12, total: 90, left: 31.5 }, upgrades: { van: 1, shelves: 0, window: 2 }, shelves: [{ open: true, stock: 4, crate: 0, progress: .3 }, { open: true, stock: 0, crate: 0, progress: 0 }, { open: false, stock: 0, crate: 0, progress: 0 }] }], goal: { index: 5, base: { helped: 4, missed: 1, ordered: 6, unpacked: 5, sold: 61, tuned: 0, earned: 1500, seconds: 700 } }, stats: { helped: 6, missed: 1, ordered: 7, unpacked: 6, sold: 70, tuned: 0, earned: 1700, seconds: 801 }, seen: 1798000000000 };
 const V2 = { ...structuredClone(V1), v: 2, depts: V1.depts.map(d => ({ ...d, shelves: d.shelves.map((s, i) => ({ ...s, grade: [2, 1, 0][i] })) })), goal: { ...V1.goal, index: 7 } };
+const V3 = { ...structuredClone(V2), v: 3, boost: 42, stats: { ...V2.stats, visitors: 2 }, goal: { index: 14, base: { ...V2.goal.base, visitors: 1 } } };
 
 const played = () => { const s = newGame(1000); s.cash = 5000; openDepartment(s); order(s, 1, 0); return s; };
 
 describe('saves', () => {
-  it('loads version 2 exactly', () => expect(parseSave(structuredClone(V2))).toEqual(V2));
-  it('upgrades version 1: everything is kept and starts at Student quality', () => {
-    expect(parseSave(structuredClone(V1))).toEqual({ ...V1, v: 2, depts: V1.depts.map(d => ({ ...d, shelves: d.shelves.map(s => ({ ...s, grade: 0 })) })) });
+  it('loads version 3 exactly', () => expect(parseSave(structuredClone(V3))).toEqual(V3));
+  it('upgrades versions 1 and 2, keeping everything', () => {
+    const now = (old: typeof V1) => ({ ...old, v: 3, boost: 0, stats: { ...old.stats, visitors: 0 }, goal: { ...old.goal, base: { ...old.goal.base, visitors: 0 } } });
+    expect(parseSave(structuredClone(V2))).toEqual(now(V2));
+    expect(parseSave(structuredClone(V1))).toEqual({ ...now(V1), depts: V1.depts.map(d => ({ ...d, shelves: d.shelves.map(s => ({ ...s, grade: 0 })) })) });
   });
-  it('keeps version 1 players on the same goal, although one was added before it', () => {
-    const at = (index: number) => GOALS[parseSave({ ...structuredClone(V1), goal: { ...V1.goal, index } })!.goal.index]?.text;
-    expect([at(5), at(6), at(17)]).toEqual(['Upgrade the Strings shop', 'Sell 25 instruments', 'Buy 12 upgrades']);
-    expect(at(18)).toBe('Raise 3 instruments to Pro');
+  it('keeps players of older versions on the same goal, although some were added before it', () => {
+    const at = (old: typeof V1, index: number) => GOALS[parseSave({ ...structuredClone(old), goal: { ...old.goal, index } })!.goal.index]?.text;
+    expect([5, 6, 12, 17, 18].map(i => at(V1, i))).toEqual(['Upgrade the Strings shop', 'Sell 25 instruments', 'Open the Percussion shop', 'Buy 12 upgrades', 'Raise 3 instruments to Pro']);
+    expect([6, 12, 13, 19].map(i => at(V2, i))).toEqual(['Raise an instrument to Standard', 'Help 10 customers', 'Open the Percussion shop', 'Raise 3 instruments to Pro']);
   });
   it('survives being stored and read back', () => { const s = played(); expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s); });
   it('moves between devices as a code, even with line breaks', () => { const s = played(), c = toCode(s); expect(fromCode(c)).toEqual(s); expect(fromCode(' ' + c.replace(/(.{40})/g, '$1\n'))).toEqual(s); });

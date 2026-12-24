@@ -114,6 +114,33 @@ test('the last item is held while its customer is being served', async ({ page }
   expect((await saved(page)).depts[0]!.shelves[0]!.stock).toBe(0);
 });
 
+for (const [who, button, result] of [
+  ['Roadie', /^Fetch the electric guitar order/, /Electric guitar delivered/],
+  ['Teacher', /^Sell all/, /^\+\$/],
+  ['Critic', /^Give them the tour/, /Sales x2/],
+] as const) {
+  test(`special visitor: ${who}`, async ({ page }) => {
+    await start(page, s => {
+      s.fame = 60;
+      s.depts[0]!.shelves.forEach(x => { x.open = true; x.stock = 40; });
+      s.depts[0]!.order = { shelf: 2, units: 12, total: 360, left: 350 };
+    });
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: who, exact: true }).click();
+    await expect(async () => {
+      if (await page.locator('#sheet').count()) await page.keyboard.press('Escape');
+      await tapStreet(page, 14, -5);
+      await expect(page.getByRole('button', { name: button })).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 25_000 });
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.locator('.pay')).toHaveText(result);
+    const s = await saved(page);
+    expect(s.stats.visitors).toBe(1);
+    if (who == 'Critic') await expect(page.locator('#boost')).toContainText('x2');
+    if (who == 'Roadie') await expect.poll(async () => (await saved(page)).depts[0]!.shelves[2]!.crate).toBe(12);
+  });
+}
+
 test('unlock, upgrade and build Percussion', async ({ page }) => {
   await start(page, s => { s.cash = 5000; });
   await tapStreet(page, 32, 12);
@@ -170,7 +197,7 @@ test('a save from the first release still opens', async ({ page }) => {
   await expect(page.locator('#cash')).toContainText('1,234');
   await expect(page.locator('#goal')).toContainText('Reach fame level 4');
   const s = await saved(page);
-  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([2, 0]);
+  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([3, 0]);
 });
 
 test('works when the browser blocks storage', async ({ page }) => {

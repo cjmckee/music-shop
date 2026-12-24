@@ -83,3 +83,5 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tabs button{min-height:44px;border-radius:9px;font:400 21px/1 var(--px);color:var(--soft)}
 .tabs [aria-selected=true]{background:var(--ink);color:#fff}
 .ask.end small{display:block;color:var(--soft)}
+#boost{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:var(--gold);font:400 20px/1 var(--px);pointer-events:none}
+#boost b{font-weight:400;min-width:2.2em;text-align:right}

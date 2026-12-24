@@ -1,13 +1,15 @@
 import { sfx } from './audio/sound.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
-import type { Actor } from './scene/crowd.ts';
+import type { VisitorId } from './content/visitors.ts';
+import { LOT, type Actor } from './scene/crowd.ts';
 import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import { claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
+import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
 import { notify, open, pop, replaceState, save, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
 
@@ -28,14 +30,19 @@ function changed() {
 function show(events: SimEvent[]) {
   for (const e of events) {
     if (e.type == 'delivered') { scene.delivered(e.dept, e.shelf); sfx.thud(); continue; }
-    const a = scene.crowd.sold(state, e.dept, e.shelf), at = scene.where(e.dept, a.x);
+    const a = scene.crowd.sold(state, e.dept, e.shelf), at = scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }
   if (events.length) changed();
 }
 
 /** The product the open customer is asking for, until they are answered. */
-const held = () => ui.sheet?.kind == 'request' && ui.sheet.actor.mode == 'ask' ? ui.sheet.request.wanted : null;
+const held = () => {
+  const s = ui.sheet;
+  if (s?.kind == 'request' && s.actor.mode == 'ask') return s.request.wanted;
+  if (s?.kind == 'visitor' && s.offer && s.actor.mode == 'ask') return deptDef(state.depts[s.offer.dept]!).products[s.offer.shelf]!.id;
+  return null;
+};
 
 function comeBack() {
   const r = catchUp(state, Date.now(), held()); changed();
@@ -68,8 +75,9 @@ export const game = {
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {
-    if (actor.mode != 'ask') return; sfx.tap();
+    if (actor.mode != 'ask' || ui.sheet) return; sfx.tap();
     if (actor.kind == 'tune') return open({ kind: 'tune', actor });
+    if (actor.visitor) { const o = actor.visitor == 'teacher' ? teacherOffers(state) : []; return open({ kind: 'visitor', actor, id: actor.visitor, offer: o[Math.floor(Math.random() * o.length)] ?? null }); }
     // coming back to someone finds them wanting the same thing, unless it has sold out
     if (!actor.request || !inStock(state).includes(actor.request.wanted)) actor.request = makeRequest(state, actor.dept, Math.random, lastClue);
     if (!actor.request) return open({ kind: 'empty', actor });
@@ -77,6 +85,12 @@ export const game = {
   },
   answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted), !paid); changed(); return paid; },
   tune(actor: Actor, good: boolean) { const tip = act.tune(state, good); scene.crowd.done(actor, null); changed(); return tip; },
+  /** A special visitor does their thing. Each returns what to show. */
+  rush(actor: Actor, dept: number) { if (!rushDelivery(state, dept)) return; sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
+  sellAll(actor: Actor, o: Offer) { const d = state.depts[o.dept]!, cash = sellShelf(state, o); sfx.fanfare(); scene.crowd.done(actor, deptDef(d).products[o.shelf]!.id, d.shelves[o.shelf]!.grade); changed(); return cash; },
+  rave(actor: Actor) { rave(state); sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
+  coffee(actor: Actor) { coffee(state); sfx.good(); scene.crowd.done(actor, null); changed(); },
+  invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
@@ -87,5 +101,5 @@ export const game = {
   },
   tapGarage() { sfx.tap(); toast(state.depts.length > 1 && level >= 5 ? 'Someone is jamming in there! The band moves in with the next update.' : 'Locked. It smells faintly of drum wax.'); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },
-  replace(s: State) { const now = { ...s, seen: Date.now() }; replaceState(now); level = fameLevel(now.fame); scene.crowd.actors = []; scene.goHome(); open(null); },
+  replace(s: State) { const now = { ...s, seen: Date.now() }; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };

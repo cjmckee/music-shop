@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
+import { hasMat } from '../src/art/buildings.ts';
 import { hasFinishes } from '../src/art/sprites.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
@@ -8,6 +9,7 @@ import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
 import { claimGoal, currentGoal } from '../src/sim/goals.ts';
 import { makeRequest } from '../src/sim/requests.ts';
 import { deliveryTime, gradeCost, orderCost, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
+import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { deptDef, fameLevel, newGame } from '../src/sim/state.ts';
 
 const HOUR = 3600;
@@ -105,6 +107,22 @@ describe('helping customers', () => {
   it('tips three times as much for a good tuning', () => { const s = newGame(0); expect(tune(s, true)).toBe(3 * tune(s, false)); });
 });
 
+describe('special visitors', () => {
+  it('only come when they can help', () => {
+    const s = rich(); s.depts[0]!.shelves[0]!.stock = 0; expect(visitorsFor(s)).toEqual([]);
+    unlock(s, 0, 1); s.depts[0]!.shelves[1]!.stock = 9; order(s, 0, 1); expect(visitorsFor(s)).toEqual(['roadie', 'teacher', 'critic']); rave(s); expect(visitorsFor(s)).not.toContain('critic');
+  });
+  it('roadie: the delivery lands at once', () => { const s = rich(); expect(rushDelivery(s, 0)).toBe(false); unlock(s, 0, 1); order(s, 0, 1); expect(rushDelivery(s, 0)).toBe(true); expect(advance(s, .1)).toContainEqual({ type: 'delivered', dept: 0, shelf: 1 }); });
+  it('teacher: buys a whole shelf at the normal price', () => {
+    const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 12; improve(s, 0, 0); const cash = s.cash, [offer] = teacherOffers(s);
+    expect(sellShelf(s, offer!)).toBe(12 * 27); expect([s.cash - cash, s.fame, s.depts[0]!.shelves[0]!.stock, s.stats.sold]).toEqual([324, 12, 0, 12]); expect(sellShelf(s, offer!)).toBe(0);
+  });
+  it('critic: doubles sales, then stops', () => {
+    const plain = newGame(0), raved = newGame(0); for (const s of [plain, raved]) s.depts[0]!.shelves[0]!.stock = 500; rave(raved);
+    advance(plain, 170); advance(raved, 170); expect(raved.stats.sold / plain.stats.sold).toBeGreaterThan(1.8); advance(raved, 20); expect(raved.boost).toBe(0);
+  });
+});
+
 describe('time away', () => {
   it('finishes deliveries and reports what sold', () => { const s = newGame(0); order(s, 0, 0); const r = catchUp(s, HOUR * 1000); expect(r).toMatchObject({ units: 5, cash: 90, crates: 1, capped: false }); });
   it('caps sales but not deliveries', () => {
@@ -126,7 +144,7 @@ describe('goals', () => {
 describe('content', () => {
   it('has unique ids, three products each, and always sells for a profit', () => {
     const all = DEPARTMENTS.flatMap(d => d.products); expect(new Set(all.map(p => p.id)).size).toBe(all.length);
-    for (const d of DEPARTMENTS) { expect(d.products).toHaveLength(3); expect(d.products[0]!.unlock).toBe(0); } for (const p of all) { expect(p.sell).toBeGreaterThan(p.buy); expect(p.clues.length).toBeGreaterThan(2); }
+    for (const d of DEPARTMENTS) { expect(d.products).toHaveLength(3); expect(d.products[0]!.unlock).toBe(0); expect(hasMat(d.id), d.id).toBe(true); } for (const p of all) { expect(p.sell).toBeGreaterThan(p.buy); expect(p.clues.length).toBeGreaterThan(2); }
   });
   it('starts at fame level 1', () => expect(fameLevel(0)).toBe(1));
 });

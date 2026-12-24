@@ -47,3 +47,31 @@ export function outline(id: string): HTMLCanvasElement {
 let vanSprite: HTMLCanvasElement | undefined, treeSprite: HTMLCanvasElement | undefined;
 export const van = () => vanSprite ??= sprite(42, 26, p => { p.r(1, 4, 27, 17, '#fff'); p.r(1, 4, 27, 3, '#ff6a5a'); p.r(28, 9, 12, 12, '#ff6a5a'); p.r(30, 11, 8, 6, '#bff0ff'); p.r(1, 18, 39, 3, '#d63d3f'); p.r(12, 9, 6, 2, INK); p.r(12, 9, 1, 6, INK); p.r(17, 9, 1, 5, INK); p.r(10, 14, 3, 2, INK); p.r(15, 13, 3, 2, INK); p.e(9, 21.5, 3.5, 3.5, '#3f3858'); p.e(32, 21.5, 3.5, 3.5, '#3f3858'); p.r(8, 21, 2, 1, '#fff'); p.r(31, 21, 2, 1, '#fff'); });
 export const tree = () => treeSprite ??= sprite(34, 60, p => { p.r(15, 34, 5, 26, '#8a4b2a'); p.e(17, 22, 15, 15, '#3fa35a'); p.e(14, 18, 10, 9, '#66c873'); p.e(24, 28, 6, 5, '#2d8048'); });
+
+// A mat marks each free waiting spot. It lies flat on the pavement, so shapes are squashed, and it has
+// a soft outline so it never competes with the people. Every department needs one with the same id.
+export const MAT_W = 26, MAT_H = 10;
+const MATS: Record<string, (p: Pen) => void> = {
+  // a tortoiseshell guitar pick
+  strings(p) {
+    [[7, 12], [4, 18], [3, 20], [3, 20], [4, 18], [6, 14], [9, 8], [11, 4]].forEach(([x = 0, w = 0], i) => p.r(x, i + 1, w, 1, '#f0b04a'));
+    p.r(5, 5, 5, 1, '#b8692a'); p.r(7, 6, 4, 1, '#b8692a'); p.r(15, 3, 6, 1, '#b8692a'); p.r(17, 4, 5, 1, '#b8692a'); p.r(14, 6, 4, 1, '#d98a36'); p.r(11, 7, 3, 1, '#d98a36');
+    p.r(6, 2, 6, 1, '#ffe6b0'); p.r(4, 3, 3, 1, '#ffe6b0');
+  },
+  // a drum skin with gold lugs around the rim
+  percussion(p) {
+    p.e(13, 5, 12, 4, '#d63d3f'); p.e(13, 4.6, 10, 2.9, '#fff1d0'); p.e(13, 4.8, 4, 1.3, '#f2d9a4');
+    for (const [x, y] of [[2, 4], [6, 1], [12, 1], [18, 1], [22, 4], [6, 7], [12, 8], [18, 7]] as const) p.r(x, y, 2, 1, GOLD);
+  },
+  // the bell of a tuba, polished
+  brass(p) {
+    p.e(13, 5, 12, 4, GOLD_DARK); p.e(13, 4.6, 11.4, 3.4, GOLD); p.e(13, 4.8, 7, 2.2, GOLD_DARK); p.e(13, 5, 5.6, 1.6, '#b8651a');
+    p.r(5, 2, 6, 1, GOLD_LIGHT); p.r(3, 3, 3, 1, GOLD_LIGHT); p.r(17, 7, 4, 1, GOLD_LIGHT);
+  },
+};
+export const hasMat = (id: string) => id in MATS;
+export function mat(id: string): HTMLCanvasElement {
+  const key = id + ':mat'; let c = cache.get(key);
+  if (!c) cache.set(key, c = sprite(MAT_W, MAT_H, MATS[id]!, '#8d88a5'));
+  return c;
+}

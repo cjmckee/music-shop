@@ -4,10 +4,12 @@ import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, TUNE_ASK, TUNE_BAD, TUNE_GOOD, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
+import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { game } from '../game.ts';
 import type { Actor } from '../scene/crowd.ts';
 import { nextDepartment } from '../sim/actions.ts';
+import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
 import { deliveryTime, gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../sim/rules.ts';
@@ -106,6 +108,20 @@ export function TuneSheet({ actor }: { actor: Actor }) {
     {result ? <div class="ask end" role="status"><div><div class="pay">+{money(result.tip)} tip {result.good && <em>+{HELP_FAME} fame</em>}</div>{reply}</div><button class="btn" onClick={() => open(null)}>Done</button></div> : <button class="btn wide" onClick={stop}>Stop in the green</button>}</>;
 }
 
+export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId; offer: Offer | null }) {
+  const v = VISITORS[id], [result, setResult] = useState<string | null>(null), line = useMemo(() => pick(v.lines), []), thanks = useMemo(() => pick(v.thanks), []);
+  const orders = state.depts.flatMap((d, dept) => d.order && d.order.left > 0 ? [{ dept, order: d.order, p: deptDef(d).products[d.order.shelf]! }] : []);
+  const shelf = offer && state.depts[offer.dept]!.shelves[offer.shelf]!, product = offer && deptDef(state.depts[offer.dept]!).products[offer.shelf]!;
+  const act = () => {
+    if (id == 'roadie' && orders.length) return orders.map(o => <button key={o.dept} class="btn gold wide" onClick={() => { game.rush(actor, o.dept); setResult(`${o.order.units} x ${o.p.name} delivered`); }}>Fetch the {o.p.name.toLowerCase()} order<small>{duration(o.order.left)} away</small></button>);
+    if (id == 'teacher' && offer && shelf && product && shelf.stock) return <button class="btn gold wide" onClick={() => { const n = shelf.stock; setResult(`+${money(game.sellAll(actor, offer))} for ${n}`); }}>Sell all {shelf.stock}: {product.name}<small>{money(shelf.stock * unitPrice(product, shelf.grade))}</small></button>;
+    if (id == 'critic') return <button class="btn gold wide" onClick={() => { game.rave(actor); setResult(`Sales x2 for ${duration(BOOST_SECONDS)}`); }}>Give them the tour<small>Everything sells twice as fast for {duration(BOOST_SECONDS)}</small></button>;
+    return <button class="btn wide" onClick={() => { game.coffee(actor); setResult(`+${COFFEE_FAME} fame`); }}>Nothing to do. Offer a coffee<small>+{COFFEE_FAME} fame</small></button>;
+  };
+  return <><Title>{v.name}</Title><div class="ask"><Face look={v.look} /><div class="say">{result ? thanks : line}</div></div>
+    {result ? <div class="ask end" role="status"><div class="pay">{result}</div><button class="btn" onClick={() => open(null)}>Lovely</button></div> : act()}</>;
+}
+
 export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Title><div class="ask"><Face look={actor.look} /><div class="say">Your shelves are empty. Is this an art gallery?</div></div><button class="btn wide" onClick={() => open({ kind: 'dept', dept: actor.dept })}>Order something</button></>;
 
 export function AwaySheet({ report: r }: { report: AwayReport }) {
@@ -125,7 +141,8 @@ export function SettingsSheet() {
     <button class="btn wide" onClick={copy}>Copy save code</button>{mine && <textarea ref={box} readOnly rows={3} value={mine} aria-label="Your save code" />}
     <textarea id="code" rows={3} value={code} placeholder="Paste a save code" aria-label="Paste a save code" onInput={e => { setCode(e.currentTarget.value); setSure(null); }} />
     {code.trim() && (loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete. Copy the whole thing and try again.</p>)}
-    {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><p>Runs the clock faster so you can try later parts. This will not be in the real release.</p><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div></>}
+    {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><p>Runs the clock faster so you can try later parts. This will not be in the real release.</p><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
+      <p>Bring a special visitor now:</p><div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div></>}
     <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
   </>;
 }

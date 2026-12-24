@@ -1,75 +1,144 @@
 import { randomLook, type Look } from '../art/people.ts';
-import { FIRST_REQUESTS, inStock, MAX_WAITING, PATIENCE, REQUEST_EVERY, type Request } from '../sim/requests.ts';
+import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
+import { FIRST_REQUESTS, inStock, PATIENCE, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
+import { visitorsFor } from '../sim/visitors.ts';
 
-/** Someone on the pavement. x is measured from the left edge of their department's lot. */
+/** Width of one shop's piece of the street. */
+export const LOT = 170;
+/** Where people wait for help in front of a shop, evenly spaced in the gaps beside the shelves, and where a special visitor stands. */
+export const SPOT_X = [82, 49, 115], VISITOR_X = 14;
+
+/** Someone on the street. x is measured along the whole street, and shop 0 starts at 0. */
 export interface Actor {
-  look: Look; dept: number; x: number; to: number; dir: 1 | -1;
-  mode: 'in' | 'look' | 'ask' | 'out'; kind: 'browse' | 'help' | 'tune';
-  wait: number; bought: string | null; grade: number; fade: number; step: number;
-  /** How long this person stays before giving up. Everyone is different. */
+  look: Look; x: number; dir: 1 | -1; speed: number; lane: number; step: number;
+  /** walk: passing by. in: heading for a place at a shop. look, ask: standing there. out: walking on. */
+  mode: 'walk' | 'in' | 'look' | 'ask' | 'out';
+  kind: 'browse' | 'help' | 'tune' | 'visitor'; visitor: VisitorId | null;
+  dept: number; to: number; wait: number;
+  /** How long they stay before giving up. */
   limit: number;
+  bought: string | null; grade: number;
   /** Leaving without what they came for. */
   grumpy: boolean;
   /** What they want, once asked. Kept so closing the panel does not change it. */
   request: Request | null;
 }
 
-const LEFT = 4, RIGHT = 166, BROWSERS = 3;
+const BROWSERS = 3;
 /** Shortest and longest time for looking around, and for staring at empty shelves. */
 const BROWSE = [6, 20] as const, STARE = 5;
-const between = ([lo, hi]: readonly [number, number]) => lo + Math.random() * (hi - lo);
+const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-/** Customers illustrate the sales made by the simulation. Only the ones who ask for help do anything themselves. */
+/** The two ends of the street, just out of sight: past the garage, and past the empty lot. */
+export const ends = (shops: number): [number, number] => [-136, (shops + 1) * LOT + 24];
+/** How many people are strolling by at any time. */
+const strollers = (shops: number) => 3 + shops * 2;
+
+/**
+ * Everyone walks in from one end of the street and out at the other. When a place at a shop is free,
+ * someone already walking towards it takes it. They illustrate the sales made by the simulation:
+ * only those who ask for help, and special visitors, do anything themselves.
+ */
 export class Crowd {
   actors: Actor[] = [];
   private askIn: number; private asked = 0; private lastDept = -1;
-  constructor(newPlayer: boolean) { this.askIn = newPlayer ? FIRST_REQUESTS[0]! : 4; if (!newPlayer) this.asked = FIRST_REQUESTS.length; }
+  private visitorIn = FIRST_VISITOR * between(.7, 1.3); private lastVisitor: VisitorId | null = null; private invited: VisitorId | null = null;
 
-  private add(dept: number, kind: Actor['kind'], to: number, extra: Partial<Actor> = {}) {
-    const fromLeft = Math.random() < .5;
-    const a: Actor = { look: randomLook(), dept, x: fromLeft ? LEFT : RIGHT, to, dir: fromLeft ? 1 : -1, mode: 'in', kind, wait: 0, bought: null, grade: 0, fade: 0, step: Math.random() * 9, grumpy: false, request: null, limit: between(kind == 'browse' ? BROWSE : PATIENCE), ...extra };
-    this.actors.push(a); return a;
+  constructor(newPlayer: boolean, shops = 1) {
+    this.askIn = newPlayer ? FIRST_REQUESTS[0]! : 4; if (!newPlayer) this.asked = FIRST_REQUESTS.length;
+    // the street is already busy when the game opens, with someone close to the first shop
+    const [lo, hi] = ends(shops);
+    for (let i = 0; i < strollers(shops); i++) this.stroll(shops, i ? between(lo, hi) : -20, i ? undefined : 1);
   }
-  private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; a.dir = Math.random() < .5 ? 1 : -1; }
 
-  /** paused: a panel is open, so nobody new asks and nobody runs out of patience. Nobody can stay for good otherwise. */
-  update(dt: number, s: State, paused: boolean) {
-    const waiting = this.actors.filter(a => a.kind != 'browse' && a.mode != 'out').length;
-    // the next customer keeps coming while the spots are full, and steps in as soon as one is free
-    if (!paused && (this.askIn -= dt) <= 0 && waiting < MAX_WAITING) {
-      this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * (.6 + Math.random() * .8);
-      const wantsTuning = fameLevel(s.fame) > 1 && this.asked > FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'tune') && Math.random() < .2;
-      const stocked = s.depts.map((_, i) => i).filter(i => inStock(s, i).length), options = stocked.length > 1 ? stocked.filter(i => i != this.lastDept) : stocked;
-      const dept = wantsTuning ? 0 : options[Math.floor(Math.random() * options.length)];
-      if (dept != null) { this.lastDept = dept; const taken = this.actors.filter(a => a.dept == dept && a.kind != 'browse').map(a => a.to); this.add(dept, wantsTuning ? 'tune' : 'help', [82, 49, 126].find(x => !taken.some(t => Math.abs(t - x) < 20)) ?? 82); }
-    }
-    s.depts.forEach((_, i) => {
-      const stocked = inStock(s, i).length > 0;
-      // a few still wander in when the shelves are empty, and leave to say so
-      if (this.actors.filter(a => a.dept == i && a.kind == 'browse' && a.mode != 'out').length >= (stocked ? BROWSERS : 1) || Math.random() >= dt * (stocked ? .7 : .12)) return;
-      // keep clear of whoever is asking for help, and of each other, but squeeze in when it is busy
-      const taken = this.actors.filter(a => a.dept == i && a.mode != 'out').map(a => a.to);
-      const room = (x: number) => Math.min(99, ...taken.map(t => Math.abs(t - x)));
-      const x = Array.from({ length: 6 }, () => 16 + Math.random() * 130).sort((a, b) => room(b) - room(a))[0]!;
-      if (room(x) > 9) this.add(i, 'browse', x);
+  private stroll(shops: number, x?: number, dir: 1 | -1 = Math.random() < .5 ? 1 : -1) {
+    const [lo, hi] = ends(shops);
+    this.actors.push({
+      look: randomLook(), x: x ?? (dir > 0 ? lo : hi), dir, speed: between(19, 32), lane: Math.floor(Math.random() * 4), step: Math.random() * 9,
+      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null,
     });
-    for (const a of this.actors) {
-      a.step += dt * 7; a.fade = Math.min(1, a.fade + dt * 4);
-      if (a.mode == 'in') { a.x += a.dir * dt * 26; if ((a.to - a.x) * a.dir <= 0) { a.mode = a.kind == 'browse' ? 'look' : 'ask'; a.wait = 0; if (a.kind != 'browse') a.dir = 1; } }
-      else if (a.mode == 'look') { const empty = !inStock(s, a.dept).length; if ((a.wait += dt) > (empty ? Math.min(a.limit, STARE) : a.limit)) this.leave(a, empty); }
-      else if (a.mode == 'ask') { if (!paused && (a.wait += dt) > a.limit) this.leave(a, true); }
-      else if (a.mode == 'out') a.x += a.dir * dt * 30;
-    }
-    this.actors = this.actors.filter(a => a.x >= LEFT - 1 && a.x <= RIGHT + 1);
+  }
+  private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; if (Math.random() < .25) a.dir = a.dir > 0 ? -1 : 1; }
+
+  /** The nearest passer-by walking towards x, if there is one within reach. */
+  private passing(x: number, reach: number): Actor | undefined {
+    const ahead = (a: Actor) => (x - a.x) * a.dir;
+    return this.actors.filter(a => a.mode == 'walk' && ahead(a) > 6 && ahead(a) < reach).sort((a, b) => ahead(a) - ahead(b))[0];
+  }
+  private send(a: Actor, dept: number, x: number, kind: Actor['kind'], limit: number) { a.mode = 'in'; a.dept = dept; a.to = dept * LOT + x; a.kind = kind; a.limit = limit; a.wait = 0; }
+
+  /** Free waiting spots at a shop, best first. */
+  freeSpots(dept: number): number[] {
+    const taken = this.actors.filter(a => a.dept == dept && (a.kind == 'help' || a.kind == 'tune') && a.mode != 'out').map(a => a.to - dept * LOT);
+    return SPOT_X.filter(x => !taken.includes(x));
   }
 
-  /** The simulation sold something: let someone carry it out. Returns where it happened. */
-  sold(s: State, dept: number, shelf: number): Actor {
-    // whoever has looked longest, else someone just arriving, and only then a new face at the shelf
-    const here = this.actors.filter(a => a.dept == dept && a.kind == 'browse' && a.mode != 'out' && a.x > 12 && a.x < 158);
-    const a = here.find(a => a.mode == 'look') ?? here[0] ?? this.add(dept, 'browse', 0, { x: 32 + shelf * 33, fade: .2 });
-    a.bought = deptDef(s.depts[dept]!).products[shelf]!.id; a.grade = s.depts[dept]!.shelves[shelf]!.grade; this.leave(a); return a;
+  /** Playtest only: this visitor comes next. */
+  invite(id: VisitorId) { this.invited = id; }
+
+  private fillSpots(dt: number, s: State) {
+    const free = s.depts.map((_, i) => this.freeSpots(i)), empty = free.reduce((n, f) => n + f.length, 0);
+    if ((this.askIn -= dt * requestSpeed(s.depts.length, empty)) > 0 || !empty) return;
+    const wantsTuning = fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'tune' && a.mode != 'out') && Math.random() < .2;
+    const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsTuning ? i == 0 : inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
+    const dept = from[Math.floor(Math.random() * from.length)];
+    if (dept == null) return;
+    const x = free[dept]![0]!, a = this.passing(dept * LOT + x, 200);
+    if (!a) return; // nobody is close enough yet, so look again next moment
+    this.send(a, dept, x, wantsTuning ? 'tune' : 'help', PATIENCE);
+    this.lastDept = dept; this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * between(.6, 1.4);
+  }
+
+  private bringVisitor(dt: number, s: State) {
+    if (this.actors.some(a => a.visitor) || ((this.visitorIn -= dt) > 0 && !this.invited)) return;
+    const likely = visitorsFor(s), fresh = likely.filter(v => v != this.lastVisitor), from = fresh.length ? fresh : likely;
+    const id = this.invited ?? from[Math.floor(Math.random() * from.length)];
+    if (!id || (fameLevel(s.fame) < 2 && !this.invited)) return;
+    const dept = Math.floor(Math.random() * s.depts.length), [lo] = ends(s.depts.length);
+    // visitors make an entrance from the left end rather than being picked from the crowd
+    this.stroll(s.depts.length, dept ? Math.max(lo, dept * LOT - 150) : lo, 1);
+    const a = this.actors.at(-1)!;
+    a.look = VISITORS[id].look; a.visitor = id; a.speed = 34; this.send(a, dept, VISITOR_X, 'visitor', PATIENCE);
+    this.lastVisitor = id; this.invited = null; this.visitorIn = VISITOR_EVERY * between(.7, 1.3);
+  }
+
+  private bringBrowsers(dt: number, s: State) {
+    s.depts.forEach((_, i) => {
+      const stocked = inStock(s, i).length > 0, here = this.actors.filter(a => a.dept == i && a.mode != 'out');
+      // a few still stop when the shelves are empty, and leave to say so
+      if (here.filter(a => a.kind == 'browse').length >= (stocked ? BROWSERS : 1) || Math.random() >= dt * (stocked ? .9 : .12)) return;
+      const room = (x: number) => Math.min(99, ...here.map(a => Math.abs(a.to - i * LOT - x)));
+      const x = Array.from({ length: 6 }, () => between(20, 146)).sort((a, b) => room(b) - room(a))[0]!, a = this.passing(i * LOT + x, 110);
+      if (a && room(x) > 9) this.send(a, i, x, 'browse', between(...BROWSE));
+    });
+  }
+
+  /** paused: a panel is open, so nobody new asks and nobody runs out of patience. */
+  update(dt: number, s: State, paused: boolean) {
+    const shops = s.depts.length, [lo, hi] = ends(shops);
+    if (this.actors.filter(a => a.mode == 'walk').length < strollers(shops) && Math.random() < dt * (.5 + shops * .3)) this.stroll(shops);
+    if (!paused) { this.fillSpots(dt, s); this.bringVisitor(dt, s); }
+    this.bringBrowsers(dt, s);
+    for (const a of this.actors) {
+      a.step += dt * a.speed * .27;
+      if (a.mode == 'look') { const empty = !inStock(s, a.dept).length; if ((a.wait += dt) > (empty ? Math.min(a.limit, STARE) : a.limit)) this.leave(a, empty); }
+      else if (a.mode == 'ask') { if (!paused && (a.wait += dt) > a.limit) this.leave(a, true); }
+      else {
+        a.x += a.dir * a.speed * dt;
+        if (a.mode == 'in' && (a.to - a.x) * a.dir <= 0) { a.x = a.to; a.mode = a.kind == 'browse' ? 'look' : 'ask'; }
+      }
+    }
+    this.actors = this.actors.filter(a => a.x >= lo && a.x <= hi);
+  }
+
+  /** The simulation sold something: whoever is at that shop carries it out. Null if nobody is around to see it. */
+  sold(s: State, dept: number, shelf: number): Actor | null {
+    const here = this.actors.filter(a => a.kind == 'browse' && !a.bought && !a.grumpy && a.x > dept * LOT + 12 && a.x < dept * LOT + 158);
+    const a = here.find(a => a.mode == 'look') ?? here.find(a => a.mode == 'in') ?? here.find(a => a.mode == 'walk');
+    if (!a) return null;
+    a.bought = deptDef(s.depts[dept]!).products[shelf]!.id; a.grade = s.depts[dept]!.shelves[shelf]!.grade; a.mode = 'out';
+    return a;
   }
   /** Helped, or given the wrong thing. */
   done(a: Actor, bought: string | null, grade = 0, grumpy = false) { a.bought = bought; a.grade = grade; this.leave(a, grumpy); }

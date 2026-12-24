@@ -1,7 +1,7 @@
 import { randomLook, type Look } from '../art/people.ts';
 import type { State } from '../sim/state.ts';
 import { Crowd } from './crowd.ts';
-import { bounds, drawStreet, GROUND, lotCamera, LOT, type Frame, type Hit, type Taps } from './street.ts';
+import { bounds, drawStreet, GROUND, lotCamera, type Frame, type Hit, type Taps } from './street.ts';
 
 /** Virtual pixels that must fit across the screen. Sprites are scaled by whole numbers only. */
 const MIN_WIDTH = 178;
@@ -14,8 +14,8 @@ export class Scene {
   private hits: Hit[] = []; private staff: Look[] = []; private fx: Frame['fx'] = { crates: new Map(), vans: [], building: null };
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(private canvas: HTMLCanvasElement, newPlayer: boolean, private taps: Omit<Taps, 'glide'>) {
-    this.g = canvas.getContext('2d')!; this.crowd = new Crowd(newPlayer);
+  constructor(private canvas: HTMLCanvasElement, newPlayer: boolean, shops: number, private taps: Omit<Taps, 'glide'>) {
+    this.g = canvas.getContext('2d')!; this.crowd = new Crowd(newPlayer, shops);
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.speed = 0; this.target = null; this.drag = { start: e.clientX, cam: this.cam ?? 0, last: e.clientX, t: e.timeStamp, moved: 0 }; });
     canvas.addEventListener('pointermove', e => {
       const d = this.drag; if (!d) return; const k = this.pixel(), by = e.clientX - d.start; d.moved = Math.max(d.moved, Math.abs(by)); if (d.moved < 8) return;
@@ -35,9 +35,9 @@ export class Scene {
   goHome() { this.cam = null; }
   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
   delivered(dept: number, shelf: number) { this.fx.crates.set(dept + ':' + shelf, 0); this.fx.vans.push({ dept, t: 0 }); }
-  /** Page position of a customer, or null when they are off screen. */
-  where(dept: number, x: number): [number, number] | null {
-    const v = dept * LOT + x - (this.cam ?? 0), r = this.canvas.getBoundingClientRect(), k = this.pixel(); return v < 0 || v > this.w ? null : [r.left + v / k, r.top + (this.h - GROUND - 40) / k];
+  /** Page position of a place on the street, or null when it is off screen. */
+  where(x: number): [number, number] | null {
+    const v = x - (this.cam ?? 0), r = this.canvas.getBoundingClientRect(), k = this.pixel(); return v < 0 || v > this.w ? null : [r.left + v / k, r.top + (this.h - GROUND - 40) / k];
   }
 
   draw(dt: number, state: State, paused: boolean): boolean {

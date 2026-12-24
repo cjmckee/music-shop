@@ -62,28 +62,31 @@ This is our version of Tiny Tower's elevator.
 
 Upgrades can later raise the bonus. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
 
-A request takes about three seconds, and a new one appears roughly every 20 seconds while there is room. 
+A request takes about three seconds, and a new one appears roughly every 18 seconds at a single shop with every spot free. 
 
 **Everyone leaves eventually.** Nobody can stand in the shop for good:
 
-- Someone who wants help waits 60 to 90 seconds, different for everyone. Their bubble turns yellow, then red. After that they leave with an angry face.
+- Someone who wants help waits 60 seconds. Their bubble turns yellow, then red. After that they leave with an angry face.
 - Browsers buy something or wander off after 6 to 20 seconds. If the shelves are empty they stare for a moment, then leave with an angry face.
 - An angry customer costs nothing. It is a hint to restock or help sooner.
-- Only three people can wait for help at once. Left alone, the spots are usually full and new customers pass by. **Helping someone frees a spot**, which brings in about a fifth more customers.
+- Everyone walks in from one end of the street and out at the other. Some only stroll past. When a place at a shop is free, someone already walking towards it takes it.
+- Each shop has three waiting spots, marked with mats that match the building: a guitar pick, a drum skin, a tuba bell. New buildings need their own. **Free spots bring customers faster**, so helping people quickly roughly doubles how many ask. Each extra shop adds about a third more, not double, so a long street stays playable.
 - The item a customer is asking for is held for them while their panel is open.
 - Automatic sales come at uneven moments that average out to the listed time.
 - Waiting pauses while any panel is open, and closing a panel without answering puts the customer back in line.
 
 Customers will ask for other things over time. The first is **tuning a guitar** by stopping a needle in the green. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
 
-Occasional special visitors use the same tap:
+Special visitors walk in with a gold star about every six minutes, from Fame Level 2. They come only when they can help, and wait 60 seconds like anyone else.
 
-| Visitor | Effect |
-|---|---|
-| Roadie | Finishes one delivery immediately |
-| Music teacher | Buys a whole shelf of one item |
-| Critic | Doubles sales speed for a few minutes |
-| Collector | Pays triple for a rare find |
+| Visitor | Effect | Status |
+|---|---|---|
+| Roadie | Finishes one delivery immediately | Built |
+| Music teacher | Buys a whole shelf of one item at the normal price | Built |
+| Critic | Doubles sales speed for 3 minutes | Built |
+| Collector | Pays triple for a rare find | With rare finds, M4 |
+
+**Proposal for later: street characters.** Funny, recognisable people who walk through without buying, purely for flavor and a fuller street, such as someone chased by their own tuba. Interesting characters could also come as ordinary customers. Add them if the street feels empty or samey.
 
 ### Quality and rarity
 
@@ -187,9 +190,9 @@ Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 9 min | 27 min | **31 min** |
+| Plays constantly, helps customers | 9 min | 27 min | **30 min** |
 | Plays constantly, never helps | 17 min | 47 min | **59 min** |
-| 10 minutes, then 3 minutes every 45 | 9 min | 24 min | **27 min** (4.5 h by the clock) |
+| 10 minutes, then 3 minutes every 45 | 9 min | 22 min | **27 min** (4.5 h by the clock) |
 
 Times are minutes of actual play unless noted. The robots buy something new at least every 7 to 11 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
 
@@ -232,8 +235,8 @@ Each one ends with something playable and a check-in before the next.
 
 - Street view with Strings and Percussion, using the table above
 - Ordering, shelving, automatic sales and offline progress with a "while you were away" summary
-- Customer requests and guitar tuning
-- 21 goals that start as the tutorial, three upgrades per shop, and quality grades
+- Customer requests, guitar tuning and three special visitors
+- 22 goals that start as the tutorial, three upgrades per shop, and quality grades
 - First-pass art, basic sounds, saving, export/import
 - A playtest speed switch in Settings, included only when built with `VITE_PLAYTEST=1`
 
@@ -250,7 +253,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### M3: room to grow
 
-- Brass and Woodwind, special visitors, staff automation
+- Brass and Woodwind, staff automation
 - Stage 2 venues, more members, audition minigame, lineup bonuses
 
 ### M4: treasures and tours

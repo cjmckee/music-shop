@@ -1,4 +1,5 @@
 import { DEPARTMENTS } from '../content/departments.ts';
+import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
 import { MAX_UPGRADE } from '../content/upgrades.ts';
 import { newGame, SAVE_VERSION, type State } from './state.ts';
@@ -8,6 +9,8 @@ import { newGame, SAVE_VERSION, type State } from './state.ts';
 const MIGRATIONS: Record<number, (old: any) => any> = {
   // 2: products have a quality grade, and the first quality goal was added in seventh place
   1: old => ({ ...old, v: 2, depts: old.depts.map((d: any) => ({ ...d, shelves: d?.shelves?.map?.((sh: any) => ({ ...sh, grade: 0 })) })), goal: { ...old.goal, index: old.goal?.index >= 6 ? old.goal.index + 1 : old.goal?.index } }),
+  // 3: the critic's boost, and a visitor goal in fourteenth place
+  2: old => ({ ...old, v: 3, boost: 0, goal: { ...old.goal, index: old.goal?.index >= 13 ? old.goal.index + 1 : old.goal?.index } }),
 };
 
 const num = (v: unknown, lo = 0, hi = 1e300) => typeof v == 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
@@ -21,7 +24,7 @@ export function parseSave(raw: unknown): State | null {
   // departments are kept in street order, so entry i must be department i
   if (d.depts.length > DEPARTMENTS.length || d.depts.some((x: any, i: number) => x?.id != DEPARTMENTS[i]!.id || !Array.isArray(x.shelves))) return null;
   return {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {

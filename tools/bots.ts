@@ -5,7 +5,9 @@ import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type Stat
 import { advance, catchUp } from '../src/sim/advance.ts';
 import { help, improve, nextDepartment, openDepartment, order, tune, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { claimGoal } from '../src/sim/goals.ts';
-import { FIRST_REQUESTS, inStock, REQUEST_EVERY } from '../src/sim/requests.ts';
+import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
+import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
+import { FIRST_REQUESTS, inStock, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { gradeCost, orderCost, orderSize, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL } from '../src/content/fame.ts';
@@ -25,19 +27,26 @@ function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string 
 }
 
 export function play(bot: Bot, maxHours: number): Record<string, Mark> {
-  const s = newGame(0), marks: Record<string, Mark> = {}; let played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = 1, gap = 0, longest = 0;
+  const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = 1, gap = 0, longest = 0;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame) }; longest = Math.max(longest, played - gap); gap = played; };
   for (let t = 0; t < maxHours * 3600; t += LOOK) {
     if (!bot.online(t)) continue;
-    if (t * 1000 > s.seen + LOOK * 1500) catchUp(s, t * 1000); else { advance(s, LOOK); s.seen = t * 1000; }
+    if (t * 1000 > s.seen + LOOK * 1500) { catchUp(s, t * 1000); nextVisitor = Math.min(nextVisitor, FIRST_VISITOR); } else { advance(s, LOOK); s.seen = t * 1000; }
     played += LOOK;
     if (s.stats.sold) mark('First sale', t);
     s.depts.forEach((d, i) => d.shelves.forEach((_, j) => unpack(s, i, j)));
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
-      nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY;
+      nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1) + 4; // one spot is usually busy, plus the time to walk up
       const stock = inStock(s), good = rnd() < bot.accuracy;
       if (fameLevel(s.fame) > 1 && rnd() < 0.2) tune(s, good); else if (stock.length) { const w = stock[Math.floor(rnd() * stock.length)]!; help(s, w, good ? w : 'cat'); }
+    }
+    if (bot.helps && fameLevel(s.fame) > 1 && (nextVisitor -= LOOK) <= 0) {
+      const options = visitorsFor(s), v = options[Math.floor(rnd() * options.length)], offers = teacherOffers(s);
+      if (v) nextVisitor = VISITOR_EVERY;
+      if (v == 'roadie') rushDelivery(s, s.depts.map((d, i) => ({ i, left: d.order?.left ?? 0 })).sort((a, b) => b.left - a.left)[0]!.i);
+      if (v == 'teacher') sellShelf(s, offers[Math.floor(rnd() * offers.length)]!);
+      if (v == 'critic') rave(s);
     }
     s.depts.forEach((d, i) => {
       if (d.order) return;

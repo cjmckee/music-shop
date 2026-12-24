@@ -3,15 +3,20 @@ import { NOT_FOR_SALE } from '../content/text.ts';
 import { deptDef, type State } from './state.ts';
 
 /**
- * Average seconds between customers who want help. Left alone they wait longer than it takes three more to arrive,
- * so the spots fill up and new ones pass by. Helping someone frees a spot for the next.
+ * Average seconds between customers who want help at a single shop with every spot free.
  * The first few come quickly so a new player has something to tap.
  */
-export const REQUEST_EVERY = 20;
+export const REQUEST_EVERY = 18;
 export const FIRST_REQUESTS = [2.5, 9, 14];
-export const MAX_WAITING = 3;
-/** Shortest and longest time someone waits for help, in seconds. */
-export const PATIENCE = [60, 90] as const;
+/** Seconds before someone gives up waiting. */
+export const PATIENCE = 60;
+/** Waiting spots in front of each shop. */
+export const SPOTS = 3;
+/**
+ * How fast new customers come, compared with one shop and every spot free. Free spots bring them in, so helping
+ * someone speeds up the next. Each extra shop adds a third, not double, so a long street stays playable.
+ */
+export const requestSpeed = (shops: number, empty: number) => empty / (shops * SPOTS) * (1 + (shops - 1) / 3);
 
 export interface Request { wanted: string; clue: string; choices: string[] }
 

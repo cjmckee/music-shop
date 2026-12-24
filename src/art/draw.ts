@@ -8,7 +8,7 @@ export interface Pen {
 }
 
 /** Draws a sprite once and adds the dark outline every sprite in the game shares. */
-export function sprite(w: number, h: number, draw: (p: Pen) => void): HTMLCanvasElement {
+export function sprite(w: number, h: number, draw: (p: Pen) => void, outline = INK): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   draw({
@@ -23,7 +23,7 @@ export function sprite(w: number, h: number, draw: (p: Pen) => void): HTMLCanvas
     },
   });
   const d = g.getImageData(0, 0, w, h).data, on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3]! > 0;
-  g.fillStyle = INK;
+  g.fillStyle = outline;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x, y, 1, 1);
   return c;
 }
