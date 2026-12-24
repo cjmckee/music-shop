@@ -187,7 +187,7 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 
 - A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 740 total fame.
 - Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
-- **Every order is a full restock.** If cash is short, the button shows what the order needs. If the shop has no stock, no deliveries and not enough cash for any restock, the supplier sends a full order of the first product for free. **The player can never get stuck.**
+- **Every order is a full restock.** If cash is short, the button is greyed out and shows only the cost. If the shop has no stock, no deliveries and not enough cash for any restock, the supplier sends a full order of the first product for free. **The player can never get stuck.**
 
 Robot players using the real rules, goals and upgrades reach:
 

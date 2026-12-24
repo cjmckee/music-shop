@@ -46,7 +46,7 @@ function Stock({ dept }: { dept: number }) {
           : coming ? <button class="btn" disabled>On its way<small>{duration(d.order!.left)}</small></button>
             : d.order ? <button class="btn" disabled>Van is busy<small>{duration(d.order.left)}</small></button>
               : q.free ? <button class="btn" onClick={() => game.order(dept, i)}>Beg for {q.units}<small>Free, {duration(deliveryTime(d, p))}</small></button>
-                : <button class="btn" disabled={short} onClick={() => game.order(dept, i)}>Order {q.units}<small>{short ? `Needs ${money(q.cost)}` : `${money(q.cost)}, ${duration(deliveryTime(d, p))}`}</small></button>}
+                : <button class="btn" disabled={short} onClick={() => game.order(dept, i)}>Order {q.units}<small>{money(q.cost)}{!short && `, ${duration(deliveryTime(d, p))}`}</small></button>}
       </div>;
     })}
   </>;
@@ -78,7 +78,7 @@ export function BuildSheet() {
   if (!d) return null;
   return <><Title>Build: {d.name}</Title><div class="picks">{d.products.map(p => <div class="pick still" key={p.id} style={{ background: d.colors.wall }}><Pic id={p.id} size={60} />{p.name}</div>)}</div>
     <p>A new shop next door, with its own crowd and its own delivery van.</p>
-    <button class="btn wide" disabled={state.cash < d.cost} onClick={() => game.build()}>Build it<small>{money(d.cost)}{state.cash < d.cost ? `, ${money(d.cost - state.cash)} to go` : ''}</small></button></>;
+    <button class="btn wide" disabled={state.cash < d.cost} onClick={() => game.build()}>Build it<small>{money(d.cost)}</small></button></>;
 }
 
 export function RequestSheet({ actor, request }: { actor: Actor; request: Request }) {
