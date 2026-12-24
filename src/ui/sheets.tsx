@@ -136,7 +136,8 @@ export function SettingsSheet() {
     <textarea id="code" rows={3} value={code} placeholder="Paste a save code" aria-label="Paste a save code" onInput={e => { setCode(e.currentTarget.value); setSure(null); }} />
     {code.trim() && (loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete.</p>)}
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
-      <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div></>}
+      <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
+      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash()}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button></div></>}
     <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
   </>;
 }

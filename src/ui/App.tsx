@@ -43,7 +43,7 @@ function GoalBar() {
 /** Something about the band is ready to be collected. */
 const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing, b.poster].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
 const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note']] as const).map(([id, name, icon]) => { const dot = id == 'band' && ui.tab != id && bandCalls();
-  return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=", something is ready" />}</button>; })}</nav>;
+  return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=" is ready" />}</button>; })}</nav>;
 
 function Content({ s }: { s: Sheet }) {
   switch (s.kind) {
@@ -78,7 +78,10 @@ function SheetFrame({ s }: { s: Sheet }) {
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
-    addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
+    // the street opens panels as a finger lifts, and the click that follows must not land on the new panel or close it
+    let pressed = false; const press = () => { pressed = true; }, ghost = (e: MouseEvent) => { if (!pressed && e.detail) { e.stopPropagation(); e.preventDefault(); } };
+    addEventListener('pointerdown', press, true); addEventListener('click', ghost, true);
+    addEventListener('keydown', key); return () => { removeEventListener('pointerdown', press, true); removeEventListener('click', ghost, true); removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);
   return <><div id="shade" onClick={() => open(null)} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }

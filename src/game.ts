@@ -1,4 +1,5 @@
 import { sfx } from './audio/sound.ts';
+import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
@@ -34,7 +35,7 @@ function changed() {
 function react(events: SimEvent[]) {
   for (const e of events) {
     if (e.type == 'delivered') { scene.delivered(e.dept, e.shelf); sfx.thud(); continue; }
-    if (e.type != 'sale') { sfx.good(); continue; }
+    if (e.type != 'sale') { e.type == 'show' ? sfx.honk() : sfx.good(); continue; }
     const a = scene.crowd.sold(state, e.dept, e.shelf), at = !onBand() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }
@@ -99,6 +100,12 @@ export const game = {
   rave(actor: Actor) { rave(state); sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
   coffee(actor: Actor) { coffee(state); sfx.good(); scene.crowd.done(actor, null); changed(); },
   invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
+  /** Playtest only. */
+  cheat: {
+    timers() { state.depts.forEach(d => { if (d.order) d.order.left = 0; }); const b = state.band; for (const t of [b?.show, b?.writing, b?.poster]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
+    cash() { state.cash += 50_000; changed(); },
+    fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
+  },
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
@@ -121,11 +128,11 @@ export const game = {
     show('band');
   },
   nameBand(name: string) { if (!band.formBand(state, name)) return; sfx.fanfare(); open(null); show('band'); changed(); earned(NOISE_GOAL); },
-  play(venue: string) { if (!band.play(state, venue)) return; sfx.fanfare(); open(null); scene.leave(); changed(); },
+  play(venue: string) { if (!band.play(state, venue)) return; sfx.honk(); open(null); scene.leave(); changed(); },
   // the panel opens first, so news of a new fame level shows on top of it
-  collectShow() { const result = band.collectShow(state); if (!result) return; result.stars > 2 ? sfx.fanfare() : sfx.good(); open({ kind: 'review', result }); changed(); },
+  collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
-  give(id: string, product: string) { const b = state.band!, before = band.sound(b); if (!band.give(state, id, product, held())) return; const more = band.sound(b) - before; more > 0 ? sfx.good() : sfx.tap(); if (more) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35); changed(); },
+  give(id: string, product: string) { const b = state.band!, before = band.sound(b); if (!band.give(state, id, product, held())) return; const more = band.sound(b) - before; sfx.strum(); if (more) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35); changed(); },
   /** To the sofa or the stage, asking who makes room when there is none. */
   move(id: string) { if (band.move(state, id)) { sfx.thud(); open(null); changed(); } else open({ kind: 'swap', id }); },
   swap(id: string | null, other: string) { if (!(id ? band.trade(state, id, other) : band.move(state, other))) return; sfx.thud(); open(null); changed(); },

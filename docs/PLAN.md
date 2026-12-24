@@ -1,10 +1,10 @@
 # Music Shop: game plan
 
-*Working title. Status: Milestone 1, the shop, is done. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
+*Working title. Status: Milestones 1 and 2, the shop and the band, are done. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
 
 You run a small instrument shop. You stock it, help customers and build more shops along the street. Once the shop has a name for itself, a couple of regulars start a band in your garage. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
-**The band has its own plan:** [docs/band/README.md](band/README.md), with mock screens and build steps. Where the two differ, that one wins.
+**The band has its own plan:** [docs/band/README.md](band/README.md), with the numbers, the screens and what was built. Where the two differ, that one wins.
 
 ## Decisions already made
 
@@ -101,29 +101,29 @@ Special visitors walk in with a gold star about every six minutes, from Fame Lev
 
 ### How it starts
 
-At **Fame Level 5 with two departments open**, two regulars are caught jamming after closing time. The player clears out the garage, names the band and picks the first two members.
+At **Fame Level 5 with two departments open**, two regulars, Dot and Moe, are caught jamming in the garage. The player names the band and they stay. Both have been turning up as customers since Fame Level 3.
 
 ### Members
 
-Each has a name, an instrument, two stats and one trait.
+Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. Up to four are on stage and six on the sofa, and new ones answer posters.
 
-- **Skill** affects how good the show sounds.
-- **Charm** affects how many fans it wins.
-- **Trait** example: *"Always late: shows start 10% later, but the entrance is incredible."*
+- **Skill** adds to the band's Sound, and grows with every show up to that person's limit.
+- **Charm** adds fame to every show.
+- **Quirk** example: *"Always late. The entrance is incredible."* +5% fame.
 
 Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes time and gives a rating of 1–5 stars. Songs fill a setlist, which starts at one slot and grows.
+Writing a song takes 8 minutes and gives a rating of 1–5 stars. The best songs fill a setlist, which starts at one slot and grows to three.
 
 ### Shows
 
-`show score = (members + their instruments) x setlist x lineup bonus`
+`Sound = (members + their instruments) x setlist`
 
-The score is compared with the venue's difficulty to set the cash, the fame and a joke review.
+Every venue lists the Sound it needs for each star. Stars set the cash, the fame and a joke review, and there is no luck involved. A show with 3 stars or more also makes the shop sell what the band played 50% faster for 10 minutes.
 
-**Lineup bonuses** make strange bands worthwhile. Any mix works, and certain mixes unlock a named genre with a small bonus: tuba + synth + banjo is *Swamp Rave*. Finding genres is its own collection.
+**Lineup bonuses** (M3) make strange bands worthwhile. Any mix works, and certain mixes unlock a named genre with a small bonus: tuba + synth + banjo is *Swamp Rave*. Finding genres is its own collection.
 
 ### Venue ladder
 
@@ -144,7 +144,7 @@ Every venue starts at 1 star. Four stars opens the next one, and venues themselv
 3. A small timer stays on the shop screen. Funny postcards arrive along the way and never need an answer.
 4. The bus parks outside when they return. Tap it to collect the cash and fame.
 
-The same rule applies to every band activity: **it runs by itself, and watching or joining in is optional.** Regular shows should work this way too, with tapping along as a bonus.
+The same rule applies to every band activity: **it runs by itself, and watching or joining in is optional.** Regular shows already work this way.
 
 Shows cost cash and pay mostly in fame, so the shop stays important throughout.
 
@@ -154,7 +154,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
-| 1 | **Songwriting** | Tap falling notes in three lanes on the beat, with forgiving timing | Shorter writing time and a chance of an extra star |
+| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | One extra star for hitting 6 notes in 10 |
 | 2 | **Audition** | Repeat a candidate's short riff from memory | More candidates and better stats |
 | 3 | **Flea market** | Dig through a junk table with limited taps, using clues to spot the treasure | Better chance of a rare find |
 
@@ -246,23 +246,24 @@ Each one ends with something playable and a check-in before the next.
 - Customer requests, guitar tuning and three special visitors
 - 22 goals that start as the tutorial, three upgrades per shop, and quality grades
 - First-pass art, basic sounds, saving, export/import
-- A playtest speed switch in Settings, included only when built with `VITE_PLAYTEST=1`
+- Playtest buttons in Settings, included only when built with `VITE_PLAYTEST=1`
 
 **Done when** a new player makes a sale within 30 seconds without instructions, a save survives closing the browser, and the balance script unlocks Percussion within 20–50 minutes of play.
 
-### M2: the band moves in
+### M2: the band moves in (done)
 
-- Fame Level 5 story moment, garage, naming, first two members
-- Songs, setlist, Stage 1 venues, reviews
-- Giving shop instruments to members
-- Songwriting minigame
+- Regulars, the noise in the garage, naming, Dot and Moe
+- The Band tab: songs, a setlist, all five local venues, reviews and a sales rush
+- Members: skill, instruments from the shop, the sofa, stage spots and posters
+- Songwriting minigame, ten band goals, and playtest buttons to skip waits
 
 **Done when** a player can go from a new game to a first show, and band fame visibly speeds up the shop.
 
 ### M3: room to grow
 
 - Brass and Woodwind, staff automation
-- Stage 2 venues, more members, audition minigame, lineup bonuses
+- Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
+- Come soon after the music club: cash piles up from there
 
 ### M4: treasures and tours
 

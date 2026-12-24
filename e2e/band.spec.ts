@@ -184,3 +184,19 @@ test('a poster brings new people, who wait until someone picks', async ({ page }
   expect([b.spots, b.members.length, b.members[2]!.stage, b.poster, b.posters]).toEqual([3, 3, true, null, 1]);
   await expect(page.getByRole('button', { name: /^Put up a poster/ })).toContainText('$4,000');
 });
+
+test('from the very start to a first show with the playtest buttons', async ({ page }) => {
+  await start(page);
+  const settings = async (...names: string[]) => { await page.getByRole('button', { name: 'Settings' }).click(); for (const name of names) await page.getByRole('button', { name, exact: true }).click(); if (await page.locator('#sheet').count()) await page.keyboard.press('Escape'); };
+  await settings('+$50k', '+1 level', '+1 level', '+1 level', '+1 level');
+  await expect(page.locator('#fame')).toContainText('Fame level 5');
+  await press(page, 'Build next shop');
+  await page.getByRole('button', { name: /^Build it/ }).click();
+  await expect(page.locator('#goal')).toContainText('Find out what that noise is');
+  await press(page, 'Garage'); await page.getByRole('button', { name: 'Welcome to the garage' }).click();
+  await page.getByRole('button', { name: 'Play a show' }).click();
+  await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
+  await settings('Skip waits');
+  await page.getByRole('button', { name: 'They are back!' }).click();
+  await expect(page.locator('#sheet')).toContainText('+$210');
+});

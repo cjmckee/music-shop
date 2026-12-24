@@ -18,7 +18,7 @@ import * as band from '../src/sim/band.ts';
 const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
 
 export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean; /** Leaves the garage alone, to see what the shop does by itself. */ shopOnly?: boolean }
-export interface Mark { played: number; clock: number; level: number }
+export interface Mark { played: number; clock: number; level: number; cash: number }
 const LOOK = 4; // the robot acts every few seconds, like a relaxed person
 
 /** What would this player buy next? */
@@ -70,7 +70,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
 export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark> {
   const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = luck, gap = 0, longest = 0;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame) }; longest = Math.max(longest, played - gap); gap = played; };
+  const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame), cash: s.cash }; longest = Math.max(longest, played - gap); gap = played; };
   for (let t = 0; t < maxHours * 3600; t += LOOK) {
     if (!bot.online(t)) continue;
     if (t * 1000 > s.seen + LOOK * 1500) { catchUp(s, t * 1000); nextVisitor = Math.min(nextVisitor, FIRST_VISITOR); } else { advance(s, LOOK); s.seen = t * 1000; }
@@ -109,14 +109,14 @@ export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark>
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
     if (marks['Fame level 8'] && (bot.shopOnly || marks['Music club'])) break;
   }
-  marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0 };
+  marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
   return marks;
 }
 
 /** The middle result of several runs, so one lucky or unlucky robot does not decide anything. */
 export function typical(bot: Bot, maxHours: number, runs = 9): Record<string, Mark> {
   const all = Array.from({ length: runs }, (_, i) => play(bot, maxHours, 1 + i * 7919)), middle = (k: string, f: (m: Mark) => number) => all.flatMap(m => m[k] ? [f(m[k])] : []).sort((a, b) => a - b)[runs >> 1]!;
-  return Object.fromEntries(Object.keys(all[0]!).map(k => [k, { played: middle(k, m => m.played), clock: middle(k, m => m.clock), level: middle(k, m => m.level) }]));
+  return Object.fromEntries(Object.keys(all[0]!).map(k => [k, { played: middle(k, m => m.played), clock: middle(k, m => m.clock), level: middle(k, m => m.level), cash: middle(k, m => m.cash) }]));
 }
 
 export const BOTS: Bot[] = [

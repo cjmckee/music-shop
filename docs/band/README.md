@@ -1,8 +1,8 @@
 # The band: plan and handoff
 
-**Status: approved, ready to build.** This is milestone M2 of [the main plan](../PLAN.md). Where the two differ, this file wins. It is written so that someone who has never seen the project can build it.
+**Status: built.** This is milestone M2 of [the main plan](../PLAN.md). [What was built differently](#what-was-built-differently) is at the end. Content is in `src/content/band.ts` and `venues.ts`, the rules are in `src/sim/band.ts`, and the screens are in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/scene/garage.ts`.
 
-The pictures are still mockups made with the game's own art. To open them, run `npm run dev` and visit `/docs/band/screens.html#home`. The names are `noise`, `meet`, `home`, `member`, `show`, `away`, `review`, `poster`, `swap` and `later`.
+The pictures are the mockups it was built from. The game is the real version. To open them, run `npm run dev` and visit `/docs/band/screens.html#home`. The names are `noise`, `meet`, `home`, `member`, `show`, `away`, `review`, `poster`, `swap` and `later`.
 
 ## In short
 
@@ -193,7 +193,7 @@ Charm (fame only) and quirks are added on top. So 5 stars pays three times what 
 
 - Dot and Moe always come first. They are weak, with basic quirks, and are meant to be replaced.
 - Venues do not grow. There is a clear step from each one to the next, and every one starts at 1 star. They grow in prestige, shown by the picture and the crowd.
-- The sofa has room for six (changed from two while building). All of the first eight fit, so nobody has to leave until new shops bring new people. The pictures still show the short sofa.
+- The sofa has room for six (changed from two while building). All of the first eight fit, so nobody has to leave until new shops bring new people.
 - When the stage and sofa are full, a newcomer takes the exact spot of whoever you let go, from either place.
 - A good show boosts sales of what the band played.
 
@@ -300,8 +300,38 @@ npm run e2e -- --trace off
 ## Easy to get wrong
 
 - **A tapped person must never freeze.** Closing a panel puts everyone back to what they were doing.
+- **The tap that opens a panel** is followed by a click, which must not press or close that panel. `SheetFrame` in `App.tsx` swallows it.
 - **Taking the last instrument** from a shelf must respect one being held for a customer.
 - **The shop must always be affordable.** Venue fees and posters are optional spending, and the free restock for broke players must still work.
 - **Dot and Moe as customers** must follow every normal customer rule, including the 60-second wait.
 - **The Shop tab keeps the scene running.** Switching tabs must not reset the street or pause sales.
 - Ask the owner before turning on GitHub Pages or opening a pull request.
+
+---
+
+# What was built differently
+
+| Planned | Built | Why |
+|---|---|---|
+| Two places on the sofa | Six | The owner's choice. All of the first eight fit, so nobody has to leave yet. The goodbye is built and tested, and first happens when a later shop brings more people |
+| Rest or go on stage | The same, and the two trade places when there is no room | With stage and sofa full, neither could move first |
+| `goal: { index, base }` | `goal: number`, and every band goal counts work already done | Otherwise finding everyone early would make *Find a third member* impossible |
+| `stats.best` | Left out | Nothing used it. Open venues already show where 4 stars were reached |
+| (not in the plan) | `gone`, a list of who went solo | They must not answer posters again, and they still walk past |
+| *Replace Dot or Moe* | Done when at least two people are on stage and they are not both among them | It can always be reached, and resting one counts |
+| Poster button from the start | Appears at Fame Level 6 | Nobody would answer before that |
+| The new setlist slot below the songs | Next to the heading | The tab fits a 360 x 600 screen without scrolling |
+
+**The robots, in minutes played,** with quirks and the sales rush included. Every number is within 20% of the plan, and `tests/balance.test.ts` keeps it that way. The robots play their first show before touching any instruments, as the goals suggest.
+
+| Player | Level 6 | Level 7 | Level 8 | Backyard party | Coffee shop | Corner bar | Music club |
+|---|---|---|---|---|---|---|---|
+| Helps customers, with the band | 37 | 46 | 63 | 35 | 65 | 95 | 116 |
+| Never helps, with the band | 68 | 83 | 93 | 63 | 93 | 138 | 173 |
+| 10 minutes, then 3 every 45 | 31 | 37 | 40 | 31 | 37 | 49 | 61 |
+
+**Watch these in playtests:**
+
+- The backyard party and the coffee shop each take about 30 minutes to reach 4 stars.
+- Cash runs out of uses around the music club, with $100,000 or more in hand. Brass and the next venues need to come soon after.
+- Tapping every pad as fast as possible also wins the songwriting game. It is only a bonus star, so it was left alone.
