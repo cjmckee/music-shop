@@ -6,5 +6,5 @@ it.each(BOTS)('$name', bot => {
   const m = play(bot, 120);
   expect(m['First sale']!.played).toBeLessThan(.5);
   expect(m['Percussion']!.played).toBeGreaterThan(20); expect(m['Percussion']!.played).toBeLessThan(50);
-  expect(m['Band arrives']!.played).toBeGreaterThan(30); expect(m['Band arrives']!.played).toBeLessThan(60);
+  expect(m['Band arrives']!.played).toBeGreaterThan(25); expect(m['Band arrives']!.played).toBeLessThan(60);
 });

@@ -34,8 +34,11 @@ function show(events: SimEvent[]) {
   if (events.length) changed();
 }
 
+/** The product the open customer is asking for, until they are answered. */
+const held = () => ui.sheet?.kind == 'request' && ui.sheet.actor.mode == 'ask' ? ui.sheet.request.wanted : null;
+
 function comeBack() {
-  const r = catchUp(state, Date.now()); changed();
+  const r = catchUp(state, Date.now(), held()); changed();
   if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) open({ kind: 'away', report: r });
 }
 
@@ -47,7 +50,7 @@ export const game = {
     const frame = (now: number) => {
       const dt = Math.min(.1, (now - last) / 1000); last = now;
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
-      if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); show(advance(state, real * ui.speed)); }
+      if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); show(advance(state, real * ui.speed, held())); }
       const serving = !!ui.sheet;
       if (scene.draw(dt, state, serving)) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); }
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }

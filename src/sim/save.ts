@@ -26,7 +26,7 @@ export function parseSave(raw: unknown): State | null {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {
         id: x.id, upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
-        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, 0, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
+        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
         order: o && Number.isInteger(o.shelf) && products[o.shelf] ? { shelf: o.shelf, units: Math.floor(num(o.units, 1)), total: num(o.total, 1), left: num(o.left, 0, num(o.total, 1)) } : null,
       };
     }),

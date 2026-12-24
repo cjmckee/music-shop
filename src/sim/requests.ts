@@ -2,12 +2,16 @@ import { PRODUCTS } from '../content/departments.ts';
 import { NOT_FOR_SALE } from '../content/text.ts';
 import { deptDef, type State } from './state.ts';
 
-/** Seconds between customers who want help. The first few come quickly so a new player has something to tap. */
-export const REQUEST_EVERY = 25;
+/**
+ * Average seconds between customers who want help. Left alone they wait longer than it takes three more to arrive,
+ * so the spots fill up and new ones pass by. Helping someone frees a spot for the next.
+ * The first few come quickly so a new player has something to tap.
+ */
+export const REQUEST_EVERY = 20;
 export const FIRST_REQUESTS = [2.5, 9, 14];
 export const MAX_WAITING = 3;
-/** Seconds before someone gives up waiting. */
-export const PATIENCE = 60;
+/** Shortest and longest time someone waits for help, in seconds. */
+export const PATIENCE = [60, 90] as const;
 
 export interface Request { wanted: string; clue: string; choices: string[] }
 

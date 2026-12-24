@@ -9,7 +9,6 @@ import { nextDepartment } from '../sim/actions.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { orderSize } from '../sim/rules.ts';
 import { money } from '../ui/format.ts';
-import { PATIENCE } from '../sim/requests.ts';
 import type { Actor, Crowd } from './crowd.ts';
 
 export const LOT = 170, GARAGE = -112, GROUND = 46;
@@ -122,7 +121,7 @@ export function drawStreet(f: Frame) {
   for (const a of crowd.actors) customer(f, a, X(a.dept * LOT + a.x), gy + 11);
   for (const a of crowd.actors) if (a.mode == 'ask') {
     // the bubble warms up as their patience runs out
-    const x = X(a.dept * LOT + a.x), left = 1 - a.wait / PATIENCE, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.kind == 'tune' ? '#a06bf0' : '#fff';
+    const x = X(a.dept * LOT + a.x), left = 1 - a.wait / a.limit, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.kind == 'tune' ? '#a06bf0' : '#fff';
     bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.kind == 'tune' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
   }
   hits.push(...f.crateHits);

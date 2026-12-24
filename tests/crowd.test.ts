@@ -15,14 +15,24 @@ it('never keeps anyone for good, whatever happens to the stock or the panels', (
     const paused = t % 40 < 6; c.update(DT, s, paused);
     for (const a of c.actors) { if (!age.has(a) && a.kind != 'browse') asked++; const now = (age.get(a) ?? 0) + (paused ? 0 : DT); age.set(a, now); oldest = Math.max(oldest, now); }
   }
-  expect(oldest).toBeLessThan(PATIENCE + 15); expect(asked).toBeGreaterThan(100);
+  expect(oldest).toBeLessThan(PATIENCE[1] + 15); expect(asked).toBeGreaterThan(100);
 });
 
 it('sends people away grumpy when nobody helps in time, even if the shop was restocked', () => {
   const c = new Crowd(true), s = shop(5), a = waitFor(c, s, a => a.mode == 'ask');
   s.depts.forEach(d => { d.shelves[0]!.stock = 0; }); run(c, s, 20); s.depts.forEach(d => { d.shelves[0]!.stock = 5; });
-  expect(a.mode).toBe('ask'); run(c, s, PATIENCE - 19); expect([a.mode, a.grumpy]).toEqual(['out', true]);
+  expect(a.mode).toBe('ask'); run(c, s, PATIENCE[1] - 19); expect([a.mode, a.grumpy]).toEqual(['out', true]);
   run(c, s, 8); expect(c.actors).not.toContain(a);
+});
+
+it('gives everyone their own patience', () => {
+  const c = new Crowd(true), s = shop(5), limits = new Map<Actor, number>(); run(c, s, 1200, () => c.actors.forEach(a => limits.set(a, a.limit)));
+  const asks = [...limits].filter(([a]) => a.kind != 'browse').map(([, l]) => l); expect(Math.max(...asks) - Math.min(...asks)).toBeGreaterThan(15);
+});
+
+it('lets in more customers when the waiting ones are helped', () => {
+  const count = (help: boolean) => { const c = new Crowd(false), s = shop(5), seen = new Set<Actor>(); run(c, s, 7200, () => c.actors.forEach(a => { if (a.kind == 'browse') return; seen.add(a); if (help && a.mode == 'ask' && a.wait > 4) c.done(a, 'ukulele'); })); return seen.size; };
+  expect(count(true)).toBeGreaterThan(count(false) * 1.15);
 });
 
 it('sends browsers away grumpy only when the shelves are empty', () => {

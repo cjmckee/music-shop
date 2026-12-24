@@ -99,6 +99,21 @@ test('a customer can be closed and opened again, and still wants the same thing'
   expect(new Set(clues).size).toBe(1);
 });
 
+test('the last item is held while its customer is being served', async ({ page }) => {
+  test.setTimeout(90_000);
+  await start(page, s => { s.depts[0]!.shelves[0]!.stock = 3; });
+  await expect(async () => {
+    await press(page, 'Help a customer');
+    await expect(page.locator('.pick').first()).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 20_000 });
+  // everything but the held one sells while the panel stays open
+  await expect.poll(async () => (await saved(page)).depts[0]!.shelves[0]!.stock, { timeout: 60_000 }).toBe(1);
+  await page.waitForTimeout(15_000);
+  await page.locator('[data-item=ukulele]').click();
+  await expect(page.locator('.pay')).toContainText('+$22');
+  expect((await saved(page)).depts[0]!.shelves[0]!.stock).toBe(0);
+});
+
 test('unlock, upgrade and build Percussion', async ({ page }) => {
   await start(page, s => { s.cash = 5000; });
   await tapStreet(page, 32, 12);

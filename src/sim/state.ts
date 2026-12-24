@@ -9,7 +9,7 @@ export interface ShelfState {
   stock: number;
   /** Units delivered and waiting to be unpacked. */
   crate: number;
-  /** Progress towards the next automatic sale, 0 to 1. */
+  /** Progress towards the next automatic sale, which happens at 1. Starts a little above or below 0. */
   progress: number;
   /** Quality, an index into GRADES. */
   grade: number;

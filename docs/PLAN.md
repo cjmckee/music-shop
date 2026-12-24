@@ -62,13 +62,16 @@ This is our version of Tiny Tower's elevator.
 
 Upgrades can later raise the bonus. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
 
-A request takes about three seconds, and a new one appears roughly every 25 seconds. 
+A request takes about three seconds, and a new one appears roughly every 20 seconds while there is room. 
 
 **Everyone leaves eventually.** Nobody can stand in the shop for good:
 
-- Someone who wants help waits 60 seconds. Their bubble turns yellow, then red. After that they leave with an angry face.
-- Browsers buy something or wander off. If the shelves are empty they stare for a moment, then leave with an angry face.
+- Someone who wants help waits 60 to 90 seconds, different for everyone. Their bubble turns yellow, then red. After that they leave with an angry face.
+- Browsers buy something or wander off after 6 to 20 seconds. If the shelves are empty they stare for a moment, then leave with an angry face.
 - An angry customer costs nothing. It is a hint to restock or help sooner.
+- Only three people can wait for help at once. Left alone, the spots are usually full and new customers pass by. **Helping someone frees a spot**, which brings in about a fifth more customers.
+- The item a customer is asking for is held for them while their panel is open.
+- Automatic sales come at uneven moments that average out to the listed time.
 - Waiting pauses while any panel is open, and closing a panel without answering puts the customer back in line.
 
 Customers will ask for other things over time. The first is **tuning a guitar** by stopping a needle in the green. Other ideas to explore: haggling, gift wrapping, noise complaints, finding a lost child in the drum section.
@@ -176,7 +179,7 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 
 **Quality** multiplies both cost and price, by 1.5 (Standard), 2.2 (Pro) and 3.2 (Custom). Markup, delivery and sales speed stay the same. Stock already bought improves too. The first grade costs $80, $250 and $700 for the three Strings items and $500, $1,500 and $4,500 for Percussion. Each further grade costs three times more.
 
-- A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 650 total fame.
+- A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 690 total fame.
 - Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
 - If cash is short, an order is smaller. If the shop has no stock, no deliveries and not enough cash for one unit, the supplier sends five of the first product for free. **The player can never get stuck.**
 
@@ -184,11 +187,11 @@ Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 9 min | 30 min | **33 min** |
-| Plays constantly, never helps | 17 min | 48 min | **58 min** |
-| 10 minutes, then 3 minutes every 45 | 9 min | 31 min | **33 min** (6 h by the clock) |
+| Plays constantly, helps customers | 9 min | 27 min | **31 min** |
+| Plays constantly, never helps | 17 min | 47 min | **59 min** |
+| 10 minutes, then 3 minutes every 45 | 9 min | 24 min | **27 min** (4.5 h by the clock) |
 
-Times are minutes of actual play unless noted. The robots buy something new at least every 6 to 11 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 30–60.
+Times are minutes of actual play unless noted. The robots buy something new at least every 7 to 11 minutes. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
 
 **Watch this:** the wait for the electric guitar is the longest early gap. Check in playtests whether it drags.
 

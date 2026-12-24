@@ -9,16 +9,20 @@ export type SimEvent =
 export const OFFLINE_CAP = 4 * 3600;
 const STEP = 1;
 
-function step(s: State, dt: number, events: SimEvent[]) {
+/** Sales come at uneven moments, up to about 1.7 times the average gap, but average out exactly. Repeatable, so tests are too. */
+const UNEVEN = .35;
+const jitter = (sold: number, shelf: number) => { const x = Math.sin(sold * 12.9898 + shelf * 78.233) * 43758.5453; return (x - Math.floor(x) - .5) * 2 * UNEVEN; };
+
+function step(s: State, dt: number, events: SimEvent[], held: string | null) {
   s.depts.forEach((d, i) => {
     const def = deptDef(d);
     d.shelves.forEach((sh, j) => {
-      if (!sh.open || sh.stock <= 0) return;
-      const p = def.products[j]!;
+      const p = def.products[j]!, spare = sh.stock - (p.id == held ? 1 : 0);
+      if (!sh.open || spare <= 0) return;
       sh.progress += dt * saleRate(s, d, p);
-      const units = Math.min(sh.stock, Math.floor(sh.progress));
+      const units = Math.min(spare, Math.floor(sh.progress));
       if (units <= 0) return;
-      sh.progress = sh.stock > units ? sh.progress - units : 0;
+      sh.progress = spare > units ? sh.progress - units + jitter(s.stats.sold, j) : 0;
       const cash = units * unitPrice(p, sh.grade);
       sh.stock -= units; s.cash += cash; s.fame += units; s.stats.sold += units; s.stats.earned += cash;
       events.push({ type: 'sale', dept: i, shelf: j, units, cash });
@@ -33,21 +37,24 @@ function deliver(s: State, i: number, dt: number, events: SimEvent[]) {
   d.shelves[o.shelf]!.crate += o.units; d.order = null; events.push({ type: 'delivered', dept: i, shelf: o.shelf });
 }
 
-/** The one clock of the game. Live play, time away, tests and the balance tool all use it. */
-export function advance(s: State, seconds: number): SimEvent[] {
+/**
+ * The one clock of the game. Live play, time away, tests and the balance tool all use it.
+ * held: a product being offered to a customer right now. Its last unit is not sold to anyone else.
+ */
+export function advance(s: State, seconds: number, held: string | null = null): SimEvent[] {
   const events: SimEvent[] = [];
   s.stats.seconds += seconds;
-  for (let left = seconds; left > 1e-9; left -= STEP) step(s, Math.min(STEP, left), events);
+  for (let left = seconds; left > 1e-9; left -= STEP) step(s, Math.min(STEP, left), events, held);
   return events;
 }
 
 export interface AwayReport { seconds: number; capped: boolean; units: number; cash: number; crates: number }
 
 /** Catch up after time away. A clock that moved backwards counts as no time at all. */
-export function catchUp(s: State, now: number): AwayReport {
+export function catchUp(s: State, now: number, held: string | null = null): AwayReport {
   const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP);
   s.seen = now;
-  const events = advance(s, counted);
+  const events = advance(s, counted, held);
   if (seconds > counted) s.depts.forEach((_, i) => deliver(s, i, seconds - counted, events));
   const sales = events.filter(e => e.type == 'sale');
   return {

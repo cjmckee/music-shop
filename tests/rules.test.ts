@@ -22,6 +22,16 @@ describe('selling', () => {
     const s = newGame(0); advance(s, HOUR);
     expect(s.stats.sold).toBe(5); expect(s.depts[0]!.shelves[0]!.stock).toBe(0);
   });
+  it('sells at uneven moments that average out', () => {
+    const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 1e5; const at: number[] = []; for (let t = 0; t < 40_000; t++) if (advance(s, 1).length) at.push(t);
+    const gaps = at.slice(1).map((t, i) => t - at[i]!); expect(new Set(gaps).size).toBeGreaterThan(5); expect(Math.max(...gaps)).toBeLessThan(8 * 1.8);
+    // fame speeds sales up as they happen, so compare with the fastest and slowest rates
+    expect(at.length).toBeGreaterThan(5000 * .98); expect(at.length).toBeLessThan(5000 * 1.65);
+  });
+  it('keeps the last unit for the customer being served, then sells it', () => {
+    const s = newGame(0); advance(s, 3600, 'ukulele'); expect(s.depts[0]!.shelves[0]!.stock).toBe(1); expect(help(s, 'ukulele', 'ukulele')).toBeGreaterThan(0);
+    const other = newGame(0); catchUp(other, 3600_000, 'ukulele'); expect(other.depts[0]!.shelves[0]!.stock).toBe(1); advance(other, 60); expect(other.depts[0]!.shelves[0]!.stock).toBe(0);
+  });
   it('gives the same result in one long step or many short ones', () => {
     const a = rich(), b = rich(); for (const s of [a, b]) { s.depts[0]!.shelves[0]!.stock = 500; order(s, 0, 0); }
     advance(a, 600); for (let i = 0; i < 6000; i++) advance(b, .1);
