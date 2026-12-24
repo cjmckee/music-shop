@@ -56,3 +56,9 @@ The plan is that the shop earns the money and the band's fame speeds up the shop
 | 10% per level and cheaper posters | 125 | 120 | 5 min |
 
 Speeding up every Fame Level helps players without a band almost as much, because the shop earns fame too. A stronger fix would tie the speed to the band itself, such as a longer or bigger sales rush after a good show.
+
+### The owner's ideas for the review
+
+1. **A Fame Level for each new shop.** The strongest lever, because fame is where the band is far ahead: it reaches level 13 at about 145 minutes, and the shop alone at about 256. Brass at 8 and Woodwind at 12 would be starting points.
+2. **More fame brings more people.** Today fame only makes stock sell faster by itself. It does not bring a single extra customer to the door, so someone who helps customers gets nothing more to do. The street should visibly fill up too.
+3. **Fame can also pay actively,** for example better tips, bigger orders, or a famous band member pulling a crowd to the shop that sells their instrument.
