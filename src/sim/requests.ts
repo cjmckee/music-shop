@@ -31,11 +31,22 @@ export function gradeOfProduct(s: State, id: string): number {
   return 0;
 }
 
+/**
+ * What someone asking for help wants. Cheap things that sell quickly are asked for most, like in the rest of the shop,
+ * but the square root makes it gentler: about 5 in 10 for the cheapest, 3 for the middle one and 2 for the dearest.
+ */
+export function pickWanted(ids: string[], rnd: () => number): string | undefined {
+  const demand = ids.map(id => 1 / Math.sqrt(PRODUCTS[id]!.interval));
+  let at = rnd() * demand.reduce((n, d) => n + d, 0);
+  return ids.find((_, i) => (at -= demand[i]!) < 0) ?? ids.at(-1);
+}
+
 /** A request for something in stock, preferring the shop the customer stands in. Null when the shelves are bare. */
 export function makeRequest(s: State, dept: number, rnd: () => number, lastClue = ''): Request | null {
   const all = inStock(s), here = inStock(s, dept), from = here.length ? here : all;
-  if (!from.length) return null;
-  const wanted = from[Math.floor(rnd() * from.length)]!, clues = PRODUCTS[wanted]!.clues, fresh = clues.filter(c => c != lastClue);
+  const wanted = pickWanted(from, rnd);
+  if (!wanted) return null;
+  const clues = PRODUCTS[wanted]!.clues, fresh = clues.filter(c => c != lastClue);
   const others = shuffled(all.filter(id => id != wanted), rnd).slice(0, 2);
   for (const j of NOT_FOR_SALE) if (others.length < 2) others.push(j.id);
   return { wanted, clue: fresh[Math.floor(rnd() * fresh.length)] ?? clues[0]!, choices: shuffled([wanted, ...others], rnd) };

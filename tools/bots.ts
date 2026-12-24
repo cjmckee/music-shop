@@ -7,7 +7,7 @@ import { help, improve, nextDepartment, openDepartment, order, tune, unlock, unp
 import { claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
-import { FIRST_REQUESTS, inStock, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
+import { FIRST_REQUESTS, inStock, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { BAND_LEVEL } from '../src/content/fame.ts';
@@ -26,8 +26,8 @@ function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string 
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
 
-export function play(bot: Bot, maxHours: number): Record<string, Mark> {
-  const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = 1, gap = 0, longest = 0;
+export function play(bot: Bot, maxHours: number, luck = 1): Record<string, Mark> {
+  const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = luck, gap = 0, longest = 0;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame) }; longest = Math.max(longest, played - gap); gap = played; };
   for (let t = 0; t < maxHours * 3600; t += LOOK) {
@@ -38,8 +38,8 @@ export function play(bot: Bot, maxHours: number): Record<string, Mark> {
     s.depts.forEach((d, i) => d.shelves.forEach((_, j) => unpack(s, i, j)));
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
       nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1) + 4; // one spot is usually busy, plus the time to walk up
-      const stock = inStock(s), good = rnd() < bot.accuracy;
-      if (fameLevel(s.fame) > 1 && rnd() < 0.2) tune(s, good); else if (stock.length) { const w = stock[Math.floor(rnd() * stock.length)]!; help(s, w, good ? w : 'cat'); }
+      const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
+      if (fameLevel(s.fame) > 1 && rnd() < 0.2) tune(s, good); else if (wanted) help(s, wanted, good ? wanted : 'cat');
     }
     if (bot.helps && fameLevel(s.fame) > 1 && (nextVisitor -= LOOK) <= 0) {
       const options = visitorsFor(s), v = options[Math.floor(rnd() * options.length)], offers = teacherOffers(s);
@@ -68,6 +68,12 @@ export function play(bot: Bot, maxHours: number): Record<string, Mark> {
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0 };
   return marks;
+}
+
+/** The middle result of several runs, so one lucky or unlucky robot does not decide anything. */
+export function typical(bot: Bot, maxHours: number, runs = 9): Record<string, Mark> {
+  const all = Array.from({ length: runs }, (_, i) => play(bot, maxHours, 1 + i * 7919)), middle = (k: string, f: (m: Mark) => number) => all.flatMap(m => m[k] ? [f(m[k])] : []).sort((a, b) => a - b)[runs >> 1]!;
+  return Object.fromEntries(Object.keys(all[0]!).map(k => [k, { played: middle(k, m => m.played), clock: middle(k, m => m.clock), level: middle(k, m => m.level) }]));
 }
 
 export const BOTS: Bot[] = [

@@ -103,6 +103,15 @@ describe('helping customers', () => {
     const s = rich(); openDepartment(s); unlock(s, 0, 1);
     for (let i = 0; i < 200; i++) { const r = makeRequest(s, i % 2, Math.random)!; expect(new Set(r.choices).size).toBe(3); expect(r.choices).toContain(r.wanted); expect(PRODUCTS[r.wanted]!.clues).toContain(r.clue); }
   });
+  it('is for cheaper things more often, without ignoring the dear ones', () => {
+    const s = newGame(0); s.cash = 1e9; openDepartment(s); s.depts.forEach(d => d.shelves.forEach(x => { x.open = true; x.stock = 5; }));
+    s.depts.forEach((d, dept) => {
+      // evenly spread instead of random, so the shares are exact
+      const n = 1000, wanted = Array.from({ length: n }, (_, i) => { let first = true; return makeRequest(s, dept, () => first ? (first = false, (i + .5) / n) : .5)!.wanted; });
+      const [cheap, middle, dear] = deptDef(d).products.map(p => wanted.filter(w => w == p.id).length / n) as [number, number, number];
+      expect(cheap).toBeGreaterThan(middle * 1.3); expect(middle).toBeGreaterThan(dear * 1.3); expect(dear).toBeGreaterThan(.15);
+    });
+  });
   it('asks for nothing when the shelves are empty', () => { const s = newGame(0); s.depts[0]!.shelves[0]!.stock = 0; expect(makeRequest(s, 0, Math.random)).toBeNull(); });
   it('tips three times as much for a good tuning', () => { const s = newGame(0); expect(tune(s, true)).toBe(3 * tune(s, false)); });
 });
