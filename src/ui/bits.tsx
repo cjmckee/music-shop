@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { artUrl } from '../art/sprites.ts';
+import { artUrl, crowdUrl } from '../art/sprites.ts';
 import { person, type Look } from '../art/people.ts';
 import { open } from '../store.ts';
 import { clock } from './format.ts';
@@ -10,6 +10,10 @@ export const Title = ({ children }: { children: ComponentChildren }) => <div cla
 
 export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{clock(s)}</span>;
 export const Fame = ({ n }: { n: number }) => <em>+{n}<Pic id="star" size={24} alt=" fame" /></em>;
+
+export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
+export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n}</span>;
+export const Pips = ({ level, of, part = 0 }: { level: number; of: number; /** Progress towards the next one, 0 to 1. */ part?: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''}>{n == level && part > 0 && <s style={{ width: part * 100 + '%' }} />}</u>)}</span>;
 
 /** The button at the end of a row: always the same size, with a verb on top and what it takes below. */
 export const Act = ({ children, cost, time, kind = '', ...rest }: { children: ComponentChildren; cost?: string; time?: number; kind?: string; disabled?: boolean; onClick?: () => void; 'aria-label'?: string }) =>

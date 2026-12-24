@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: 'e2e', fullyParallel: true, timeout: 45_000, workers: 4,
+  testDir: 'e2e', fullyParallel: true, timeout: 45_000, workers: 6,
   use: { baseURL: 'http://localhost:4173', hasTouch: true, trace: 'off' },
   projects: [
     { name: 'phone', use: { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3 } },

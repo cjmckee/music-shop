@@ -18,7 +18,7 @@ import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from '../sim/r
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, newGame } from '../sim/state.ts';
 import { open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Face, Fame, Pic, Time, Title } from './bits.tsx';
+import { Act, Face, Fame, Pic, Pips, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -48,8 +48,6 @@ function Stock({ dept }: { dept: number }) {
     })}
   </>;
 }
-
-const Pips = ({ level, of }: { level: number; of: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''} />)}</span>;
 
 function Upgrades({ dept }: { dept: number }) {
   const d = state.depts[dept]!, def = deptDef(d);

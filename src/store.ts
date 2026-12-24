@@ -3,6 +3,7 @@ import { setSound } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { AwayReport } from './sim/advance.ts';
+import type { NewSong, ShowResult } from './sim/band.ts';
 import type { Request } from './sim/requests.ts';
 import { parseSave } from './sim/save.ts';
 import { newGame, type State } from './sim/state.ts';
@@ -18,6 +19,9 @@ export type Sheet =
   | { kind: 'empty'; actor: Actor }
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'meet' }
+  | { kind: 'shows' }
+  | { kind: 'review'; result: ShowResult }
+  | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' };
 

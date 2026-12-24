@@ -45,6 +45,7 @@ export class Scene {
   /** Everything that moves by itself. Runs on every tab, so the street is never frozen. True when a new building has just opened. */
   update(dt: number, state: State, paused: boolean): boolean {
     let opened = false; const b = this.fx.building; if (b && (b.t += dt * .7) >= 1) { this.fx.building = null; opened = true; }
+    for (const v of this.fx.vans) v.t += dt; this.fx.vans = this.fx.vans.filter(v => v.t < 4);
     this.crowd.update(dt, state, paused);
     return opened;
   }

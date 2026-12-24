@@ -128,7 +128,7 @@ export function drawStreet(f: Frame) {
     g.drawImage(tree(), x + 148, gy - 56);
     if (d.order && d.order.left < 4) g.drawImage(van(), Math.round(x + 60 - d.order.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
-  for (const v of f.fx.vans) { v.t += f.dt; g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2)); } f.fx.vans = f.fx.vans.filter(v => v.t < 4);
+  for (const v of f.fx.vans) g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   // the empty lot
   const next = nextDepartment(s), lot = X(n * LOT);
   if (lot < w) {

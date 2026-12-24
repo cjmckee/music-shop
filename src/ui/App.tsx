@@ -3,15 +3,17 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import { sfx } from '../audio/sound.ts';
 import { game } from '../game.ts';
 import { MEMBERS } from '../content/band.ts';
+import { RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting } from '../sim/band.ts';
 import { bandGoal, currentGoal } from '../sim/goals.ts';
+import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, MeetSheet } from './band.tsx';
+import { BandPanel, MeetSheet, NewSongSheet, ReviewSheet, ShowsSheet } from './band.tsx';
 import { Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
@@ -51,6 +53,9 @@ function Content({ s }: { s: Sheet }) {
     case 'empty': return <EmptySheet actor={s.actor} />;
     case 'visitor': return <VisitorSheet actor={s.actor} id={s.id} offer={s.offer} />;
     case 'meet': return <MeetSheet />;
+    case 'shows': return <ShowsSheet />;
+    case 'review': return <ReviewSheet result={s.result} />;
+    case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
   }
@@ -71,6 +76,14 @@ function SheetFrame({ s }: { s: Sheet }) {
   return <><div id="shade" onClick={() => open(null)} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }
 
+/** Whatever is running out on the street. */
+function Pills() {
+  const show = state.band?.show, rush = state.band?.rush;
+  return <div id="pills">{!!show && show.left > 0 && <div id="gig"><Pic id="note" size={24} />{VENUES.find(v => v.id == show.venue)!.name}<b>{clock(show.left)}</b></div>}
+    {state.boost > 0 && <div id="boost"><Pic id="star" size={24} />Sales x2<b>{clock(state.boost)}</b></div>}
+    {rush && <div id="rush">{rush.products.map(id => <Pic key={id} id={id} size={24} grade={gradeOfProduct(state, id)} />)}x{RUSH_SPEED}<b>{clock(rush.left)}</b></div>}</div>;
+}
+
 let sheetKey = 0, lastSheet: Sheet | null = null;
 export function App() {
   useGame(); const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand();
@@ -82,7 +95,7 @@ export function App() {
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
-      {!band && state.boost > 0 && <div id="boost"><Pic id="star" size={24} />Sales x2<b>{clock(state.boost)}</b></div>}
+      {!band && <Pills />}
       {band ? <nav class="keys" aria-label="Band members">{state.band!.members.map(m => <button key={m.id}>{MEMBERS[m.id]!.name}</button>)}</nav>
         : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
     {band && <BandPanel />}

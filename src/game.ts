@@ -117,9 +117,15 @@ export const game = {
     sfx.tap();
     if (band.bandWaiting(state)) return open({ kind: 'meet' });
     if (!state.band) return toast('Locked. It smells faintly of drum wax.');
+    if (state.band.show?.left == 0) return this.collectShow();
     show('band');
   },
   nameBand(name: string) { if (!band.formBand(state, name)) return; sfx.fanfare(); open(null); show('band'); changed(); earned(NOISE_GOAL); },
+  play(venue: string) { if (!band.play(state, venue)) return; sfx.fanfare(); open(null); scene.leave(); changed(); },
+  // the panel opens first, so news of a new fame level shows on top of it
+  collectShow() { const result = band.collectShow(state); if (!result) return; result.stars > 2 ? sfx.fanfare() : sfx.good(); open({ kind: 'review', result }); changed(); },
+  write() { if (band.write(state)) { sfx.good(); changed(); } },
+  finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },
   replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };

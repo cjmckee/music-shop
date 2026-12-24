@@ -64,5 +64,8 @@ export const SONGS = [
   'Low Battery Love', 'The Wrong Bus', 'Nobody Asked, Brenda', 'Wet Sock Blues', 'Reply All', 'Eleven Spoons', 'That Was Not My Dog', 'Free Trial Heart',
 ];
 
+/** What the band says about a new song with 1 to 5 stars. */
+export const SONG_LINES = ['It exists.', 'It has a beginning, a middle and a point where it stops.', 'The chorus is good. The rest is near the chorus.', 'Catchy. Someone will hate you for it by Friday.', 'A masterpiece. Nobody will understand it for years.'];
+
 export const BAND_NAMES = ['The Loose Strings', 'Dad and the Discounts', 'Final Clearance', 'The Refund Policy', 'Ask for a Manager', 'Slightly Flat', 'The Extended Warranty', 'Garage Sale', 'No Refunds', 'The Lost Receipts'];
 export const NAME_LENGTH = 24;

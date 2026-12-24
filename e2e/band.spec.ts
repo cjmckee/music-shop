@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test';
 import { expect, press, saved, start, tapStreet, test } from './play.ts';
+import { formBand } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
 
 /** Fame level 5 with both shops open, so there is a noise in the garage. */
@@ -35,4 +37,67 @@ test('the street carries on behind the Band tab', async ({ page }) => {
   await page.getByRole('button', { name: 'Shop', exact: true }).click();
   await expect(page.locator('#street')).toBeVisible();
   await expect(async () => { await press(page, 'Help a customer'); await expect(page.locator('.say')).toBeVisible({ timeout: 300 }); }).toPass({ timeout: 25_000 });
+});
+
+const named = (s: State) => { noisy(s); formBand(s, 'The Loose Strings'); s.fame = 760; };
+const tab = (page: Page, name: 'Shop' | 'Band') => page.locator('#tabs button', { hasText: name }).click();
+
+test('a first show can be sent and collected', async ({ page }) => {
+  await start(page, named);
+  await tab(page, 'Band');
+  await page.getByRole('button', { name: 'Play a show' }).click();
+  await expect(page.getByRole('button', { name: /^Opens after 4 stars at the shop floor/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Go to the shop floor/ })).toHaveText('GoFree1:00');
+  await page.getByRole('button', { name: /^Go to the shop floor/ }).click();
+  await expect(page.getByRole('button', { name: /^Playing a show/ })).toBeDisabled();
+  await tab(page, 'Shop');
+  await expect(page.locator('#gig')).toContainText('Shop floor');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: '60x' }).click();
+  await expect.poll(async () => (await saved(page)).band!.show!.left, { timeout: 15_000 }).toBe(0);
+  await page.getByRole('button', { name: '1x', exact: true }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#tabs i')).toBeVisible();
+  const before = await saved(page);
+  await press(page, 'Garage');
+  await expect(page.getByRole('heading', { name: 'The band is back!' })).toBeVisible();
+  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '1 of 5 stars');
+  const after = await saved(page);
+  expect([after.cash >= before.cash + 210, after.fame >= before.fame + 22, after.band!.show, after.band!.stats.shows]).toEqual([true, true, null, 1]);
+  await page.getByRole('button', { name: 'Unload the van' }).click();
+  await tab(page, 'Band');
+  await page.locator('#goal').click();
+  await expect(page.locator('#goal')).toContainText('Write a song');
+});
+
+test('a show finishes while the game is closed, and the star over the garage can be tapped', async ({ page }) => {
+  await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 4, total: 300, left: 280 }; s.seen -= 10 * 60_000; });
+  await page.getByRole('button', { name: 'Open the shop' }).click();
+  await page.mouse.move(150, 200);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(-400, 0);
+  await page.waitForTimeout(300);
+  await tapStreet(page, -58, 114, -112);
+  await expect(page.locator('#sheet')).toContainText('+$525');
+  await expect(page.locator('.fresh')).toContainText('Backyard party');
+  await expect(page.locator('.rush')).toContainText('x1.5');
+  await page.getByRole('button', { name: 'Unload the van' }).click();
+  await expect(page.locator('#rush')).toContainText('x1.5');
+});
+
+test('a song can be written', async ({ page }) => {
+  await start(page, s => { named(s); s.band!.writing = { total: 480, left: 3 }; });
+  await tab(page, 'Band');
+  await expect(page.getByRole('button', { name: /^Writing a song/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Finish the song' }).click({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeVisible();
+  const { songs, writing } = (await saved(page)).band!;
+  expect([songs.length, songs[0]!.stars > 1, writing]).toEqual([2, true, null]);
+});
+
+test('a shop from before the band opens with everything in it, and hears the noise', async ({ page }) => {
+  await start(page, s => { noisy(s); s.cash = 4321; s.depts[0]!.shelves[0]!.stock = 0; s.depts[1]!.shelves[0]!.stock = 0; s.v = 3; delete (s as Partial<State>).band; });
+  await expect(page.locator('#cash')).toContainText('4,321');
+  await expect(page.locator('#goal')).toContainText('Find out what that noise is');
+  const s = await saved(page);
+  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([4, null, 4321, 760, 2, 18, 40]);
 });
