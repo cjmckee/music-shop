@@ -7,7 +7,7 @@ import { sfx, tone } from '../audio/sound.ts';
 import { MEMBERS } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
 import { game } from '../game.ts';
-import { onStage } from '../sim/band.ts';
+import { onStage, songStars } from '../sim/band.ts';
 import { state } from '../store.ts';
 import { Pic, Title } from './bits.tsx';
 
@@ -57,8 +57,10 @@ export function JamSheet() {
     };
     id = requestAnimationFrame(frame); return () => { cancelAnimationFrame(id); removeEventListener('keydown', keys); };
   }, [tune]);
+  // what the band manages by itself, next to the star this can add
+  const sure = songStars(state.band!, false);
   return <><Title>Write a song</Title>
-    <div class="toward"><span class="meter"><span><i ref={meter} style={{ width: 0 }} /></span></span><span ref={star} role="img" aria-label="One more star"><Pic id="star" size={36} /></span></div>
+    <div class="toward"><span class="have" role="img" aria-label={`${sure} star${sure > 1 ? 's' : ''} already`}>{Array.from({ length: sure }, (_, i) => <Pic key={i} id="star" size={24} />)}</span><span class="meter"><span><i ref={meter} style={{ width: 0 }} /></span></span><span ref={star} role="img" aria-label="One more star"><Pic id="star" size={36} /></span></div>
     <canvas id="jam" ref={canvas} aria-hidden="true" />
     <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div>
     <button class="btn alt wide" onClick={() => game.finishSong(false)}>Let the band do it</button></>;

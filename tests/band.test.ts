@@ -88,14 +88,13 @@ describe('shows', () => {
 
 describe('songs', () => {
   const song = (s: State, roll: number, played = false) => { write(s); advance(s, 8 * MIN); return collectSong(s, () => roll, played)!.stars; };
-  it('take 8 minutes and get 2, 3 or 4 stars', () => {
-    const s = start(); expect(write(s)).toBe(true); expect(write(s)).toBe(false); advance(s, 479); expect(collectSong(s, low, false)).toBeNull(); s.band.writing = null;
-    expect([.39, .41, .79, .81, .999].map(r => song(s, r))).toEqual([2, 3, 3, 4, 4]);
+  it('take 8 minutes', () => { const s = start(); expect(write(s)).toBe(true); expect(write(s)).toBe(false); advance(s, 479); expect(collectSong(s, low, false)).toBeNull(); advance(s, 1); expect(collectSong(s, low, false)).not.toBeNull(); });
+  it('are as good as the average skill on stage, plus one for the minigame, never above 5 and never by luck', () => {
+    const s = start(6), skill = (dot: number, moe: number) => { member(s, 'dot').skill = dot; member(s, 'moe').skill = moe; };
+    expect([song(s, 0), song(s, .999), song(s, .5, true)]).toEqual([1, 1, 2]); skill(1, 2); expect(song(s, 0)).toBe(1); skill(2, 2); expect(song(s, 0)).toBe(2); skill(3, 3); expect([song(s, 0), song(s, 0, true)]).toEqual([3, 4]);
+    skill(5, 5); expect([song(s, 0), song(s, 0, true)]).toEqual([5, 5]);
   });
-  it('get better with the minigame, a skilled band and Theo, but never above 5', () => {
-    const s = start(6); expect(song(s, 0, true)).toBe(3); FOUNDERS.forEach(id => { member(s, id).skill = 3; }); expect(song(s, 0)).toBe(3); expect(song(s, .999, true)).toBe(5); expect(song(s, .81, true)).toBe(5);
-    FOUNDERS.forEach(id => { member(s, id).skill = 1; }); join(s, 'theo'); expect(song(s, 0)).toBe(2); trade(s, 'theo', 'dot'); expect([song(s, 0), song(s, .999)]).toEqual([3, 4]);
-  });
+  it('get one more star from Theo, but only on stage', () => { const s = start(6); join(s, 'theo'); expect(song(s, 0)).toBe(1); trade(s, 'theo', 'dot'); expect(song(s, 0)).toBe(2); });
   it('fill the setlist by themselves, best first, with names that differ', () => {
     const s = start(); for (let i = 0; i < 40; i++) { song(s, i * .37 % 1); expect(new Set(s.band.songs.map(x => x.name)).size).toBe(s.band.songs.length); }
     expect(s.band.songs).toHaveLength(3); const cash = s.cash; expect([openSlot(s), openSlot(s), openSlot(s)]).toEqual([true, true, false]); expect(cash - s.cash).toBe(19000); expect(SONGS.length).toBeGreaterThan(5);

@@ -60,7 +60,7 @@ A normal visit takes under 20 seconds: collect the show, send the next one, star
 |---|---|---|---|---|---|---|---|
 | Dot | Ukulele | 1 | 3 | 2 | Always late. The entrance is incredible. | +5% fame | Start |
 | Moe | Bongos | 1 | 3 | 1 | Refuses to look at the audience. They love it. | +5% cash | Start |
-| Theo | Acoustic guitar | 2 | 4 | 4 | Knows one song. Now you do too. | Songs start at 3 stars | Level 6 |
+| Theo | Acoustic guitar | 2 | 4 | 4 | Knows one song. Now you do too. | +1 star for songs | Level 6 |
 | Harold | Drum kit | 3 | 4 | 1 | Retired accountant. Has counted everyone in since 1974. | +15% cash | Level 6 |
 | Nan | Tambourine | 1 | 4 | 5 | Somebody's nan. Nobody knows whose. | Sales rush lasts x2 | Level 6 |
 | Olive | Bongos | 2 | 4 | 3 | Practices at 4 am. Sorry. | Learns x2 | Level 6 |
@@ -91,7 +91,7 @@ A quirk only counts while that member is on stage. Everyone is hand-written, not
 
 **After:** the van returns and a gold star floats over the garage. Tap it for the stars, a review, the pay, anyone who improved and any venue that just opened. The result waits as long as it needs to.
 
-**Songs** take 8 minutes to write. When one is ready, the player can play the note-tapping minigame from the first mockup for one extra star, or skip it. A song has 1 to 5 stars, and the best ones fill the setlist by themselves. The setlist starts with one song. The second costs $4,000 and the third $15,000.
+**Songs** take 8 minutes to write. When one is ready, the player can play the note-tapping minigame from the first mockup for one extra star, or skip it. A song has 1 to 5 stars, as many as the average skill on stage, and the best ones fill the setlist by themselves. The setlist starts with one song. The second costs $4,000 and the third $15,000.
 
 ## How stars and rewards work
 
@@ -166,7 +166,7 @@ Charm (fame only) and quirks are added on top. So 5 stars pays three times what 
 **Two rules for every new venue:** 2 stars must need more Sound than 4 stars at the venue before, and its fame per minute must be about 2.5 times higher.
 
 - Practice: each member on stage gets 1 point per 5 minutes of show. The next skill level needs 2, then 3, then 7, then 13 points.
-- Song stars: 2, 3 or 4 (40%, 40%, 20%), or one more if the average skill on stage is 3 or higher. The minigame adds one. Never above 5.
+- Song stars: the average skill on stage, rounded down. The minigame adds one, and so does Theo. Never above 5, and no luck involved.
 
 **What the simulation shows**, in minutes played:
 
@@ -320,20 +320,21 @@ npm run e2e -- --trace off
 | `stats.best` | Left out | Nothing used it. Open venues already show where 4 stars were reached |
 | (not in the plan) | `gone`, a list of who went solo | They must not answer posters again, and they still walk past |
 | *Replace Dot or Moe* | Done when at least two people are on stage and they are not both among them | It can always be reached, and resting one counts |
+| Songs roll 2 to 4 stars | A song is as good as the average skill on stage | The owner's note: songs should start poor and improve with the band |
 | Poster button from the start | Appears at Fame Level 6 | Nobody would answer before that |
 | The new setlist slot below the songs | Next to the heading | The tab fits a 360 x 600 screen without scrolling |
 
-**The robots, in minutes played,** with quirks and the sales rush included. Every number is within 20% of the plan, and `tests/balance.test.ts` keeps it that way. The robots play their first show before touching any instruments, as the goals suggest.
+**The robots, in minutes played,** with quirks and the sales rush included. Every number the plan had is within 20% of it, and `tests/balance.test.ts` keeps it that way. The robots play their first show before touching any instruments, as the goals suggest.
 
 | Player | Level 6 | Level 7 | Level 8 | Backyard party | Coffee shop | Corner bar | Music club |
 |---|---|---|---|---|---|---|---|
-| Helps customers, with the band | 37 | 46 | 63 | 35 | 65 | 95 | 116 |
-| Never helps, with the band | 68 | 83 | 93 | 63 | 93 | 138 | 173 |
-| 10 minutes, then 3 every 45 | 31 | 37 | 40 | 31 | 37 | 49 | 61 |
+| Helps customers, with the band | 37 | 46 | 63 | 35 | 65 | 109 | 136 |
+| Never helps, with the band | 68 | 83 | 97 | 63 | 103 | 148 | 248 |
+| 10 minutes, then 3 every 45 | 31 | 37 | 40 | 31 | 37 | 52 | 64 |
 
 **Watch these in playtests:**
 
-- The backyard party and the coffee shop each take about 30 minutes to reach 4 stars.
+- The backyard party takes about 30 minutes, and the coffee shop about 45, to reach 4 stars.
 - Cash runs out of uses around the music club, with $100,000 or more in hand. Brass and the next venues need to come soon after.
 - *Reach fame level 4* stays up for about 13 to 17 minutes, the longest of the early goals.
 - Tapping every pad as fast as possible also wins the songwriting game. It is only a bonus star, so it was left alone.

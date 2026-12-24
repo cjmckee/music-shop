@@ -95,7 +95,7 @@ test('a song can be written', async ({ page }) => {
   await page.getByRole('button', { name: 'Let the band do it' }).click();
   await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeVisible();
   const { songs, writing } = (await saved(page)).band!;
-  expect([songs.length, songs[0]!.stars > 1, writing]).toEqual([2, true, null]);
+  expect([songs.length, songs[0]!.stars, writing]).toEqual([2, 1, null]);
 });
 
 test('a shop from before the band opens with everything in it, and hears the noise', async ({ page }) => {
@@ -154,8 +154,8 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
     const pads = [...document.querySelectorAll<HTMLElement>('.pads button')];
     const id = setInterval(() => { if (!document.querySelector('#jam')) return clearInterval(id); for (const i of [0, 1, 2]) if (how == 'touch') pads[i]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); else dispatchEvent(new KeyboardEvent('keydown', { key: String(i + 1) })); }, 120);
   }, how);
-  // 2 stars is the lowest roll, and the game adds one
-  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', how == 'nothing' ? '2 of 5 stars' : '3 of 5 stars', { timeout: 30_000 });
+  // Dot and Moe write a 1-star song, and the game adds one
+  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', how == 'nothing' ? '1 of 5 stars' : '2 of 5 stars', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await page.getByRole('button', { name: /^Room for another song/ }).click();
   await expect(page.locator('.set .stars')).toHaveCount(2);

@@ -115,7 +115,7 @@ Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes 8 minutes and gives a rating of 1–5 stars. The best songs fill a setlist, which starts at one slot and grows to three.
+Writing a song takes 8 minutes. It gets as many stars as the average skill on stage, plus one for playing the minigame well, up to 5. The best songs fill a setlist, which starts at one slot and grows to three.
 
 ### Shows
 

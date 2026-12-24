@@ -1,6 +1,6 @@
 import {
   BIG_CROWD, CAST, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, GOODBYE_FAME, MAX_SLOTS, MEMBERS, NAME_LENGTH, POSTER_ANSWERS, POSTER_COST, POSTER_GROWTH, POSTER_MAX, POSTER_SECONDS,
-  PRACTICE, PRACTICE_SECONDS, SKILLED, SLOTS_FOR_SALE, SOFA, SONG_ODDS, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
+  PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SOFA, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
 } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -103,14 +103,20 @@ export function write(s: State): boolean {
 
 export interface NewSong { name: string; stars: number; /** Good enough for the setlist. */ made: boolean }
 
+/**
+ * A song is as good as the people on stage: their average skill, rounded down. Playing the minigame well adds a star.
+ * No luck, so new members write poor songs and better ones come with practice.
+ */
+export function songStars(b: BandState, played: boolean): number {
+  const on = onStage(b), skill = Math.floor(on.reduce((n, m) => n + m.skill, 0) / on.length);
+  return Math.min(5, skill + on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.songs ?? 0), 0) + (played ? 1 : 0));
+}
+
 /** played: the minigame went well. */
 export function collectSong(s: State, rnd: () => number, played: boolean): NewSong | null {
   const b = s.band;
   if (!b?.writing || b.writing.left > 0) return null;
-  const on = onStage(b), names = SONGS.filter(n => !b.songs.some(x => x.name == n)); let at = rnd(), base = 2;
-  for (const chance of SONG_ODDS) { if ((at -= chance) < 0) break; if (base < 1 + SONG_ODDS.length) base++; }
-  base = Math.max(base, ...on.map(m => MEMBERS[m.id]!.quirk.songs ?? 0));
-  const stars = Math.min(5, base + (on.reduce((n, m) => n + m.skill, 0) >= SKILLED * on.length ? 1 : 0) + (played ? 1 : 0)), song = { name: names[Math.floor(rnd() * names.length)]!, stars };
+  const names = SONGS.filter(n => !b.songs.some(x => x.name == n)), song = { name: names[Math.floor(rnd() * names.length)]!, stars: songStars(b, played) };
   // on a tie the newer one goes first, so new songs get heard
   b.songs = sortSongs([song, ...b.songs]); b.writing = null; b.stats.songs++;
   return { ...song, made: setlist(b).includes(song) };

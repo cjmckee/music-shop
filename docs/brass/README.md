@@ -103,6 +103,7 @@ Minutes played, the middle of three runs. The new quirks and goals are not inclu
 - **Brass adds about 90 minutes of things to buy** for a constant player. Cash still piles up after that, so Woodwind should follow. Prices alone cannot fix it.
 - At $15,000 Brass would open at about 63 minutes, right on top of the coffee shop. At $40,000 it would open at about 90.
 - The music club opens at about 148 minutes for a constant player instead of 115, which is one or two more corner bar shows. The likely reason is that saving for Brass delays better instruments. Check it when balancing.
+- These runs were made before songs started to depend on skill, so the later venues will open somewhat later than shown.
 - The robots cannot say whether any of this is fun.
 
 ## Building it
