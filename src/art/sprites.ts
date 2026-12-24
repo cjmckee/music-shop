@@ -36,6 +36,13 @@ export const grumpy = () => grumpyFace ??= sprite(17, 16, p => {
   p.r(5, 7, 2, 2, INK); p.r(10, 7, 2, 2, INK); p.r(6, 11, 5, 1, INK); p.r(5, 12, 1, 1, INK); p.r(11, 12, 1, 1, INK);
 });
 
+let bareShelf: HTMLCanvasElement | undefined;
+/** The same, for someone who found the whole shop sold out: a bookcase with nothing on it, crossed out. */
+export const soldOut = () => bareShelf ??= sprite(17, 17, p => {
+  p.r(1, 1, 15, 15, '#b8743a'); p.r(1, 1, 15, 1, '#f2b872'); p.r(3, 3, 11, 5, '#fff1d0'); p.r(3, 9, 11, 5, '#fff1d0'); p.r(3, 3, 11, 1, '#e0c48c'); p.r(3, 9, 11, 1, '#e0c48c');
+  for (let i = 0; i < 9; i++) { p.r(3 + i, 4 + i, 3, 1, '#e8344e'); p.r(11 - i, 4 + i, 3, 1, '#e8344e'); }
+});
+
 // Better grades repaint the same drawing: Standard gets a new color, Pro is pearl and gold,
 // and Custom is midnight purple with gold stars. The first list holds the original colors.
 const PEARL = '#f1ebff', PEARL_DARK = '#b9a9e6', NIGHT = '#5a46b8', NIGHT_DARK = '#3b2d85';

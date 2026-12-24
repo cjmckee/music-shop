@@ -1,7 +1,7 @@
 import { GOLD, INK } from '../art/draw.ts';
 import { building, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
 import { person, type Look } from '../art/people.ts';
-import { art, grumpy } from '../art/sprites.ts';
+import { art, grumpy, soldOut } from '../art/sprites.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -91,7 +91,8 @@ function customer(f: Frame, a: Actor, x: number, y: number) {
   const { g } = f, walking = a.mode == 'in' || a.mode == 'out';
   R(g, x - 6, y - 1, 12, 2, '#0003'); g.save(); g.translate(x, y - 25); if (a.dir < 0) g.scale(-1, 1); g.drawImage(person(a.look, walking ? 1 + Math.floor(a.step) % 2 : 0), -9, 0); g.restore();
   if (a.kind == 'tune' && a.mode != 'out') g.drawImage(art('acoustic'), x + 1, y - 19, 18, 18); if (a.bought) g.drawImage(art(a.bought, a.grade), x - 8, y - 41, 16, 16);
-  if (a.grumpy) g.drawImage(grumpy(), x - 8, y - 43 + (f.still ? 0 : Math.floor(a.step) % 2)); 
+  // browsers only leave unhappy when the whole shop is sold out; everyone else was not helped
+  if (a.grumpy) g.drawImage(a.kind == 'browse' ? soldOut() : grumpy(), x - 8, y - 43 + (f.still ? 0 : Math.floor(a.step) % 2));
 }
 
 export function drawStreet(f: Frame) {

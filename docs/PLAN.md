@@ -67,7 +67,7 @@ A request takes about three seconds, and a new one appears roughly every 18 seco
 **Everyone leaves eventually.** Nobody can stand in the shop for good:
 
 - Someone who wants help waits 60 seconds. Their bubble turns yellow, then red. After that they leave with an angry face.
-- Browsers buy something or wander off after 6 to 20 seconds. If the shelves are empty they stare for a moment, then leave with an angry face.
+- Browsers buy something or wander off after 6 to 20 seconds. If every shelf in the shop is empty they stare for about 5 seconds, then leave with an empty-shelf icon. The angry face is only for customers who were not helped.
 - An angry customer costs nothing. It is a hint to restock or help sooner.
 - Everyone walks in from one end of the street and out at the other. Some only stroll past. When a place at a shop is free, someone already walking towards it takes it.
 - Each shop has three waiting spots, marked with mats that match the building: a guitar pick, a drum skin, a tuba bell. New buildings need their own. A mat disappears only while someone who wants help is standing on it. Browsers stand at the shelves or the counter and never use a spot. **Free spots bring customers faster**, so helping people quickly roughly doubles how many ask. Each extra shop adds about a third more, not double, so a long street stays playable.
