@@ -81,8 +81,8 @@ const scene = (over = '') => `<div id="scene"><canvas></canvas>${over}</div>`;
 
 type Draw = (c: HTMLCanvasElement) => void;
 const home: Draw = c => garage(c, [{ m: CAST.dot, grade: 1 }, { m: CAST.moe }], [], 2);
-const spare: Draw = c => garage(c, [{ m: CAST.dot, grade: 2 }, { m: CAST.moe }], [], 1);
-const full: Draw = c => garage(c, [{ m: CAST.dot, grade: 2 }, { m: CAST.moe }, { m: CAST.bex, grade: 1 }], [CAST.nan], 1);
+const spare: Draw = c => garage(c, [{ m: CAST.dot, grade: 2 }, { m: CAST.moe, grade: 1 }], [], 1);
+const full: Draw = c => garage(c, [{ m: CAST.theo, grade: 1 }, { m: CAST.harold, grade: 1 }, { m: CAST.bex, grade: 1 }], [CAST.dot, CAST.moe], 1);
 const panel = (sound: number, body: string) => `<div class="band"><div class="top"><h2>The Loose Strings</h2><span class="tag">Sound ${sound}</span></div>${body}</div>`;
 const actions = `<div class="two"><button class="btn hot">Play a show</button><button class="btn gold">Write a song${takes('', 480)}</button></div>`;
 const setlist = (rows: [string, number][], slot = '') => `<div class="set"><h3>Setlist</h3>${rows.map(([n, s]) => `<div><b>${n}</b>${stars(s, 18)}</div>`).join('')}${slot ? `<button class="slot">+ ${slot}</button>` : ''}</div>`;
@@ -98,31 +98,31 @@ const SCREENS: Record<string, { html: string; draw: Draw }> = {
   },
   home: { html: hud() + scene() + homePanel + goal('Give Dot a better ukulele', '$600') + tabs('Band'), draw: home },
   member: {
-    html: hud() + scene() + homePanel + goal('Give Dot a better ukulele', '$600') + tabs('Band') + sheet(`${title('Dot')}<div class="ask">${portrait(CAST.dot, 90, 1)}<div class="stats"><div><b>Skill</b>${pips(2).replace('<u class=""','<u class="part"')}</div><div><b>Charm</b>${pips(4)}</div></div></div>
+    html: hud() + scene() + homePanel + goal('Give Dot a better ukulele', '$600') + tabs('Band') + sheet(`${title('Dot')}<div class="ask">${portrait(CAST.dot, 90, 1)}<div class="stats"><div><b>Skill</b>${pips(2, CAST.dot.max).replace('<u class=""','<u class="part"')}</div><div><b>Charm</b>${pips(CAST.dot.charm, CAST.dot.charm)}</div></div></div>
       <div class="say small">${CAST.dot.line} <b>${CAST.dot.effect}</b></div>
       <div class="picks">${[['ukulele', 1, 4, 'now'], ['ukulele', 2, 5, 'good'], ['electric', 1, 3, '']].map(([id, g, s, c]) => `<button class="pick ${c}">${pic(id as string, 72, g as number)}<b>Sound ${s}</b></button>`).join('')}</div>
       <button class="btn alt wide">Rest on the sofa</button>`), draw: home,
   },
   show: {
-    html: hud() + scene() + panel(6, '') + goal('Play the coffee shop', '$800') + tabs('Band') + sheet(`${title('Play a show')}${[['Shop floor', 300, 'Free', 4, '$500', 81, 'Mostly your cat.'], ['Coffee shop', 600, '$500', 1, '$1,200', 162, 'Seats 12. Smells of oats.']].map(([n, t, c, s, pay, fame, joke]) => `<div class="row venue"><div><h3>${n}</h3><small>${joke}</small>${stars(s as number, 20)}<small>${pay}, ${fame} fame</small></div><button class="btn hot act">Go${takes(c as string, t as number)}</button></div>`).join('')}
-      <div class="row venue"><div><h3>Backyard party</h3><small>Someone's uncle has a mixer.</small></div><button class="btn act" disabled>${pic('star', 24)}<small>Level 6</small></button></div>`), draw: home,
+    html: hud() + scene() + panel(9, '') + goal('Get 4 stars at the coffee shop', '$1,500') + tabs('Band') + sheet(`${title('Play a show')}${[['Shop floor', 300, 'Free', 4, '$525', 56, 'Mostly your cat.'], ['Coffee shop', 600, '$300', 1, '$1,050', 111, 'Seats 12. Smells of oats.']].map(([n, t, c, s, pay, fame, joke]) => `<div class="row venue"><div><h3>${n}</h3><small>${joke}</small>${stars(s as number, 20)}<small>${pay}, ${fame} fame</small></div><button class="btn hot act">Go${takes(c as string, t as number)}</button></div>`).join('')}
+      <div class="row venue"><div><h3>Backyard party</h3><small>Someone's uncle has a mixer.</small></div><button class="btn act" disabled aria-label="Opens after 4 stars at the coffee shop"><span class="key">${pic('star', 24).repeat(4)}</span><small>Coffee shop</small></button></div>`), draw: home,
   },
   away: {
-    html: hud() + scene(`<div id="gig">${pic('note', 24)}Coffee shop<b>8:12</b></div>`) + goal('Play the coffee shop', '$800') + tabs('Shop'),
+    html: hud() + scene(`<div id="gig">${pic('note', 24)}Coffee shop<b>8:12</b></div>`) + goal('Get 4 stars at the coffee shop', '$1,500') + tabs('Shop'),
     draw: c => street(c, 'garage', 13, 25, (g, X, gy) => {
       const x = X(GARAGE + 54), box = (dx: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x + dx, gy + y, w, h); }, write = (t: string, y: number) => { g.font = '400 11px "Jersey 10"'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText(t, x, gy + y); };
       box(-12, -46, 1, 8, INK); box(12, -46, 1, 8, INK); box(-31, -39, 62, 25, INK); box(-30, -38, 60, 23, '#ffe08a'); write('At the', -30); write('coffee shop', -20);
     }, { ...world, fame: 700 }),
   },
   review: {
-    html: hud('$8,240') + scene() + goal('Play the coffee shop', 'Claim $800') + tabs('Shop') + sheet(`<h2>The band is back!</h2><div class="center">${stars(4, 44)}</div><div class="say">"My coffee went cold and I did not care."<br><small>The Daily Bean</small></div>
-      <div class="gain"><div class="pay">+$2,500</div><div class="pay"><em>+381 fame</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(3)}</div></div><b class="up">+1</b></div><button class="btn wide">Unload the van</button>`),
+    html: hud('$8,565') + scene() + goal('Get 4 stars at the coffee shop', 'Claim $1,500') + tabs('Shop') + sheet(`<h2>The band is back!</h2><div class="center">${stars(4, 44)}</div><div class="say">"My coffee went cold and I did not care."<br><small>The Daily Bean</small></div>
+      <div class="gain"><div class="pay">+$2,625</div><div class="pay"><em>+278 fame</em></div></div><div class="row rush">${pic('ukulele', 48, 2)}${pic('bongos', 48)}<div class="pay">Sales x1.5 ${time(600)}</div></div><div class="row">${portrait(CAST.moe, 48)}<div><h3>Moe</h3><div class="mini"><span>Skill</span>${pips(2, 3)}</div></div><b class="up">+1</b></div><div class="row fresh"><div><h3>Backyard party</h3></div><b>New!</b></div><button class="btn wide">Unload the van</button>`),
     draw: c => street(c, 'garage', 13, 30),
   },
   poster: {
-    html: hud('$34,100', 6) + scene() + panel(14, '') + goal('Find a third member', '$1,500') + tabs('Band') + sheet(`${title('Fresh faces')}${[CAST.bex, CAST.harold, CAST.nan].map(m => `<div class="row who">${portrait(m, 62)}<div><h3>${m.name} <small>${m.playsName}</small></h3><div class="mini"><span>Skill</span>${pips(m.skill)}<span>Charm</span>${pips(m.charm)}</div></div><button class="btn act">Pick</button><p>${m.line} <b>${m.effect}</b></p></div>`).join('')}<button class="btn alt wide">None of these</button>`), draw: spare,
+    html: hud('$34,100', 6) + scene() + panel(9, '') + goal('Find a third member', '$1,500') + tabs('Band') + sheet(`${title('Fresh faces')}${[CAST.theo, CAST.harold, CAST.nan].map(m => `<div class="row who">${portrait(m, 62)}<div><h3>${m.name} <small>${m.playsName}</small></h3><div class="mini"><span>Skill</span>${pips(m.skill, m.max)}<span>Charm</span>${pips(m.charm, m.charm)}</div></div><button class="btn act">Pick</button><p>${m.line} <b>${m.effect}</b></p></div>`).join('')}<button class="btn alt wide">None of these</button>`), draw: spare,
   },
-  later: { html: hud('$34,100', 6) + scene() + panel(17, actions + setlist([['Moist Handshake', 4], ['Soup Weather', 3]], '$15,000') + poster('$4,000')) + goal('Play the backyard party', '$2,000') + tabs('Band'), draw: full },
+  later: { html: hud('$34,100', 7) + scene() + panel(21, actions + setlist([['Moist Handshake', 4], ['Soup Weather', 3]], '$15,000') + poster('$4,000')) + goal('Get 4 stars at the backyard party', '$2,000') + tabs('Band'), draw: full },
 };
 
 const name = location.hash.slice(1), s = SCREENS[name] ?? SCREENS.home!;

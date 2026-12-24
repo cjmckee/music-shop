@@ -129,11 +129,13 @@ The score is compared with the venue's difficulty to set the cash, the fame and 
 
 | Stage | Venues | Time per show |
 |---|---|---|
-| 1. Local | Shop floor, coffee shop, backyard party | 5–20 min |
-| 2. Town | Bar, school gym, small club | 30 min–2 h |
+| 1. Local | Shop floor, coffee shop, backyard party, school dance, corner bar | 5–30 min |
+| 2. Town | Small club, town hall, county fair | 30 min–2 h |
 | 3. City | Theater, radio session, festival side stage | 2–6 h |
 | 4. Tours | Routes of several towns, sent off as a background job | 30 min, 2 h, 8 h and up |
 | 5. Later | National and world tours, albums, awards night | To be designed |
+
+Every venue starts at 1 star. Four stars opens the next one, and venues themselves do not grow.
 
 ### Tours run in the background
 
