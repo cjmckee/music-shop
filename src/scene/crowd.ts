@@ -1,6 +1,7 @@
 import { randomLook, type Look } from '../art/people.ts';
 import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
+import { fameStrollers } from '../content/fame.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { bandWaiting } from '../sim/band.ts';
 import { FIRST_REQUESTS, gradeOfProduct, inStock, PATIENCE, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
@@ -47,7 +48,7 @@ export const ends = (shops: number): [number, number] => [-136, shops < DEPARTME
 /** Chance that the next person to walk in is one of the regulars, if none is around. */
 const REGULAR = .12;
 /** How many people are strolling by at any time. */
-const strollers = (shops: number) => 3 + shops * 2;
+const strollers = (shops: number, level: number) => 3 + shops * 2 + fameStrollers(level);
 
 /**
  * Everyone walks in from one end of the street and out at the other. When a place at a shop is free,
@@ -59,11 +60,11 @@ export class Crowd {
   private askIn: number; private asked = 0; private lastDept = -1;
   private visitorIn = FIRST_VISITOR * between(.7, 1.3); private lastVisitor: VisitorId | null = null; private invited: VisitorId | null = null;
 
-  constructor(newPlayer: boolean, shops = 1) {
+  constructor(newPlayer: boolean, shops = 1, level = 1) {
     this.askIn = newPlayer ? FIRST_REQUESTS[0]! : 4; if (!newPlayer) this.asked = FIRST_REQUESTS.length;
     // the street is already busy when the game opens, with someone close to the first shop
     const [lo, hi] = ends(shops);
-    for (let i = 0; i < strollers(shops); i++) this.stroll(shops, i ? between(lo, hi) : -20, i ? undefined : 1);
+    for (let i = 0; i < strollers(shops, level); i++) this.stroll(shops, i ? between(lo, hi) : -20, i ? undefined : 1);
   }
 
   private stroll(shops: number, x?: number, dir: 1 | -1 = Math.random() < .5 ? 1 : -1, regular: string | null = null) {
@@ -100,7 +101,7 @@ export class Crowd {
 
   private fillSpots(dt: number, s: State) {
     const free = s.depts.map((_, i) => this.freeSpots(i)), empty = free.reduce((n, f) => n + f.length, 0);
-    if ((this.askIn -= dt * requestSpeed(s.depts.length, empty)) > 0 || !empty) return;
+    if ((this.askIn -= dt * requestSpeed(s.depts.length, empty, fameLevel(s.fame))) > 0 || !empty) return;
     const forced = this.brokenAt, wantsRepair = forced != null || fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'fix' && a.mode != 'out') && Math.random() < .2;
     const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsRepair || inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
     const dept = forced ?? from[Math.floor(Math.random() * from.length)];
@@ -142,7 +143,7 @@ export class Crowd {
   /** paused: a panel is open, so nobody new asks and nobody runs out of patience. */
   update(dt: number, s: State, paused: boolean) {
     const shops = s.depts.length, [lo, hi] = ends(shops);
-    if (this.actors.filter(a => a.mode == 'walk').length < strollers(shops) && Math.random() < dt * (.5 + shops * .3)) {
+    if (this.actors.filter(a => a.mode == 'walk').length < strollers(shops, fameLevel(s.fame)) && Math.random() < dt * (.5 + shops * .3)) {
       const known = regulars(s).filter(id => !this.actors.some(a => a.regular == id));
       this.stroll(shops, undefined, undefined, known.length && Math.random() < REGULAR ? known[Math.floor(Math.random() * known.length)] : null);
     }

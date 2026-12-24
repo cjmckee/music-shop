@@ -1,4 +1,5 @@
 import { PRODUCTS } from '../content/departments.ts';
+import { FAME_CROWD } from '../content/fame.ts';
 import { NOT_FOR_SALE } from '../content/text.ts';
 import { deptDef, type State } from './state.ts';
 
@@ -14,9 +15,9 @@ export const PATIENCE = 60;
 export const SPOTS = 3;
 /**
  * How fast new customers come, compared with one shop and every spot free. Free spots bring them in, so helping
- * someone speeds up the next. Each extra shop adds a third, not double, so a long street stays playable.
+ * someone speeds up the next. Each extra shop adds a third, not double, so a long street stays playable. Fame adds a little more.
  */
-export const requestSpeed = (shops: number, empty: number) => empty / (shops * SPOTS) * (1 + (shops - 1) / 3);
+export const requestSpeed = (shops: number, empty: number, level: number) => empty / (shops * SPOTS) * (1 + (shops - 1) / 3) * (1 + FAME_CROWD * (level - 1));
 
 export interface Request { wanted: string; clue: string; choices: string[] }
 

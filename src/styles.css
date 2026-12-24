@@ -155,3 +155,4 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .blow.out .stuck{z-index:1;transform:translate(96px,-8px) rotate(20deg);transition:transform .25s}.blow.tuba.out .stuck{transform:translate(74px,14px) rotate(30deg)}
 .blow.trombone .stuck{transform:translate(calc(6px + var(--out,0)*44px),-24px)}.blow.trombone:not(.out) .stuck{clip-path:inset(0 0 0 calc(66px - var(--out,0)*44px))}.blow.trombone.out .stuck{transform:translate(84px,-34px) rotate(20deg)}
 .meter.push{margin:0}.meter.push span{height:16px;border-radius:8px}.meter.push i{background:var(--gold)}
+@media(max-height:640px){.band h2{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

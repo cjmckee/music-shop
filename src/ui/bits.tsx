@@ -12,10 +12,12 @@ export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0
 const FameIcon = () => <svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M4 0h1v2h1v1h3v1H8v1H7v2h1v2H7V8H6V7H3v1H2v1H1V7h1V5H1V4H0V3h3V2h1z" fill="currentColor" /></svg>;
 /** An amount of fame. In one color like the clock, so it is never mistaken for the gold rating stars. */
 export const Fame = ({ n }: { n: number }) => <span class="time" role="img" aria-label={`${n} fame`}><FameIcon />{n.toLocaleString('en-US')}</span>;
+/** Something that opens at a Fame Level the player has not reached. */
+export const NeedsLevel = ({ n }: { n: number }) => <span class="time"><FameIcon />Fame level {n}</span>;
 export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} /></em>;
 
 export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
-export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n}</span>;
+export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n < 1000 ? n : n / 1000 + 'k'}</span>;
 export const Pips = ({ level, of, part = 0 }: { level: number; of: number; /** Progress towards the next one, 0 to 1. */ part?: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''}>{n == level && part > 0 && <s style={{ width: part * 100 + '%' }} />}</u>)}</span>;
 
 /** The button at the end of a row: always the same size, with a verb on top and what it takes below. */

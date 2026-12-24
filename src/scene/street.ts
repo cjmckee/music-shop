@@ -10,7 +10,7 @@ import { MEMBERS } from '../content/band.ts';
 import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
-import { deptDef, type State } from '../sim/state.ts';
+import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { orderSize } from '../sim/rules.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
@@ -81,7 +81,7 @@ function garage(f: Frame, x: number, gy: number) {
   else if (b && !show) {
     R(g, x + 10, gy - 52, 80, 52, '#6b4a8f'); for (let y = 8; y < 44; y += 9) R(g, x + 10, gy - 52 + y, 80, 1, '#5c3e7d'); R(g, x + 10, gy - 6, 80, 6, '#8a5a3c');
     for (let i = 0; i < 9; i++) R(g, x + 13 + i * 9, gy - 50 + (i % 2), 3, 3, ['#ffe08a', '#ff8fb8', '#7dd3f8', '#8fe0a0'][i % 4]!);
-    const on = onStage(b); on.forEach((m, i) => player(g, MEMBERS[m.id]!.look, m.product, m.grade, x + Math.round(50 + (i - (on.length - 1) / 2) * 19), gy - 2, i >= on.length / 2, still ? 0 : Math.floor(time * 1.5 + i) % 2));
+    const on = onStage(b); on.forEach((m, i) => player(g, MEMBERS[m.id]!.look, m.product, m.grade, x + Math.round(50 + (i - (on.length - 1) / 2) * Math.min(19, 84 / on.length)), gy - 2, i >= on.length / 2, still ? 0 : Math.floor(time * 1.5 + i) % 2));
     if (b.writing && b.writing.left > 0) notes(f, x + 46, gy - 34);
   } else {
     for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
@@ -138,7 +138,10 @@ export function drawStreet(f: Frame) {
   if (lot < w && hasLot(s)) {
     g.globalAlpha = timeOfDay(f.hour) == 'night' ? .16 : .34; g.drawImage(outline((next ?? NEXT_LOT)!.id), lot, gy - 230); g.globalAlpha = 1;
     for (let i = 0; i < 13; i++) { R(g, lot + 2 + i * 12, gy - 24, 9, 24, INK); R(g, lot + 3 + i * 12, gy - 23, 7, 23, '#f2b872'); } R(g, lot, gy - 17, 160, 4, INK); R(g, lot, gy - 16, 160, 2, '#d9924a');
-    if (next) sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, s.cash >= next.cost ? '#1f9d63' : '#5f5578'); else sign(g, NEXT_LOT!.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
+    if (next) {
+      const famous = fameLevel(s.fame) >= next.level; sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, famous && s.cash >= next.cost ? '#1f9d63' : '#5f5578');
+      if (!famous) { R(g, lot + 58, gy - 95, 44, 22, INK); R(g, lot + 60, gy - 93, 40, 20, '#f4f1ff'); g.drawImage(art('fame'), lot + 62, gy - 91, 16, 16); text(g, String(next.level), lot + 88, gy - 82, 15, '#7a3fd0'); }
+    } else sign(g, NEXT_LOT!.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
     hits.push([lot, gy - 200, 160, 200, () => taps.build()]);
   }
   // a mat marks each free waiting spot; people standing at a shop are behind those walking past

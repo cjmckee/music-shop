@@ -99,8 +99,19 @@ for (const [who, button, result] of [
   });
 }
 
+test('a shop needs fame as well as cash', async ({ page }) => {
+  await start(page, s => { s.cash = 5000; s.fame = 200; });
+  await press(page, 'Build next shop');
+  const build = page.getByRole('button', { name: /^Build it/ });
+  await expect(build).toBeDisabled(); await expect(build).toContainText('Fame level 4');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: '+1 level' }).click(); await page.keyboard.press('Escape');
+  await press(page, 'Build next shop');
+  await expect(build).toBeEnabled(); await expect(build).not.toContainText('Fame');
+});
+
 test('unlock, upgrade and build Percussion', async ({ page }) => {
-  await start(page, s => { s.cash = 5000; });
+  await start(page, s => { s.cash = 5000; s.fame = 300; });
   await tapStreet(page, 32, 12);
   await page.getByRole('button', { name: /^Unlock/ }).first().click();
   await page.getByRole('tab', { name: 'Upgrades' }).click();

@@ -166,7 +166,7 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
 });
 
 test('a new shop brings its musician, who then wants a stage spot', async ({ page }) => {
-  await start(page, s => { named(s); s.fame = 1400; s.cash = 40_000; });
+  await start(page, s => { named(s); s.fame = 3000; s.cash = 40_000; });
   await tab(page, 'Band');
   await press(page, 'Boxes');
   await expect(page.locator('#toast')).toContainText('The next shop will bring someone');

@@ -8,7 +8,9 @@ import { hasArt, hasFinishes } from '../src/art/sprites.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
-import { help, improve, openDepartment, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { help, improve, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import * as actions from '../src/sim/actions.ts';
+import { openDepartment } from './help.ts';
 import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
 import { claimGoal, currentGoal } from '../src/sim/goals.ts';
 import { casesFor, REPAIRS } from '../src/content/repairs.ts';
@@ -165,6 +167,16 @@ describe('goals', () => {
     openDepartment(s); openDepartment(s); repair(s, 1, 'tambourine', false); repair(s, 2, 'trumpet', true); expect(at('repairs').done).toBe(true); expect(at('quality').done).toBe(false); unlock(s, 2, 1); unlock(s, 2, 2); improve(s, 2, 2); expect(at('quality').done).toBe(false); improve(s, 2, 2); expect(at('quality').done).toBe(true);
   });
   it('ends quietly after the last one', () => { const s = newGame(0); s.goal.index = GOALS.length; expect(currentGoal(s)).toBeNull(); });
+});
+
+describe('opening shops', () => {
+  it('takes both the cash and the fame', () => {
+    for (let i = 1; i < DEPARTMENTS.length; i++) {
+      const d = DEPARTMENTS[i]!, s = newGame(0); while (s.depts.length < i) { s.cash = 1e9; openDepartment(s); }
+      s.cash = d.cost; s.fame = FAME_LEVELS[d.level - 1]! - 1; expect(actions.openDepartment(s), d.id).toBe(false); s.fame++; s.cash--; expect(actions.openDepartment(s), d.id).toBe(false); s.cash++; expect(actions.openDepartment(s), d.id).toBe(true); expect(s.cash).toBe(0);
+      expect(d.level).toBeGreaterThan(DEPARTMENTS[i - 1]!.level); expect(d.level).toBeLessThanOrEqual(FAME_LEVELS.length);
+    }
+  });
 });
 
 describe('later shops', () => {

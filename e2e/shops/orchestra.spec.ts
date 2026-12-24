@@ -52,7 +52,7 @@ test('a snapped string, by keyboard', async ({ page }) => {
 });
 
 test('the street ends after the last shop, with nothing left to build', async ({ page }) => {
-  await start(page, s => { repairs(s); s.depts.pop(); s.cash = 3e6; });
+  await start(page, s => { repairs(s); s.depts.pop(); s.cash = 3e6; s.fame = 1e6; });
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /Build it/ }).click();
   await expect(page.getByRole('button', { name: 'Manage Orchestra' })).toHaveCount(1);

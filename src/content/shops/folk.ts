@@ -2,7 +2,7 @@ import type { Shop } from '../shops.ts';
 
 export const folk: Shop = {
   department: {
-    id: 'folk', name: 'Folk', cost: 1100000, upgradeBase: 70000,
+    id: 'folk', name: 'Folk', cost: 900000, level: 21, upgradeBase: 60000,
     colors: { wall: '#ecd3a8', stripe: '#e2c491', trim: '#a8323e' },
     products: [
       {
@@ -16,7 +16,7 @@ export const folk: Shop = {
         ],
       },
       {
-        id: 'banjo', name: 'Banjo', buy: 4600, sell: 8050, batch: 12, delivery: 1080, interval: 60, unlock: 600000, gradeCost: 97000,
+        id: 'banjo', name: 'Banjo', buy: 4600, sell: 8050, batch: 12, delivery: 1080, interval: 60, unlock: 500000, gradeCost: 80000,
         blurb: 'Comes pre-twanged.',
         clues: [
           'I have a porch, a rocking chair and a piece of straw. What goes twang?',
@@ -26,7 +26,7 @@ export const folk: Shop = {
         ],
       },
       {
-        id: 'bagpipes', name: 'Bagpipes', buy: 17500, sell: 30500, batch: 10, delivery: 1680, interval: 180, unlock: 1600000, gradeCost: 360000,
+        id: 'bagpipes', name: 'Bagpipes', buy: 17500, sell: 30500, batch: 10, delivery: 1680, interval: 180, unlock: 1300000, gradeCost: 280000,
         blurb: 'There is no quiet setting. We checked.',
         clues: [
           'I own a kilt and a windy hill. What do I play up there?',

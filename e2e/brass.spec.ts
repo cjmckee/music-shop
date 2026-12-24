@@ -1,8 +1,7 @@
 import { broken, expect, press, repairs, saved, start, street, test } from './play.ts';
 
 test('build Brass and sell in three shops', async ({ page }) => {
-  await start(page, s => { street(s); s.depts.splice(2); });
-  await expect(page.locator('#goal')).toContainText('Open the Brass shop');
+  await start(page, s => { street(s); s.fame = 3000; s.depts.splice(2); });
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
   await expect(page.locator('#toast')).toContainText('Brass is open', { timeout: 8000 });

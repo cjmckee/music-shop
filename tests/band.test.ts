@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CAST, FOUNDERS, MAX_SKILL, MAX_SPOTS, SONGS } from '../src/content/band.ts';
+import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SONGS } from '../src/content/band.ts';
 import { hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { BAND_GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
-import { openDepartment, order, unlock } from '../src/sim/actions.ts';
+import { order, unlock } from '../src/sim/actions.ts';
+import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
   bandWaiting, choices, collectShow, collectSong, formBand, give, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
@@ -95,7 +96,7 @@ describe('songs', () => {
   it('get one more star from Wim, but only on stage', () => { const s = start(6); until(s, 'wim'); expect(song(s, 0)).toBe(1); trade(s, 'wim', 'dot'); expect(song(s, 0)).toBe(2); });
   it('fill the setlist by themselves, best first, with names that differ', () => {
     const s = start(); for (let i = 0; i < 40; i++) { song(s, i * .37 % 1); expect(new Set(s.band.songs.map(x => x.name)).size).toBe(s.band.songs.length); }
-    expect(s.band.songs).toHaveLength(3); const cash = s.cash; expect([openSlot(s), openSlot(s), openSlot(s)]).toEqual([true, true, false]); expect(cash - s.cash).toBe(19000); expect(SONGS.length).toBeGreaterThan(5);
+    expect(s.band.songs).toHaveLength(MAX_SLOTS); const cash = s.cash; expect([1, 2, 3, 4, 5].map(() => openSlot(s))).toEqual([true, true, true, true, false]); expect(cash - s.cash).toBe(769000); expect(SONGS.length).toBeGreaterThan(5);
   });
 });
 
@@ -148,15 +149,15 @@ describe('finding and swapping members', () => {
 
 describe('players from later shops', () => {
   it('Gus makes shows shorter, for the same practice', () => { const s = start(9); s.band.spots = 3; until(s, 'gus'); gig(s); expect(play(s, 'floor')).toBe(true); expect(s.band.show!.total).toBe(240); advance(s, 240); collectShow(s); expect(member(s, 'dot').skill).toBe(2); });
-  it('make 4 stars possible at the last venue, but only with a full stage', () => {
-    const s = start(9), b = s.band, best = (n: number) => { b.members = CAST.map(m => ({ id: m.id, skill: MAX_SKILL, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: 3 }, (_, i) => ({ name: `${i}`, stars: 5 })); b.slots = 3; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, VENUES.at(-1)!)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
-    expect(best(4)).toBeLessThan(5); expect(best(MAX_SPOTS)).toBeGreaterThanOrEqual(4);
+  it('make 5 stars possible at every venue, but at the last one only with a full stage', () => {
+    const s = start(9), b = s.band, best = (n: number, v = VENUES.at(-1)!) => { b.members = CAST.map(m => ({ id: m.id, skill: MAX_SKILL, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `${i}`, stars: 5 })); b.slots = MAX_SLOTS; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, v)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
+    expect(best(4)).toBeLessThan(4); for (const v of VENUES) expect(best(MAX_SPOTS, v), v.id).toBe(5);
   });
 });
 
 describe('band goals', () => {
   it('can all be finished, and count work already done', () => {
-    const s = start(8), done: string[] = []; s.band.venues = 5; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
+    const s = start(8), done: string[] = []; s.band.venues = VENUES.length; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
     step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, false); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
     until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
   });

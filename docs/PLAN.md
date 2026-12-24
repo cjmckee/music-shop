@@ -105,7 +105,7 @@ At **Fame Level 5 with two departments open**, two regulars, Dot and Moe, are ca
 
 ### Members
 
-Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. **Each shop has one musician,** who joins when it opens and only plays what that shop sells, so there are eight in all. Up to five are on stage and the rest wait on the sofa.
+Each has a name, an instrument, two stats and one quirk. Everyone is hand-written. **Each shop has one musician,** who joins when it opens and only plays what that shop sells, so there are eight in all. Up to six are on stage and the rest wait on the sofa.
 
 - **Skill** adds to the band's Sound, and grows with every show, up to 5 for everyone.
 - **Charm** adds fame to every show.
@@ -115,7 +115,7 @@ Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes 8 minutes. It gets as many stars as the average skill on stage, plus one for playing the minigame well, up to 5. The best songs fill a setlist, which starts at one slot and grows to three.
+Writing a song takes 8 minutes. It gets as many stars as the average skill on stage, plus one for playing the minigame well, up to 5. The best songs fill a setlist, which starts at one slot and grows to five.
 
 ### Shows
 

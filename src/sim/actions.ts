@@ -3,7 +3,7 @@ import { BAD_REPAIR, HELP_FAME, HELP_PRICE } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from './rules.ts';
 import { welcome } from './roster.ts';
-import { deptDef, newDept, type State } from './state.ts';
+import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
 // Every action returns whether it happened, and changes nothing when it did not.
 
@@ -40,7 +40,7 @@ export const nextDepartment = (s: State) => DEPARTMENTS[s.depts.length] ?? null;
 
 export function openDepartment(s: State): boolean {
   const d = nextDepartment(s);
-  if (!d || !pay(s, d.cost)) return false;
+  if (!d || fameLevel(s.fame) < d.level || !pay(s, d.cost)) return false;
   s.depts.push(newDept(d.id, 8)); welcome(s);
   return true;
 }

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Crowd, ends, LOT, SPOT_X, type Actor } from '../src/scene/crowd.ts';
 import { FOUNDERS, MEMBERS } from '../src/content/band.ts';
 import { formBand } from '../src/sim/band.ts';
-import { makeRequest, PATIENCE, SPOTS } from '../src/sim/requests.ts';
-import { newDept, newGame, type State } from '../src/sim/state.ts';
+import { makeRequest, PATIENCE, requestSpeed, SPOTS } from '../src/sim/requests.ts';
+import { fameLevel, newDept, newGame, type State } from '../src/sim/state.ts';
 
 const DT = .1;
 const shop = (stock: number, shops = 2) => {
@@ -82,6 +82,11 @@ const customers = (shops: number, help: boolean) => {
 it('brings customers faster to free spots and to a longer street', () => {
   const one = customers(1, true), ignored = customers(1, false), two = customers(2, true);
   expect(one).toBeGreaterThan(ignored * 1.4); expect(two).toBeGreaterThan(one * 1.15); expect(two).toBeLessThan(one * 1.6);
+});
+
+it('fills up as the shop gets famous', () => {
+  const people = (fame: number) => { const s = shop(5); s.fame = fame; const c = new Crowd(false, 2, fameLevel(fame)); let n = 0; run(c, s, 1200, () => { n += c.actors.length; }); return n; };
+  expect(people(1e6)).toBeGreaterThan(people(0) * 1.4); expect(requestSpeed(3, 9, 11)).toBeCloseTo(requestSpeed(3, 9, 1) * 1.4);
 });
 
 it('lets whoever is at the shop carry the sale out', () => {

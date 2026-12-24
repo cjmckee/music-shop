@@ -13,9 +13,9 @@ it.each(BOTS)('$name', bot => {
 // The tables in docs/brass/README.md and docs/SHOPS.md, in minutes played.
 const MARKS = ['Fame level 6', 'Fame level 8', 'Backyard party', 'Coffee shop', 'Brass', 'Corner bar', 'Music club', 'Woodwind', 'Saxophone', 'Keys'];
 it.each([
-  ['Plays constantly, helps customers', 36, 59, 39, 59, 69, 95, 163, 124, 154, 184],
-  ['Plays constantly, never helps', 68, 98, 68, 98, 113, 142, 242, 194, 229, 277],
-  ['10 min, then 3 min every 45 min', 31, 46, 34, 43, 46, 58, 82, 73, 91, 104],
+  ['Plays constantly, helps customers', 35, 58, 39, 59, 68, 102, 160, 128, 154, 196],
+  ['Plays constantly, never helps', 67, 97, 67, 97, 118, 144, 248, 192, 232, 286],
+  ['10 min, then 3 min every 45 min', 31, 45, 34, 40, 46, 58, 82, 71, 91, 106],
 ] as [string, ...number[]][])('%s: matches the plan within 20%%', (name, ...plan) => {
   const m = typical(BOTS.find(b => b.name == name)!, 120, 9, 'Keys');
   plan.forEach((minutes, i) => { const mark = MARKS[i]!; expect(m[mark]!.played / minutes, mark).toBeGreaterThan(.8); expect(m[mark]!.played / minutes, mark).toBeLessThan(1.2); });

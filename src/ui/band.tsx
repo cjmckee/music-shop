@@ -10,7 +10,7 @@ import { canChange, canMove, cleanName, memberSound, choices, nextSpot, onSofa, 
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
-import { Act, CrowdSize, Fame, FameGain, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+import { Act, CrowdSize, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -46,9 +46,12 @@ export function BandPanel() {
   </section>;
 }
 
+const ROWS = 5;
 export function ShowsSheet() {
-  const b = state.band!;
+  const b = state.band!, first = Math.max(0, Math.min(VENUES.length, b.venues + 2) - ROWS);
   return <><Title>Play a show</Title><div class="ladder">{VENUES.map((v, i) => {
+    // a few at a time: the newest ones, and what comes next
+    if (i < first || i >= first + ROWS) return null;
     const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues;
     return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
       {open ? <Act kind="hot" time={showTime(b, v)} disabled={!!b.show} aria-label={`Go to the ${v.name.toLowerCase()}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
@@ -99,7 +102,7 @@ export function SpotSheet() {
   if (!next) return null;
   const ready = fameLevel(state.fame) >= next.level;
   return <><Title>Move the boxes</Title><div class="center"><Pic id="crate" size={96} /></div>
-    <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <span class="time"><Pic id="fame" size={16} />Fame level {next.level}</span>}</small></button></>;
+    <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <NeedsLevel n={next.level} />}</small></button></>;
 }
 
 /** The musician who came with a new shop. They are already in the garage. */

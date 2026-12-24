@@ -2,11 +2,11 @@ import type { Shop } from '../shops.ts';
 
 export const orchestra: Shop = {
   department: {
-    id: 'orchestra', name: 'Orchestra', cost: 2500000, upgradeBase: 160000,
+    id: 'orchestra', name: 'Orchestra', cost: 1900000, level: 24, upgradeBase: 110000,
     colors: { wall: '#e2d0f7', stripe: '#d5bef0', trim: '#b3223f' },
     products: [
       {
-        id: 'violin', name: 'Violin', buy: 2050, sell: 3700, batch: 15, delivery: 210, interval: 20, unlock: 0, gradeCost: 44000,
+        id: 'violin', name: 'Violin', buy: 2050, sell: 3700, batch: 15, delivery: 210, interval: 20, unlock: 0, gradeCost: 32000,
         blurb: 'Goes under the chin. Any chin.',
         clues: [
           'Something small to tuck under my chin. My chin gets lonely.',
@@ -16,7 +16,7 @@ export const orchestra: Shop = {
         ],
       },
       {
-        id: 'cello', name: 'Cello', buy: 9400, sell: 16400, batch: 12, delivery: 1200, interval: 65, unlock: 1400000, gradeCost: 200000,
+        id: 'cello', name: 'Cello', buy: 9400, sell: 16400, batch: 12, delivery: 1200, interval: 65, unlock: 1000000, gradeCost: 140000,
         blurb: 'Needs its own seat on the plane.',
         clues: [
           'Like a violin, but I want to sit down and hold it with my knees.',
@@ -26,7 +26,7 @@ export const orchestra: Shop = {
         ],
       },
       {
-        id: 'harp', name: 'Concert harp', buy: 35500, sell: 62000, batch: 10, delivery: 1800, interval: 195, unlock: 3600000, gradeCost: 740000,
+        id: 'harp', name: 'Concert harp', buy: 35500, sell: 62000, batch: 10, delivery: 1800, interval: 195, unlock: 2500000, gradeCost: 500000,
         blurb: 'Measure your door. Then measure it again.',
         clues: [
           'I am training to be an angel. I have the cloud. What do I pluck?',

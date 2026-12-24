@@ -87,4 +87,7 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
   { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
+  { text: 'Get 4 stars at the music club', hint: BETTER, test: { kind: 'venue', id: 'club' }, cash: 30000, fame: 3000 },
+  { text: 'Get 4 stars at the town hall', hint: BETTER, test: { kind: 'venue', id: 'hall' }, cash: 150000, fame: 10000 },
+  { text: 'Get 4 stars at the county fair', hint: BETTER, test: { kind: 'venue', id: 'fair' }, cash: 500000, fame: 30000 },
 ];

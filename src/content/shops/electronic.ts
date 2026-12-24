@@ -2,7 +2,7 @@ import type { Shop } from '../shops.ts';
 
 export const electronic: Shop = {
   department: {
-    id: 'electronic', name: 'Electronic', cost: 500000, upgradeBase: 32000,
+    id: 'electronic', name: 'Electronic', cost: 450000, level: 18, upgradeBase: 32000,
     colors: { wall: '#cfc0ff', stripe: '#bfacfa', trim: '#6238c4' },
     products: [
       {

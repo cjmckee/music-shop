@@ -16,9 +16,9 @@ import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
 import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from '../sim/rules.ts';
 import { fromCode, toCode } from '../sim/save.ts';
-import { deptDef, newGame } from '../sim/state.ts';
+import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Face, FameGain, Pic, Pips, Time, Title } from './bits.tsx';
+import { Act, Face, FameGain, NeedsLevel, Pic, Pips, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -71,8 +71,9 @@ function Upgrades({ dept }: { dept: number }) {
 export function BuildSheet() {
   const d = nextDepartment(state);
   if (!d) return null;
+  const famous = fameLevel(state.fame) >= d.level;
   return <><Title>Build: {d.name}</Title><div class="picks">{d.products.map(p => <div class="pick still" key={p.id} style={{ background: d.colors.wall }}><Pic id={p.id} size={60} />{p.name}</div>)}</div>
-    <button class="btn wide" disabled={state.cash < d.cost} onClick={() => game.build()}>Build it<small>{money(d.cost)}</small></button></>;
+    <button class="btn wide" disabled={!famous || state.cash < d.cost} onClick={() => game.build()}>Build it<small><span>{money(d.cost)}</span>{!famous && <NeedsLevel n={d.level} />}</small></button></>;
 }
 
 export function RequestSheet({ actor, request }: { actor: Actor; request: Request }) {

@@ -40,39 +40,29 @@ Its musician is Wim. Seven goals follow the Brass ones.
 
 ## Keys, Electronic, Folk and Orchestra, as built
 
-Products, clues, repairs, musicians and goals are in `src/content/shops/`. Prices follow Woodwind's pattern, each shop earning about 1.9 times the one before. Each shop has one musician, eight in all: see `docs/band/README.md`.
+Products, clues, repairs, musicians and goals are in `src/content/shops/`. Each shop has one musician, eight in all: see `docs/band/README.md`.
 
-| Shop | Cost | Opens, constant player who helps | Never helps | Checks in |
-|---|---|---|---|---|
-| Keys | $220,000 | 184 min | 277 | 104 |
-| Electronic | $500,000 | 267 | 386 | 136 |
-| Folk | $1,100,000 | 354 | 528 | 169 |
-| Orchestra | $2,500,000 | 467 | 696 | 205 |
-| Everything bought | | 710 | 1,041 | 274 |
+## The pace of the whole street
 
-These are before the pacing review. `tests/balance.test.ts` checks up to Keys.
+**Every shop needs both cash and a Fame Level.** The shops earn the cash, and the band is the fast way to the fame. The sign on the empty lot shows both, and turns green once both are met. In minutes played, from `npm run balance`:
 
-## The band now pays for itself, but only just
+| Shop | Cost | Fame Level | Plays constantly, helps | Never helps | 10 minutes, then 3 every 45 | Helps, but ignores the band |
+|---|---|---|---|---|---|---|
+| Percussion | $3,200 | 4 | 22 | 45 | 20 | 22 |
+| Brass | $25,000 | 8 | 68 | 118 | 46 | 76 |
+| Woodwind | $90,000 | 12 | 128 | 192 | 71 | 191 |
+| Keys | $220,000 | 15 | 196 | 286 | 106 | 403 |
+| Electronic | $450,000 | 18 | 273 | 397 | 130 | 952 |
+| Folk | $900,000 | 21 | 373 | 531 | 159 | 2,279 |
+| Orchestra | $1,900,000 | 24 | 451 | 656 | 181 | 5,745 |
+| Everything bought | | | 606 | 908 | 229 | 5,747 |
 
-**With one musician for each shop and no posters to pay for, a constant player with a band opens Woodwind at 124 minutes and one without it at 131.** Keys: 184 and 199. The rest of this section is from before that change.
+With a band, the level comes up to about 25 minutes before the cash, so neither is a long wait by itself. Without one, fame is a wall from Keys on. `tests/balance.test.ts` holds the game to this within 20%, up to Keys. `npx vite-node tools/pace.ts 0` prints when each level is reached and when each shop opens, for one kind of player.
 
-The plan is that the shop earns the money and the band's fame speeds up the shop. Right now it does not: a constant player who ignores the band opens Woodwind at 131 minutes, and one who runs it opens it at 145. Posters and stage spots cost more than the extra Fame Levels bring in.
+**More fame brings more people.** Each Fame Level brings 4% more customers who want help, and every two levels put one more person on the street, on top of the 5% faster sales.
 
-| Tried | Woodwind, with the band | Without it | Behind by |
-|---|---|---|---|
-| Today: 5% faster per level | 145 | 131 | 14 min |
-| Cheaper posters, up to $8,000 | 144 | 131 | 13 min |
-| 10% per level | 131 | 120 | 11 min |
-| 10% per level and cheaper posters | 125 | 120 | 5 min |
+**Eight venues for eight shops.** The town hall, county fair and concert hall follow the music club, at 240, 362 and 435 minutes for a constant player. Setlist slots four and five cost $150,000 and $600,000, and a sixth stage spot costs $800,000 at Fame Level 18. The best possible band reaches Sound 141, and the concert hall asks 138 for 5 stars.
 
-Speeding up every Fame Level helps players without a band almost as much, because the shop earns fame too. A stronger fix would tie the speed to the band itself, such as a longer or bigger sales rush after a good show.
-
-### Decided for the review
-
-1. **Every new shop needs both: the cash and a Fame Level.** The shop earns the cash and the band is the fast way to the fame, so players have to progress in both. The empty lot shows the price and the level, and greys out until both are met. Brass at 8 and Woodwind at 12 are starting points: with a band, level 13 comes at about 145 minutes, and without one at about 256.
-2. **More fame brings more people.** Today fame only makes stock sell faster by itself. More customers should come to the door, and the street should visibly fill up.
-
-3. **Three more venues, eight in all to match the eight shops:** town hall, county fair and concert hall. Each follows the two rules for venues: 2 stars need more Sound than 4 stars at the one before, and its fame per minute is about 2.5 times higher.
-4. **New ways to raise Sound, or nobody could earn stars there.** The best possible band reached 89 with the old cast (the eight reach 92), and the music club already asks 88 for 5 stars. Candidates: a fourth and fifth song in the setlist, and a sixth stage spot. Work out the best possible Sound with all eight shops first, and check that 4 stars can be reached at every venue.
+**Fame Level 4 now takes 250 fame, not 340,** because the first fame goal was the slowest stretch of the first half hour.
 
 On hold: fame that pays actively, such as better tips, bigger orders, or a band member pulling a crowd to the shop that sells their instrument.

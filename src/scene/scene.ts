@@ -14,8 +14,8 @@ export class Scene {
   private hits: Hit[] = []; private staff: Look[] = []; private fx: Frame['fx'] = { crates: new Map(), vans: [], building: null };
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(private canvas: HTMLCanvasElement, newPlayer: boolean, shops: number, private taps: Omit<Taps, 'glide'>) {
-    this.g = canvas.getContext('2d')!; this.crowd = new Crowd(newPlayer, shops);
+  constructor(private canvas: HTMLCanvasElement, newPlayer: boolean, shops: number, level: number, private taps: Omit<Taps, 'glide'>) {
+    this.g = canvas.getContext('2d')!; this.crowd = new Crowd(newPlayer, shops, level);
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.speed = 0; this.target = null; this.drag = { start: e.clientX, cam: this.cam ?? 0, last: e.clientX, t: e.timeStamp, moved: 0 }; });
     canvas.addEventListener('pointermove', e => {
       const d = this.drag; if (!d) return; const k = this.pixel(), by = e.clientX - d.start; d.moved = Math.max(d.moved, Math.abs(by)); if (d.moved < 8) return;

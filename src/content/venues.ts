@@ -37,6 +37,18 @@ export const VENUES: Venue[] = [
     id: 'club', name: 'Music club', crowd: 300, time: 1800, cash: 10000, fame: 4500, sound: [0, 58, 66, 76, 88], sign: ['On stage', 'tonight'],
     reviews: [['Bold. Loud. Brief, I hoped.', 'The Daily Noise'], ['The lights were excellent.', 'The lighting person'], ['My feet moved without permission.', 'The Daily Noise'], ['I wrote four pages. The editor kept "wow".', 'The Daily Noise'], ['I have quit my job to follow them. Please send food.', 'Formerly The Daily Noise']],
   },
+  {
+    id: 'hall', name: 'Town hall', crowd: 800, time: 2400, cash: 35000, fame: 15000, sound: [0, 78, 83, 89, 98], sign: ['At the', 'town hall'],
+    reviews: [['We voted. Please stop.', 'The council'], ['Better than the meeting about bins.', 'The bin committee'], ['The mayor tapped one foot. That is a record.', 'The town clerk'], ['It is now a holiday.', 'The mayor'], ['We are replacing the statue. It will be of them.', 'The mayor, crying']],
+  },
+  {
+    id: 'fair', name: 'County fair', crowd: 3000, time: 3000, cash: 110000, fame: 47000, sound: [0, 92, 99, 107, 117], sign: ['Off to', 'the fair'],
+    reviews: [['The pig race was louder.', 'The pig man'], ['My giant pumpkin and I have no comment.', 'A pumpkin farmer'], ['Nobody was sick on the big wheel. Too busy listening.', 'The big wheel lady'], ['The cows gave twice the milk.', 'A dairy farmer'], ['First prize. It was a cake contest.', 'The cake judge']],
+  },
+  {
+    id: 'concert', name: 'Concert hall', crowd: 10000, time: 3600, cash: 350000, fame: 145000, sound: [0, 110, 118, 127, 138], sign: ['Sold', 'out!'],
+    reviews: [['I coughed, and it was the best part.', 'Row three'], ['The chairs were velvet. I remember the chairs.', 'A critic in a cape'], ['I lowered my tiny glasses to see them better.', 'A lady in a box'], ['We stood up. Some of us had not stood in years.', 'The whole front row'], ['I threw roses. Then my hat. Then my shoes.', 'A critic in one sock']],
+  },
 ];
 /** This many stars opens the next venue. */
 export const OPENS_NEXT = 4;

@@ -24,7 +24,7 @@ const LOOK = 4; // the robot acts every few seconds, like a relaxed person
 function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string } | null {
   const list = s.depts.flatMap((d, i) => d.shelves.flatMap((sh, j) => !sh.open && d.shelves[j - 1]!.open ? [{ cost: deptDef(d).products[j]!.unlock, buy: () => unlock(s, i, j), name: deptDef(d).products[j]!.name }] : []));
   const nd = nextDepartment(s);
-  if (nd) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.name });
+  if (nd && fameLevel(s.fame) >= nd.level) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.name });
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
 
@@ -73,7 +73,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (s.stats.sold) mark('First sale', t);
     s.depts.forEach((d, i) => d.shelves.forEach((_, j) => unpack(s, i, j)));
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
-      nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1) + 4; // one spot is usually busy, plus the time to walk up
+      nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1, fameLevel(s.fame)) + 4; // one spot is usually busy, plus the time to walk up
       const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
       if (fameLevel(s.fame) > 1 && rnd() < 0.2) { const at = Math.floor(rnd() * s.depts.length); repair(s, at, pickBroken(s, at, rnd), good); } else if (wanted) help(s, wanted, good ? wanted : 'cat');
     }
@@ -93,6 +93,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     while (claimGoal(s)) { /* rewards may complete the next one */ }
     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);
+    const lot = nextDepartment(s); if (lot && fameLevel(s.fame) >= lot.level) mark(lot.name + ' level', t);
     const next = nextUnlock(s);
     if (next && s.cash >= next.cost * 1.1 && next.buy()) mark(next.name, t);
     const ups = s.depts.flatMap((d, i) => [
@@ -102,8 +103,8 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (!next && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
-    if (marks[until] && (bot.shopOnly || marks['Music club'])) break;
+    if (!next && !nextDepartment(s) && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
+    if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
   return marks;

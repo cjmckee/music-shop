@@ -2,7 +2,7 @@ import type { Shop } from '../shops.ts';
 
 export const woodwind: Shop = {
   department: {
-    id: 'woodwind', name: 'Woodwind', cost: 90000, upgradeBase: 6000,
+    id: 'woodwind', name: 'Woodwind', cost: 90000, level: 12, upgradeBase: 6000,
     colors: { wall: '#b5e8b0', stripe: '#9fdc9c', trim: '#3a9455' },
     products: [
       {

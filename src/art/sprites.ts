@@ -47,6 +47,12 @@ const ART = {
   bar: (p: Pen) => { p.r(3, 5, 18, 17, '#b8432a'); p.r(2, 3, 20, 3, '#7a2f24'); lit(p, [5, 10, 15], 8); p.r(4, 13, 16, 3, INK); p.r(6, 14, 3, 1, '#ff8fb8'); p.r(10, 14, 4, 1, '#7dd3f8'); p.r(15, 14, 3, 1, '#ff8fb8'); p.r(10, 17, 4, 5, '#5b3a4a'); lit(p, [5, 16], 18); },
   // a hall with searchlights and a big marquee
   club: (p: Pen) => { p.l(5, 9, 1, 1, 2, '#fff0a8'); p.l(18, 9, 22, 1, 2, '#fff0a8'); p.r(1, 9, 22, 13, '#7a55c0'); p.r(6, 5, 12, 5, '#7a55c0'); p.r(8, 2, 8, 4, GOLD); p.r(11, 3, 2, 2, '#ff6a5a'); p.r(2, 12, 20, 4, '#fff'); for (let x = 2; x < 22; x += 3) p.r(x, 11, 1, 1, GOLD); for (let x = 4; x < 20; x += 4) p.r(x, 13, 3, 1, INK); p.r(8, 17, 8, 5, INK); lit(p, [3, 18], 18, 4); },
+  /** Town hall: a clock tower over columns. */
+  hall: (p: Pen) => { p.r(9, 2, 6, 9, '#fff1d0'); for (let i = 0; i < 4; i++) p.r(9 + i, 1 - i + 1, 6 - i * 2, 1, '#d63d3f'); p.e(12, 6, 2.2, 2.2, '#fff'); p.r(12, 4, 1, 3, INK); p.r(12, 6, 2, 1, INK); for (let i = 0; i < 4; i++) p.r(2 + i * 2, 11 - i, 20 - i * 4, 1, '#d63d3f'); p.r(9, 8, 6, 3, '#fff1d0'); p.r(2, 12, 20, 8, '#fff1d0'); for (const x of [3, 7, 15, 19]) p.r(x, 13, 2, 7, '#c9b48a'); p.r(10, 14, 4, 6, '#8a4b2a'); p.r(1, 20, 22, 2, '#b8b2cc'); },
+  /** County fair: a striped tent and a big wheel. */
+  fair: (p: Pen) => { p.e(7, 9, 6.5, 6.5, '#8d88a5'); p.e(7, 9, 5, 5, '#d8ecfb'); p.l(7, 4, 7, 14, 1, '#8d88a5'); p.l(2, 9, 12, 9, 1, '#8d88a5'); [[7, 3, '#ff6a5a'], [13, 9, GOLD], [7, 15, '#7dd3f8'], [1, 9, '#58b75a']].forEach(([x, y, c]) => p.r((x as number) - 1, (y as number) - 1, 3, 3, c as string)); p.l(7, 10, 4, 21, 1, '#8d88a5'); p.l(7, 10, 10, 21, 1, '#8d88a5'); for (let i = 0; i < 5; i++) p.r(16 - i, 9 + i, 1 + i * 2, 1, '#e8344e'); for (let x = 11; x < 22; x++) p.r(x, 14, 1, 8, (x - 11) % 4 < 2 ? '#e8344e' : '#fff'); p.r(16, 6, 1, 3, INK); p.r(17, 6, 3, 2, GOLD); p.r(15, 17, 3, 5, INK); },
+  /** Concert hall: a gold dome over red curtains. */
+  concert: (p: Pen) => { p.e(12, 9, 8, 6, GOLD); p.e(9.5, 7, 2, 2, '#fff0a8'); p.r(11, 1, 2, 3, GOLD); p.r(2, 9, 20, 13, '#fff1d0'); p.r(1, 9, 22, 2, '#d99a1f'); p.r(6, 12, 12, 9, '#7a1f35'); p.r(6, 12, 3, 9, '#e8344e'); p.r(15, 12, 3, 9, '#e8344e'); p.r(6, 12, 12, 2, '#e8344e'); p.r(9, 19, 6, 2, '#ffe08a'); for (const x of [3, 19]) p.r(x, 12, 2, 9, '#d9c08a'); p.r(1, 21, 22, 1, '#b8b2cc'); },
 } as const;
 const LATER: Record<string, (p: Pen) => void> = Object.assign({}, ...Object.values(SHOP_ART).map(a => a.sprites));
 export const hasArt = (id: string) => id in ART || id in LATER;
