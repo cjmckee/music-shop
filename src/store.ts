@@ -25,6 +25,7 @@ export type Sheet =
   | { kind: 'swap'; id: string | null }
   | { kind: 'spot' }
   | { kind: 'review'; result: ShowResult }
+  | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' };

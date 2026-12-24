@@ -131,6 +131,7 @@ export const game = {
   swap(id: string | null, other: string) { if (!(id ? band.trade(state, id, other) : band.move(state, other))) return; sfx.thud(); open(null); changed(); },
   tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast('Nobody is free. A poster might help.'); },
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
+  openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },

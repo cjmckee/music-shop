@@ -6,7 +6,7 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, choices, cleanName, memberSound, nextSpot, onSofa, onStage, reward, setlist, showTime, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, choices, cleanName, memberSound, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
@@ -32,7 +32,7 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing } = b;
+  const b = state.band!, { show, writing } = b, slot = slotCost(b);
   return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span></div>
     <div class="two">
       {!show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
@@ -40,9 +40,9 @@ export function BandPanel() {
           : <button class="btn hot" onClick={() => game.collectShow()}>They are back!</button>}
       {!writing ? <button class="btn gold" onClick={() => game.write()}>Write a song<small><Time s={SONG_SECONDS} /></small></button>
         : writing.left ? <button class="btn" disabled aria-label={`Writing a song, ${duration(writing.left)}`}><Pic id="note" size={24} /><small><Time s={writing.left} /></small></button>
-          : <button class="btn gold" onClick={() => game.finishSong(false)}>Finish the song</button>}
+          : <button class="btn gold" onClick={() => open({ kind: 'jam' })}>Finish the song</button>}
     </div>
-    <div class="set"><h3>Setlist</h3>{setlist(b).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div>
+    <div class="set"><div class="top"><h3>Setlist</h3>{slot != null && <button class="slot" disabled={state.cash < slot} aria-label={`Room for another song, ${money(slot)}`} onClick={() => game.openSlot()}>+ {money(slot)}</button>}</div>{setlist(b).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div>
   </section>;
 }
 

@@ -16,6 +16,7 @@ import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts'
 import { BandPanel, MeetSheet, NewSongSheet, MemberSheet, ReviewSheet, ShowsSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
+import { JamSheet } from './song.tsx';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, TuneSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
@@ -58,6 +59,7 @@ function Content({ s }: { s: Sheet }) {
     case 'swap': return <SwapSheet id={s.id} />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
+    case 'jam': return <JamSheet />;
     case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
