@@ -1,0 +1,34 @@
+/* Pieces the band adds. Move what is used into src/styles.css. */
+#game.has-tabs{grid-template-rows:auto minmax(0,1fr) auto auto}
+#game.on-band{grid-template-rows:auto minmax(132px,1fr) minmax(0,max-content) auto auto}
+#tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-top:3px solid var(--line)}
+#tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font:400 23px/1 var(--px);color:var(--soft)}
+#tabs .on{background:var(--gold);color:var(--ink)}
+#tabs i{position:absolute;top:6px;left:58%;width:12px;height:12px;border-radius:6px;background:var(--hot);border:2px solid var(--line)}
+#tabs img,#gig img{filter:drop-shadow(0 0 0 var(--ink))}
+.band{display:grid;gap:8px;padding:9px 12px 10px;overflow-y:auto;background:#fff;border-top:3px solid var(--line)}
+.tag{flex:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:#fff;font:400 21px/1 var(--px)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stars{display:inline-flex;gap:2px;vertical-align:middle}
+.set{display:grid;gap:5px;padding:8px 10px;border-radius:12px;background:var(--tint)}
+.set div{display:flex;justify-content:space-between;align-items:center}
+.slot{min-height:44px;border:2px dashed #8d88a5;border-radius:10px;font:400 21px/1 var(--px);color:var(--soft)}
+.two .btn{min-height:56px}
+.picks.duo{grid-template-columns:1fr 1fr}.pick.still{background:var(--tint)}
+.pick b{font:400 21px/1 var(--px)}
+.say.small{font-size:16px;padding:8px 12px}
+.name{display:grid;gap:4px}.name span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:10px;padding:8px 10px}
+.stats{display:grid;gap:2px}.stats div{display:flex;align-items:center;gap:10px}.stats div b{width:54px}.stats .pips{margin:0}.stats .pips u{width:20px;height:11px}
+.pick.now{background:var(--ink);color:#fff;box-shadow:none}
+.pips .part{background:linear-gradient(90deg,var(--go) 60%,#c6cde2 60%)}
+#sheet .rush{grid-template-columns:auto auto 1fr}.rush .pay{text-align:center;font-size:27px}.up{font:400 27px/1 var(--px);color:var(--god);padding-right:8px}
+#sheet .venue{grid-template-columns:minmax(0,1fr) auto}
+.venue h3+small{display:block}.venue .stars{display:flex;margin:3px 0}
+.center{display:grid;justify-items:center}
+.gain{display:flex;justify-content:space-around}
+.row div small{display:block}
+#sheet .who{row-gap:3px;padding:7px 10px}.who .btn{width:84px;height:48px}.who h3 small{display:inline}.who p{grid-column:1/-1;font-size:14px;line-height:1.3}
+.mini{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;font-size:14px}.mini .pips{margin:0}
+#gig{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:#a06bf0;color:#fff;font:400 20px/1 var(--px)}
+#gig b{font-weight:400}
