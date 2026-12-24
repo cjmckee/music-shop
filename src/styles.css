@@ -26,9 +26,14 @@ small{font-size:14px;color:var(--soft)}
 .btn.btn:disabled{background:#d9d5e6;color:#5f5578;border-color:#8d88a5;box-shadow:none;transform:none}
 .wide{width:100%}
 .x{width:44px;height:44px;border-radius:10px;background:var(--tint);font:400 28px/1 var(--px)}
-.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--tint);border-radius:12px;padding:8px 10px}
-.row .btn{min-width:104px}
-.meter{display:block;height:8px;border-radius:4px;background:#cfd6ea;overflow:hidden;margin-top:4px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--tint);border-radius:12px;padding:8px 10px}
+.row h3{font-size:22px}
+.act{width:116px;height:54px;padding:4px 2px 7px}
+.btn small{display:flex;justify-content:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.time{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.pay .time svg{width:18px;height:18px}
+.to{display:inline-block;margin:0 6px;border:solid transparent;border-width:5px 0 5px 7px;border-left-color:var(--go)}
+.meter{display:flex;align-items:center;gap:7px;margin-top:2px}.meter span{flex:1;height:8px;border-radius:4px;background:#cfd6ea;overflow:hidden}.meter b{font-size:14px;line-height:1;min-width:1.2em}
 .ask{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 .say{background:var(--tint);border-radius:14px;padding:12px 14px;font-size:18px;line-height:1.3}
 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -72,7 +77,10 @@ textarea{width:100%;font:600 16px/1.3 ui-monospace,monospace;color:var(--ink);ba
 textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pops{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 #pops b{position:absolute;font:400 31px/1 var(--px);color:#fff;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink);animation:pop 1s ease-out forwards;white-space:nowrap;transform:translate(-50%,0)}
-#pops b.fame{color:var(--gold)}
+#pops b.fame{display:flex;align-items:center;gap:3px;color:var(--gold)}
+.pay em .px{display:inline-block;vertical-align:-3px;margin-left:2px}
+.tip{position:relative}.tip i{position:absolute;left:50%;bottom:78%;font:400 20px/1 var(--px);color:var(--go);opacity:0;animation:tip 1.3s .15s ease-out}
+@keyframes tip{0%{opacity:0;transform:translate(-50%,8px)}25%,60%{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-8px)}}
 @keyframes pop{0%{transform:translate(-50%,6px) scale(.6)}20%{transform:translate(-50%,-8px) scale(1.2)}to{transform:translate(-50%,-54px);opacity:0}}
 @keyframes up{from{transform:translateY(40px)}}
 @keyframes nudge{50%{filter:brightness(1.12)}}
@@ -82,6 +90,5 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--tint)}
 .tabs button{min-height:44px;border-radius:9px;font:400 21px/1 var(--px);color:var(--soft)}
 .tabs [aria-selected=true]{background:var(--ink);color:#fff}
-.ask.end small{display:block;color:var(--soft)}
 #boost{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:var(--gold);font:400 20px/1 var(--px);pointer-events:none}
 #boost b{font-weight:400;min-width:2.2em;text-align:right}

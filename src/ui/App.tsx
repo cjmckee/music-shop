@@ -73,6 +73,6 @@ export function App() {
     <GoalBar />
     <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
     {s && <SheetFrame key={sheetKey} s={s} />}
-    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.text}</b>)}</div>
+    <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.text}{p.fame && <Pic id="star" size={24} />}</b>)}</div>
   </main>;
 }

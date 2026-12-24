@@ -22,7 +22,7 @@ let scene: Scene, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, s
 /** Run after anything that changes the game. */
 function changed() {
   const now = fameLevel(state.fame);
-  if (now > level) { sfx.fanfare(); toast(`Fame level ${now}! Everything sells 5% faster.`); } level = now;
+  if (now > level) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%`); } level = now;
   const done = !!currentGoal(state)?.done; if (done && !wasDone) sfx.tap(); wasDone = done;
   save(); notify();
 }
@@ -67,11 +67,11 @@ export const game = {
     requestAnimationFrame(frame);
   },
 
-  order(dept: number, shelf: number) { if (!act.order(state, dept, shelf)) return; sfx.coin(); const o = state.depts[dept]!.order!; changed(); toast(`${o.units} x ${deptDef(state.depts[dept]!).products[shelf]!.name} on the way.`); },
+  order(dept: number, shelf: number) { if (!act.order(state, dept, shelf)) return; sfx.coin(); changed(); },
   unpack(dept: number, shelf: number, x = innerWidth / 2, y = innerHeight * .4) { const n = act.unpack(state, dept, shelf); if (!n) return; sfx.thud(); setTimeout(sfx.tap, 90); pop('+' + n, x, y - 20); changed(); },
-  unlock(dept: number, shelf: number) { if (!act.unlock(state, dept, shelf)) return; sfx.fanfare(); changed(); toast(`New on the shelf: ${deptDef(state.depts[dept]!).products[shelf]!.name}. Three to get you started.`); },
+  unlock(dept: number, shelf: number) { if (!act.unlock(state, dept, shelf)) return; sfx.fanfare(); changed(); toast(deptDef(state.depts[dept]!).products[shelf]!.blurb); },
   upgrade(dept: number, id: UpgradeId) { if (act.upgrade(state, dept, id)) { sfx.good(); changed(); } },
-  improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${deptDef(d).products[shelf]!.name}: now ${g.name} quality. ${g.blurb}`); },
+  improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${g.name} quality! ${g.blurb}`); },
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {
@@ -97,7 +97,7 @@ export const game = {
   tapGoal() {
     const v = currentGoal(state); if (!v) return;
     if (!v.done) { toast(v.goal.hint); if (v.goal.test.kind == 'department') scene.glide(state.depts.length); return; }
-    claimGoal(state); sfx.good(); pop('+' + money(v.goal.cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(`+${v.goal.fame} fame`, innerWidth / 2, innerHeight - 90, true), 180); changed();
+    claimGoal(state); sfx.good(); pop('+' + money(v.goal.cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(`+${v.goal.fame}`, innerWidth / 2, innerHeight - 90, true), 180); changed();
   },
   tapGarage() { sfx.tap(); toast(state.depts.length > 1 && level >= 5 ? 'Someone is jamming in there! The band moves in with the next update.' : 'Locked. It smells faintly of drum wax.'); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else toast('The Brass shop is still being polished. Coming soon.'); },

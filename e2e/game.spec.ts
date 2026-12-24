@@ -67,7 +67,7 @@ test('helping: the right answer pays and the wrong one does not', async ({ page 
     const clue = (await page.locator('.say').innerText()).trim();
     const id = Object.values(PRODUCTS).find(p => p.clues.includes(clue))!.id, before = await saved(page);
     await page.locator(right ? `[data-item=${id}]` : `.pick:not([data-item=${id}])`).first().click();
-    await expect(page.locator('.pay')).toHaveText(right ? `+$${Math.round(PRODUCTS[id]!.sell * 1.2)} +3 fame` : 'No sale');
+    await expect(page.locator('.pay')).toHaveText(right ? `+$${Math.round(PRODUCTS[id]!.sell * 1.2)}+20% +3` : 'No sale');
     const after = await saved(page);
     expect(after.stats.helped - before.stats.helped).toBe(right ? 1 : 0);
     expect(after.stats.missed - before.stats.missed).toBe(right ? 0 : 1);
@@ -115,7 +115,7 @@ test('the last item is held while its customer is being served', async ({ page }
 });
 
 for (const [who, button, result] of [
-  ['Roadie', /^Fetch the electric guitar order/, /Electric guitar delivered/],
+  ['Roadie', /^Fetch: Electric guitar/, /Electric guitar delivered/],
   ['Teacher', /^Sell all/, /^\+\$/],
   ['Critic', /^Give them the tour/, /Sales x2/],
 ] as const) {
@@ -147,9 +147,9 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await page.getByRole('button', { name: /^Unlock/ }).first().click();
   await page.getByRole('tab', { name: 'Upgrades' }).click();
   await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
-  await expect(page.locator('.row').first()).toContainText('Sells for $36');
+  await expect(page.locator('.row').first()).toContainText('$36');
   await page.getByRole('button', { name: /Make Ukulele Standard/ }).click();
-  await expect(page.locator('.row').first()).toContainText('Next: Pro');
+  await expect(page.locator('.row').first()).toContainText('$54');
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
@@ -164,7 +164,7 @@ test('an order is a full restock: too little cash greys it out, and nothing at a
   await start(page, s => { s.cash = 37; s.depts[0]!.shelves[0]!.stock = 2; });
   await tapStreet(page, 32, 12);
   await expect(page.getByRole('button', { name: /^Order 10/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /^Order 10/ })).toHaveText('Order 10$100');
+  await expect(page.getByRole('button', { name: /^Order 10/ })).toHaveText('Order 10$1000:15');
   await page.getByRole('button', { name: /^Beg for 10/ }).click({ timeout: 40_000 });
   await expect(page.getByRole('button', { name: /On its way/ })).toBeVisible();
   expect((await saved(page)).depts[0]!.order!.units).toBe(10);
@@ -176,7 +176,7 @@ test('the shop survives closing and reports the time away', async ({ page }) => 
     s.depts[0]!.order = { shelf: 0, units: 10, total: 15, left: 15 };
   });
   await expect(page.locator('#sheet')).toContainText('5 instruments');
-  await expect(page.locator('#sheet')).toContainText('1 crate is waiting');
+  await expect(page.locator('#sheet')).toContainText('1 crate to unpack');
   await page.getByRole('button', { name: 'Open the shop' }).click();
   expect((await saved(page)).cash).toBe(777 + 90);
   await page.reload();
