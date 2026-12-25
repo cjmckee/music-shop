@@ -266,7 +266,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff automation
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Planned, waiting for the owner*
 - Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
 - Come soon after the music club: cash piles up from there
 
