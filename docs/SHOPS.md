@@ -66,3 +66,9 @@ With a band, the level comes up to about 25 minutes before the cash, so neither 
 **Fame Level 4 now takes 250 fame, not 340,** because the first fame goal was the slowest stretch of the first half hour.
 
 On hold: fame that pays actively, such as better tips, bigger orders, or a band member pulling a crowd to the shop that sells their instrument.
+
+### Decided after the review
+
+- **The band is essential.** Players push forward on both cash and fame, so the fame levels stay as they are, even though ignoring the band becomes a wall from Keys on.
+- **Players who check in now and then are held back by cash only.** Their shows run while they are away, so the fame is always there first. That is fine.
+- **The length stays, and there is no ending yet.** Add more over time if it is needed.
