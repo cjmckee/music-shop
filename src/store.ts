@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import { hush, onMusicChange, setMusic } from './audio/music.ts';
-import { setSound } from './audio/sound.ts';
+import { setSound, START_VOLUME } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { AwayReport } from './sim/advance.ts';
@@ -47,7 +47,9 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); retu
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band',
-  sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true, music: true,
+  sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
+  /** How loud, 0 to 1. 0 is off. */
+  sound: START_VOLUME, music: START_VOLUME,
   /** Playtest only: how many game seconds pass per real second. */
   speed: 1,
   /** False when this browser refuses to store the save. */
@@ -64,7 +66,9 @@ function loadSave(): State | null {
 }
 
 export let state: State = loadSave() ?? newGame(Date.now());
-try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = v.sound !== false; ui.music = v.music !== false; } catch { /* defaults */ }
+/** Before there were sliders, sound was only on or off. */
+const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
+try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); } catch { /* defaults */ }
 setSound(ui.sound); setMusic(ui.music);
 
 const listeners = new Set<() => void>();

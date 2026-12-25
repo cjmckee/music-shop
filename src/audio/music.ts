@@ -1,10 +1,10 @@
 import { TRACKS, type Track } from '../content/music.ts';
-import { wake } from './sound.ts';
+import { loudness, wake } from './sound.ts';
 
 // Background music: every song once in a shuffled order, each fading into the next. Two audio elements take turns.
 // Fades use GainNodes, because iPhones ignore an element's own volume.
 
-/** How loud the music is under the sound effects, 0 to 1. */
+/** How loud the music is under the sound effects, 0 to 1, with both sliders where they start. */
 const MUSIC_LEVEL = .2;
 /** The share of that left while the player has to listen to something else, and the seconds to get there. */
 const HUSHED = .2, HUSH_FADE = .4;
@@ -26,7 +26,7 @@ export function shuffled(count: number, last = -1, random = Math.random): number
 /** An audio element with its fade. track: -1 while it holds no song. free: the browser has let it play. leaving: the timer that stops it after fading out. */
 interface Deck { el: HTMLAudioElement; gain: GainNode; track: number; free: boolean; leaving: number; fadeIn: number; from: number; to: number; at: number; length: number }
 
-let audio: AudioContext, out: GainNode | undefined, hushed = false, decks: Deck[] = [], on = true, broken = false, redraw = () => {};
+let audio: AudioContext, out: GainNode | undefined, hushed = false, volume = 1, decks: Deck[] = [], on = true, broken = false, redraw = () => {};
 /** cur: the deck being heard. now: the song playing, or about to. Both are places in a list, and -1 is no song. */
 let cur = 0, now = -1, queue: number[] = [], past: number[] = [];
 /** Songs that would not load since the last one that did. */
@@ -34,7 +34,7 @@ const failed = new Set<number>();
 /** The player picked another song, which starts once the old one is quiet. */
 let due = false, dueTimer = 0;
 
-const level = () => MUSIC_LEVEL * (hushed ? HUSHED : 1);
+const level = () => MUSIC_LEVEL * volume * (hushed ? HUSHED : 1);
 const active = () => on && !document.hidden;
 
 /** Goes from however loud it is right now. Worked out here because browsers disagree about reading a gain during a fade. */
@@ -111,8 +111,10 @@ export function wakeMusic() {
 /** Turns the music down for a moment, whichever song is on. */
 export function hush(v: boolean) { if (v == hushed) return; hushed = v; out?.gain.setTargetAtTime(level(), audio.currentTime, HUSH_FADE / 3); }
 
-/** Follows the setting. Turning it on resumes the same song, but the first time ever needs wakeMusic. */
-export function setMusic(v: boolean) {
+/** Follows the slider, 0 to 1. At 0 the music stops. Up again resumes the same song, but the first time ever needs wakeMusic. */
+export function setMusic(slider: number) {
+  // at 0 the song fades out by itself, from however loud it was
+  const v = slider > 0; if (v) { volume = loudness(slider); out?.gain.setTargetAtTime(level(), audio.currentTime, .02); }
   if (v == on) return; on = v;
   if (v) { failed.clear(); ensure(); } else { clearTimeout(dueTimer); dueTimer = 0; decks.forEach(d => leave(d, QUICK_FADE)); }
 }
