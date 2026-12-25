@@ -3,15 +3,16 @@ import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
 import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
+import { GENRES, genrePay } from '../content/genres.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, cleanName, memberSound, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
-import { Act, CrowdSize, Extras, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -33,8 +34,9 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing } = b, slot = slotCost(b);
+  const b = state.band!, { show, writing } = b, slot = slotCost(b), genre = playing(b);
   return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
+    <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>
     <div class="two">
       {!show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
         : show.left ? <button class="btn" disabled aria-label={`Playing a show, ${duration(show.left)}`}><Pic id="van" size={24} /><small><Time s={show.left} /></small></button>
@@ -50,6 +52,17 @@ export function BandPanel() {
 export function GearSheet() {
   const b = state.band!;
   return <><Title>The garage</Title><h3>Every show</h3><Extras all={GEAR} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} /></>;
+}
+
+/** Everything the open shops could play. Not played yet: no name, and only what the newest shop sells is not a shadow. */
+export function GenresSheet() {
+  const b = state.band!, now = playing(b);
+  return <><Title>Genres</Title><div class="top"><h3>While they are on stage</h3><span class="soft">{b.genres.length} / {GENRES.length}</span></div><div class="ladder">{genresFor(state).map(g => {
+    const known = b.genres.includes(g.id), on = g == now;
+    return <div key={g.id} class={'row style' + (on ? ' lit' : '')} data-genre={g.id}><span class="plays">{g.plays.map((p, i) => { const seen = known || on || i == g.plays.length - 1; return <span key={p} class={known && !on && !partFor(state, p) ? 'out' : ''}><Pic id={p} size={30} locked={!seen} alt={seen ? PRODUCTS[p]!.name : 'Something else'} /></span>; })}</span>
+      <div><h3>{known ? g.name : '?'}</h3><Bonus share={genrePay(g)} /></div>
+      {on ? <Act disabled>On stage</Act> : known && <Act kind="gold" disabled={!canSetUp(state, g.id)} aria-label={`Set up: ${g.name}`} onClick={() => game.setUp(g.id)}>Set up</Act>}</div>;
+  })}</div></>;
 }
 
 const ROWS = 5;
@@ -71,6 +84,7 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
     <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
     {r.rush && <div class="row rush"><span>{r.rush.products.map(id => <Pic key={id} id={id} size={r.rush!.products.length > 2 ? 32 : 48} grade={gradeOfProduct(state, id)} />)}</span><div class="pay"><Pic id="coin" size={24} alt="Sales " />x{RUSH_SPEED} <Time s={r.rush.left} /></div></div>}
     {r.improved.length > 0 && <div class="row grew">{r.improved.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div>}
+    {r.found && <div class="row fresh"><Pic id="record" /><div><h3>{r.found.name}</h3><Bonus share={genrePay(r.found)} /></div><b>New!</b></div>}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }

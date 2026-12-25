@@ -13,7 +13,7 @@ import { UPGRADES } from '../src/content/upgrades.ts';
 import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
 import { GEAR, KIOSK } from '../src/content/extras.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
-import { VENUES } from '../src/content/venues.ts';
+import { OPENS_NEXT, VENUES } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
 
 const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
@@ -30,16 +30,8 @@ function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string 
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
 
-/** Puts whoever adds the most Sound on stage. */
-function bestLineup(s: State) {
-  const b = s.band!;
-  for (const m of band.onSofa(b)) {
-    if (band.canMove(b, m.id)) { band.move(s, m.id); continue; }
-    const worst = [...band.onStage(b)].sort((x, y) => band.memberSound(x) - band.memberSound(y))[0]!;
-    if (band.memberSound(m) > band.memberSound(worst)) band.trade(s, m.id, worst.id);
-  }
-}
-
+/** How many shows were played in each genre, for tools/pace.ts. */
+export const showsBy: Record<string, number> = {};
 /** Runs the band like a player who looks in on it whenever something is ready. Returns whether it bought something. */
 function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: string) => void): boolean {
   if (band.bandWaiting(s)) band.formBand(s, 'Robots');
@@ -49,15 +41,14 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   while (claimBandGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
     // the goals suggest a first show before anything else
-    if (b.stats.shows) for (const m of b.members) {
-      const worth = (c: { product: string; grade: number }) => band.memberSound({ ...m, ...c }), top = band.choices(s, m.id).sort((x, y) => worth(y) - worth(x))[0];
-      if (top && worth(top) > worth(m)) band.give(s, m.id, top.product);
+    if (!b.stats.shows) band.play(s, 'floor'); else {
+      // a stage that opens the next venue, or else the genre and venue that bring the most fame a minute
+      const plans = [null, ...band.genresFor(s)].flatMap(g => { const parts = band.lineup(s, g); return parts ? [parts] : []; }).flatMap(parts => {
+        const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
+        return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && VENUES[b.venues] && stars >= OPENS_NEXT ? 1e9 : 0) }; });
+      }).sort((x, y) => y.worth - x.worth);
+      band.arrange(s, plans[0]!.parts); { const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; } band.play(s, plans[0]!.v.id);
     }
-    bestLineup(s);
-    // whatever brings the most fame a minute, or the newest venue once it gives 2 stars
-    const worth = (v: typeof VENUES[number]) => band.reward(b, v, band.starsAt(b, v)).fame / v.time;
-    const go = VENUES.slice(0, b.venues).sort((x, y) => worth(y) - worth(x))[0];
-    if (go) band.play(s, go.id);
   }
   const spot = band.nextSpot(b), wants = [spot && band.wantsSpot(b) && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
   return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();

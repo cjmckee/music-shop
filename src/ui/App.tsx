@@ -16,7 +16,7 @@ import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, GearSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, ShowsSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
+import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, ShowsSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
@@ -66,6 +66,7 @@ function Content({ s }: { s: Sheet }) {
     case 'sofa': return <SofaSheet />;
     case 'kiosk': return <KioskSheet />;
     case 'gear': return <GearSheet />;
+    case 'genres': return <GenresSheet />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
     case 'jam': return <JamSheet />;

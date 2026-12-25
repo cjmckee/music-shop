@@ -146,6 +146,15 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 #pops .time svg{width:18px;height:18px;overflow:visible;stroke:var(--ink);stroke-width:1.6;paint-order:stroke}
 .rating{display:flex;align-items:center;gap:8px}.rating .crowd{flex:none}
 @media(max-height:640px){#sheet .venue{padding:5px 10px}.venue .stars .px{width:16px;height:16px}.say{padding:8px 12px;font-size:17px;line-height:1.25}.grew .px{height:40px;width:auto}.ladder{gap:5px}}
+/* genres */
+.genre{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:3px solid var(--line);border-radius:10px;background:var(--tint);text-align:left}
+.genre>b{flex:1;font:400 23px/1 var(--px)}
+.genre.lit,.style.lit{background:#e9dcff}
+.bonus{display:inline-flex;align-items:center;gap:5px}.bonus b{font:400 23px/1 var(--px);color:var(--ink)}.bonus i{display:grid;color:var(--fame)}.bonus svg{width:17px;height:17px}
+.plays{display:grid;grid-template-columns:30px 30px;gap:2px;place-content:center;width:62px;min-height:62px}
+.genre>span:not(.bonus),.soft{font:400 21px/1 var(--px);color:var(--soft)}.plays .out{opacity:.35}
+/* the smallest phones: a full setlist still fits under the record */
+@media(max-height:620px){.band{gap:4px;padding:5px 12px 6px}.band .btn{min-height:46px}.set{gap:2px;padding-block:4px}.set .top:not(:has(.slot)){display:none}.slot{position:relative;min-height:34px}.slot:after{content:'';position:absolute;inset:-5px 0}}
 /* repairs */
 .job{position:relative;height:150px;display:grid;place-items:center;background:var(--tint);border-radius:12px;overflow:hidden}
 .job .pop{animation:burst .3s}@keyframes burst{40%{transform:scale(1.25) rotate(6deg)}}

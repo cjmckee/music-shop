@@ -39,6 +39,7 @@ export function bandGoal(s: State): { goal: BandGoal; done: boolean } | null {
     case 'count': return { goal, done: b.stats[t.stat] > 0 };
     case 'venue': return { goal, done: b.venues > VENUES.findIndex(v => v.id == t.id) + 1 };
     case 'gear': return { goal, done: Object.values(b.gear).some(n => n > 0) };
+    case 'genres': return { goal, done: b.genres.length >= t.n };
     case 'members': return { goal, done: b.members.length >= t.n };
   }
 }
