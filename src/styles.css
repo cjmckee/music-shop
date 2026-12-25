@@ -89,6 +89,8 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--tint)}
 .tabs button{min-height:44px;border-radius:9px;font:400 21px/1 var(--px);color:var(--soft)}
 .tabs [aria-selected=true]{background:var(--ink);color:#fff}
+.tabs.three{grid-template-columns:repeat(3,1fr)}
+.crew{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}.crew span{display:flex;align-items:end;gap:3px;font:400 23px/1 var(--px)}
 #pills{position:absolute;left:8px;top:8px;display:grid;justify-items:start;gap:6px;pointer-events:none}
 #pills>div{display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:var(--gold);font:400 20px/1 var(--px)}
 #pills b{font-weight:400;min-width:2.2em;text-align:right}

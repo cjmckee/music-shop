@@ -3,6 +3,7 @@ import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
+import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE } from '../content/upgrades.ts';
 import { canPlay, cleanName, sortSongs } from './band.ts';
 import { welcome } from './roster.ts';
@@ -32,7 +33,11 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
     });
     return { ...old, v: 7, cash: num(old.cash) + (poster ? Math.min(16000, 1000 * 4 ** (num(posters, 1) - 1)) : 0), band: { ...band, members } };
   },
+  // 8: staff, with a goal to wake them in twenty-seventh place and another in sixtieth
+  7: old => ({ ...old, v: 8, depts: old.depts.map((d: any) => ({ ...d, staff: null })), goal: later(later(old.goal, 26), 59) }),
 };
+/** Keeps a player on the same goal when a new one goes in at this place in the list. */
+const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
 /** Who took over from whom in version 7. */
 const HEIRS: Record<string, string[]> = {
   dot: ['theo', 'bex', 'vic'], moe: ['harold', 'nan', 'olive'], gus: ['juno', 'bea'], wim: ['pip', 'opal'], cosima: ['olaf', 'tilly'], vee: ['tick', 'mags'], fergus: ['hettie', 'clem'], seraphina: ['florian', 'barnaby'],
@@ -81,7 +86,7 @@ export function parseSave(raw: unknown): State | null {
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, o = x.order;
       return {
-        id: x.id, fixed: whole(x.fixed), upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
+        id: x.id, fixed: whole(x.fixed), staff: x.staff == null ? null : whole(x.staff, 0, MAX_TRAINING), upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
         shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
         order: o && Number.isInteger(o.shelf) && products[o.shelf] ? { shelf: o.shelf, units: Math.floor(num(o.units, 1)), total: num(o.total, 1), left: num(o.left, 0, num(o.total, 1)) } : null,
       };

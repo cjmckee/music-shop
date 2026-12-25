@@ -17,7 +17,7 @@ Every push to `main` is tested, built without those buttons and put on GitHub Pa
 
 ## Where things are
 
-- `src/content/`: products, prices, clues, goals, upgrades, band members, venues, tunes. Most additions start here.
+- `src/content/`: products, prices, clues, goals, upgrades, staff, band members, venues, tunes. Most additions start here.
 - `src/sim/`: the rules. No browser code, so tests and the balance tool run the real game.
 - `src/art/`: sprites, drawn in code. Every product and department id needs one.
 - `src/scene/`: the street, customers, camera and the inside of the garage.

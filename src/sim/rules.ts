@@ -7,7 +7,7 @@ import { COST_GROWTH, MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/u
 import { deptDef, fameLevel, type DeptState, type State } from './state.ts';
 
 /** Two significant digits, so prices look like prices. */
-const tidy = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
+export const tidy = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
 
 /** What one unit costs and sells for at a grade. The markup stays the same. */
 export const unitCost = (p: Product, grade: number) => Math.round(p.buy * GRADES[grade]!.value);

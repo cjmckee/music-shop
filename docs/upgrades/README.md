@@ -1,6 +1,6 @@
 # Staff and upgrades: plan
 
-**Status: approved by the owner, not built.** This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is in `prototype.diff`, for reference only: see [Handoff](#handoff).
+**Status: being built, one step at a time.** [What is built](#what-is-built) says how far it is and what was done differently. This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is in `prototype.diff`, for reference only: see [Handoff](#handoff).
 
 To open the pictures, run `npm run dev` and visit `/docs/upgrades/screens.html#asleep`. The names are `asleep`, `hire`, `train`, `shop`, `garage`, `kiosk` and `snacks`.
 
@@ -181,6 +181,28 @@ In this order. The game must be playable and all tests green after each step.
 - **Fame stays mainly the band's job.** Posters are the only new thing that adds it directly, and no upgrade makes fame or cash over time.
 - **The game keeps its length,** and every upgrade must say clearly what it does and whether it works on one shop, every shop or the band.
 
+## What is built
+
+| Step | Status |
+|---|---|
+| 1. Staff | Built |
+| 2. Second van | Next |
+| 3. Garage gear | |
+| 4. Kiosk | |
+| 5. Signed instruments | |
+
+**Staff:** who they are is in `src/content/staff.ts`, the rules are in `src/sim/staff.ts`, and the panel is `Staff` in `src/ui/sheets.tsx`.
+
+| Planned | Built | Why |
+|---|---|---|
+| Rows called *Juno* and *On their own* | *While you play* and *While away* | It says when each one works |
+| Nothing in the away report | Everybody who restocked is shown with the number of crates | So training can be seen to work |
+| Version 8 for everything | A new save version with every step that adds a goal | A playtest save made between two steps must carry over too |
+
+Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
+
+With staff alone, every player is within 13% of the table above. `tests/pace.test.ts` holds all four to it.
+
 ## Handoff
 
 For whoever builds this. Read "House rules", "Keep it wordless", "Checks" and "Easy to get wrong" in [the band's plan](../band/README.md) first. They apply here too.
@@ -212,13 +234,12 @@ These are what the numbers above were measured with. `tidy` rounds to two digits
 - `SPOTS_FOR_SALE`, `GRADES` and `MAX_GRADE` are used by saves and goals. A fifth grade must not make *Maxed* wrong for the other 16 products, and `parseSave` limits grades for shelves and for members.
 - `isBroke`, `visitorsFor`, `rushDelivery`, the *Skip waits* button and the roadie's panel all look at `d.order` alone. Each needs the second one.
 - `AwaySheet` says "after 4 hours", and `crates` in the away report is 0 where staff unpacked.
-- `scene.staff` holds random looks. Hired or not, it should show the person from the table.
 - The street canvas has a keyboard button for everything on it, in `.keys` in `App.tsx`. The clerks and the kiosk need one, and so do the amps and posters in the garage.
 - `bounds` in `street.ts` starts at the garage. The kiosk needs about 72 more to its left.
 
 ### The pictures and the prototype
 
-- `screens.ts` draws the pictures, and `staff.ts` has the eight people. Both are good starting points: move `staff.ts` to `src/content/`, and the little pictures into `src/art/sprites.ts`.
+- `screens.ts` draws the pictures, and is a good starting point: move the little pictures into `src/art/sprites.ts`.
 - `prototype.diff` is a rough version of the rules and robots, never meant to ship. It exists so the numbers can be repeated. In a **copy** of the project from this commit:
 
 ```

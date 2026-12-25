@@ -4,7 +4,7 @@ import { CAST } from '../src/content/band.ts';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { formBand } from '../src/sim/band.ts';
 import { welcome } from '../src/sim/roster.ts';
-import { newDept, type State } from '../src/sim/state.ts';
+import { newDept, SAVE_VERSION, type State } from '../src/sim/state.ts';
 
 /** Fame level 5 with both shops open, so there is a noise in the garage. */
 const noisy = (s: State) => { s.cash = 6000; s.fame = 760; s.depts.push(newDept('percussion', 8)); s.stats.helped = 40; s.goal.index = 18; };
@@ -106,7 +106,7 @@ test('a shop from before the band opens with everything in it, and hears the noi
   await expect(page.locator('#cash')).toContainText('4,321');
   await expect(page.locator('#goal')).toContainText('Find out what that noise is');
   const s = await saved(page);
-  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([7, null, 4321, 760, 2, 18, 40]);
+  expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([SAVE_VERSION, null, 4321, 760, 2, 18, 40]);
 });
 
 test('a better instrument changes Sound and the shelf, but not during a show', async ({ page }) => {

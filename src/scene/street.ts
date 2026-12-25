@@ -1,34 +1,36 @@
 import { GOLD, INK } from '../art/draw.ts';
 import { building, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
 import { SHOP_ART } from '../art/shops.ts';
-import { person, type Look } from '../art/people.ts';
+import { ASLEEP, person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art, grumpy, soldOut } from '../art/sprites.ts';
 import { NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
+import { STAFF } from '../content/staff.ts';
 import { MEMBERS } from '../content/band.ts';
 import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { orderSize } from '../sim/rules.ts';
+import { asleep, staffOffered } from '../sim/staff.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
 
 export const GARAGE = -112, GROUND = 46;
 
 export interface Taps {
-  dept(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
+  dept(i: number): void; staff(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
   build(): void; garage(): void; glide(dept: number): void;
 }
 export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
 export interface Frame {
   g: CanvasRenderingContext2D; w: number; h: number; time: number; dt: number; cam: number; hour: number; still: boolean;
-  state: State; crowd: Crowd; staff: Look[]; hits: Hit[]; taps: Taps;
+  state: State; crowd: Crowd; hits: Hit[]; taps: Taps;
   /** Added after the customers, so nobody standing in front of a crate can block it. */
   crateHits: Hit[];
-  /** Playful state that is not worth saving: crates still falling, vans driving off, a building going up. */
-  fx: { crates: Map<string, number>; vans: { x: number; t: number }[]; building: { dept: number; t: number } | null };
+  /** Playful state that is not worth saving: crates still falling, crates the staff have already unpacked but that should be seen for a moment, vans driving off, a building going up. */
+  fx: { crates: Map<string, number>; shelving: Map<string, number>; vans: { x: number; t: number }[]; building: { dept: number; t: number } | null };
 }
 
 const SKIES = {
@@ -48,6 +50,7 @@ export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2
 type G = CanvasRenderingContext2D;
 const R = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 function text(g: G, t: string, x: number, y: number, size: number, color = '#fff') { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, x, y); }
+function outlined(g: G, t: string, x: number, y: number, size: number) { g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = INK; g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(t, x, y); text(g, t, x, y, size); }
 function oval(g: G, cx: number, cy: number, rx: number, ry: number, color: string) { g.fillStyle = color; for (let y = -Math.floor(ry); y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2))); g.fillRect(Math.round(cx) - v, Math.round(cy) + y, v * 2, 1); } }
 function bubble(g: G, x: number, y: number, inside: string, color = '#fff') {
   R(g, x - 10, y - 21, 20, 18, INK); R(g, x - 11, y - 20, 22, 16, INK); R(g, x - 10, y - 20, 20, 16, color); R(g, x - 2, y - 4, 4, 3, INK); R(g, x - 1, y - 4, 2, 2, color);
@@ -93,6 +96,15 @@ function garage(f: Frame, x: number, gy: number) {
   if (show?.left == 0) { g.drawImage(art('star'), x + 32, Math.round(gy - 132 + (still ? 0 : Math.sin(time * 4) * 3)), 36, 36); f.hits.push([x + 20, gy - 140, 60, 176, () => f.taps.garage()]); }
 }
 
+/** Whoever is at the counter. Once there is somebody to hire they are fast asleep, until they are paid. */
+function clerk(f: Frame, i: number, x: number, gy: number, apron: string) {
+  const { g, state: s, time, still } = f, sleeping = asleep(s, i);
+  g.drawImage(person({ ...STAFF[i]!.look, apron }, sleeping ? ASLEEP : 0), x + 122, gy - 32 + (still ? 0 : sleeping ? Math.round(Math.sin(time * 1.3 + i) * .5 + .5) : Math.floor(time * 1.5 + i) % 2));
+  R(g, x + 118, gy - 14, 28, 14, INK); R(g, x + 119, gy - 13, 27, 13, '#b8743a'); R(g, x + 119, gy - 13, 27, 2, '#f2b872');
+  if (sleeping) for (let n = 0; n < 3; n++) { const q = still ? (n + .5) / 3 : (time * .22 + n / 3 + i * .4) % 1; g.globalAlpha = Math.min(1, (1 - q) * 2.5, q * 8); outlined(g, q < .3 ? 'z' : 'Z', x + 139 + q * 13, gy - 29 - q * 25, 11 + Math.round(q * 9)); g.globalAlpha = 1; }
+  if (staffOffered(s)) f.hits.push([x + 115, gy - 40, 38, 46, () => f.taps.staff(i)]);
+}
+
 function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
   const { g, state: s, time, still, dt } = f, d = s.depts[i]!, sh = d.shelves[j]!, p = deptDef(d).products[j]!, H = 9, top = gy - H;
   R(g, x - 13, top - 1, 26, H + 2, INK); R(g, x - 12, top, 24, H, '#d9b98a'); R(g, x - 12, top, 24, 3, sh.open ? GRADES[sh.grade]!.color : '#fff1d0');
@@ -106,7 +118,8 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
     const key = i + ':' + j, fall = Math.min(1, (f.fx.crates.get(key) ?? 1) + dt * 3); f.fx.crates.set(key, fall);
     g.drawImage(art('crate'), x - 12, Math.round(top - 21 + (fall < 1 ? -(1 - fall) * 26 : still ? 0 : -Math.abs(Math.sin(time * 4)) * 3)));
     f.crateHits.push([x - 15, top - 30, 30, H + 30, (px, py) => f.taps.unpack(i, j, px, py)]);
-  } else if (sh.open && !sh.stock && !coming && !d.order) bubble(g, x, top - 16, '!', '#ffe08a');
+  } else if (f.fx.shelving.has(i + ':' + j)) { const t = f.fx.shelving.get(i + ':' + j)!; g.drawImage(art('crate'), x - 12, Math.round(top - 21 - Math.max(0, 1 - t * 3) * 26)); }
+  else if (sh.open && !sh.stock && !coming && !d.order) bubble(g, x, top - 16, '!', '#ffe08a');
 }
 
 function customer(f: Frame, a: Actor, x: number, y: number) {
@@ -127,9 +140,9 @@ export function drawStreet(f: Frame) {
     if (rising < 1) { g.save(); g.beginPath(); g.rect(x, gy - 230, 160, 230); g.clip(); g.drawImage(building(d.id, def.colors), x, gy - 230 + Math.round((1 - rising) * 230)); g.restore(); if (!still) for (let q = 0; q < 9; q++) oval(g, x + Math.random() * 160, gy - Math.random() * 10, 7, 6, '#fff'); return; }
     g.drawImage(building(d.id, def.colors), x, gy - 230); SHOP_ART[d.id]?.live?.(g, x, gy, time, still, timeOfDay(f.hour) == 'night'); hits.push([x, gy - 215, 160, 215, () => taps.dept(i)]);
     const sw = def.name.length * 5.6 + 14; R(g, x + 80 - sw / 2, gy - 67, sw, 15, INK); R(g, x + 81 - sw / 2, gy - 66, sw - 2, 13, def.colors.trim); text(g, def.name, x + 80, gy - 59, 13);
-    g.drawImage(person({ ...f.staff[i]!, apron: def.colors.trim }), x + 122, gy - 32 + (still ? 0 : Math.floor(time * 1.5 + i) % 2)); R(g, x + 118, gy - 14, 28, 14, INK); R(g, x + 119, gy - 13, 27, 13, '#b8743a'); R(g, x + 119, gy - 13, 27, 2, '#f2b872');
-    d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy)); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
-    g.drawImage(tree(), x + 148, gy - 56);
+    // drawn last, so that the snoring floats in front of the tree
+    d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy));
+    g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
     if (d.order && d.order.left < 4) g.drawImage(van(), Math.round(x + 60 - d.order.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
   for (const v of f.fx.vans) g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));

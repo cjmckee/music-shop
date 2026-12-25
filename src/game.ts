@@ -4,6 +4,7 @@ import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
+import { STAFF } from './content/staff.ts';
 import { CAST, MEMBERS } from './content/band.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
@@ -15,6 +16,7 @@ import * as band from './sim/band.ts';
 import { bandGoal, claimBandGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
+import { hire, train } from './sim/staff.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
 import { notify, onBand, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
@@ -36,7 +38,11 @@ function changed() {
 
 function react(events: SimEvent[]) {
   for (const e of events) {
-    if (e.type == 'delivered') { scene.delivered(e.dept, e.shelf); sfx.thud(); continue; }
+    if (e.type == 'delivered') {
+      // with staff there is nothing to do about it, so it is only heard where it is seen
+      const done = state.depts[e.dept]!.staff != null; scene.delivered(e.dept, e.shelf, done);
+      if (!done || (!onBand() && scene.where(e.dept * LOT + 32 + e.shelf * 33))) sfx.thud(); continue;
+    }
     if (e.type != 'sale') { e.type == 'show' ? sfx.honk() : sfx.good(); continue; }
     const a = scene.crowd.sold(state, e.dept, e.shelf), at = !onBand() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
@@ -54,7 +60,7 @@ const held = () => {
 
 function comeBack() {
   const r = catchUp(state, Date.now(), held()); changed();
-  if (r.seconds >= REPORT_AFTER && (r.units || r.crates)) open({ kind: 'away', report: r });
+  if (r.seconds >= REPORT_AFTER && (r.units || r.crates || r.restocked.some(n => n))) open({ kind: 'away', report: r });
 }
 
 function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(String(fame), innerWidth / 2, innerHeight - 90, true), 180); changed(); }
@@ -84,6 +90,8 @@ export const game = {
   unlock(dept: number, shelf: number) { if (!act.unlock(state, dept, shelf)) return; sfx.fanfare(); changed(); toast(deptDef(state.depts[dept]!).products[shelf]!.blurb); },
   upgrade(dept: number, id: UpgradeId) { if (act.upgrade(state, dept, id)) { sfx.good(); changed(); } },
   improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${g.name} quality! ${g.blurb}`); },
+  hire(dept: number) { if (!hire(state, dept)) return; sfx.fanfare(); changed(); toast(`${STAFF[dept]!.name} is awake.`); },
+  train(dept: number) { if (train(state, dept)) { sfx.good(); changed(); } },
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {
@@ -106,7 +114,9 @@ export const game = {
   /** Playtest only. */
   cheat: {
     timers() { state.depts.forEach(d => { if (d.order) d.order.left = 0; }); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
-    cash() { state.cash += 50_000; changed(); },
+    cash(n: number) { state.cash += n; changed(); },
+    /** As if the game had been closed all this time. */
+    away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },
     fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
   },
   bringRepair(dept: number) { scene.crowd.bringRepair(dept); open(null); show('shop'); scene.glide(dept); toast('Something just broke.'); },

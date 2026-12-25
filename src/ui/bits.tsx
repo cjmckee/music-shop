@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { artUrl, crowdUrl } from '../art/sprites.ts';
-import { person, type Look } from '../art/people.ts';
+import { ASLEEP, person, type Look } from '../art/people.ts';
 import { open } from '../store.ts';
 import { clock } from './format.ts';
 
 export const Pic = ({ id, size = 48, alt = '', locked = false, grade = 0 }: { id: string; grade?: number; size?: number; alt?: string; locked?: boolean }) => <img class={locked ? 'px locked' : 'px'} src={artUrl(id, grade)} width={size} height={size} alt={alt} draggable={false} />;
-export const Face = ({ look }: { look: Look }) => <img class="px" src={person(look).toDataURL()} width={72} height={104} alt="Customer" />;
+export const Face = ({ look, alt = 'Customer', asleep = false, size = 4 }: { look: Look; alt?: string; asleep?: boolean; /** Screen pixels for each of its own. */ size?: number }) => <img class="px" src={person(look, asleep ? ASLEEP : 0).toDataURL()} width={18 * size} height={26 * size} alt={alt} />;
 export const Title = ({ children }: { children: ComponentChildren }) => <div class="top"><h2 id="sheet-title">{children}</h2><button class="x" aria-label="Close" onClick={() => open(null)}>x</button></div>;
 
 export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{clock(s)}</span>;
@@ -18,6 +18,8 @@ export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} 
 
 export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
 export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n < 1000 ? n : n / 1000 + 'k'}</span>;
+/** Today's number and the next one. */
+export const Step = ({ now, next, of = '' }: { now: ComponentChildren; next?: ComponentChildren; of?: string }) => <small>{now}{next != null && <><i class="to" role="img" aria-label=" to " />{next}</>}{of && ' ' + of}</small>;
 export const Pips = ({ level, of, part = 0 }: { level: number; of: number; /** Progress towards the next one, 0 to 1. */ part?: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''}>{n == level && part > 0 && <s style={{ width: part * 100 + '%' }} />}</u>)}</span>;
 
 /** The button at the end of a row: always the same size, with a verb on top and what it takes below. */

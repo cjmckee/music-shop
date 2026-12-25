@@ -14,7 +14,9 @@ export type GoalTest =
   /** This one product at this grade or better. */
   | { kind: 'quality'; id: string; grade: number }
   /** At least one repair in this many shops. */
-  | { kind: 'repairs'; n: number };
+  | { kind: 'repairs'; n: number }
+  /** Somebody hired in this many shops. */
+  | { kind: 'staff'; n: number };
 
 export interface Goal {
   text: string;
@@ -54,6 +56,7 @@ export const GOALS: Goal[] = [
   { text: 'Help 25 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 25 }, cash: 1500, fame: 40 },
   { text: 'Buy 24 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 24 }, cash: 2000, fame: 50 },
   { text: 'Open the Brass shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'brass' }, cash: 3000, fame: 60 },
+  { text: 'Wake somebody up', hint: 'Tap somebody asleep at the counter.', test: { kind: 'staff', n: 1 }, cash: 3000, fame: 60 },
   { text: 'Repair something in 3 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 3 }, cash: 3000, fame: 60 },
   { text: 'Start selling trombones', hint: 'Tap a shelf in Brass, then unlock the trombone.', test: { kind: 'product', id: 'trombone' }, cash: 4000, fame: 80 },
   { text: 'Start selling tubas', hint: 'Tap a shelf in Brass, then unlock the tuba.', test: { kind: 'product', id: 'tuba' }, cash: 5000, fame: 80 },

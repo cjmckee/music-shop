@@ -9,12 +9,12 @@ import { GOLD, INK, sprite, type Pen } from '../../src/art/draw.ts';
 import { person } from '../../src/art/people.ts';
 import { art, artUrl } from '../../src/art/sprites.ts';
 import { DEPARTMENTS } from '../../src/content/departments.ts';
-import { Crowd, LOT } from '../../src/scene/crowd.ts';
+import { Crowd } from '../../src/scene/crowd.ts';
 import { Garage } from '../../src/scene/garage.ts';
 import { drawStreet, GARAGE, GROUND, lotCamera, type Frame } from '../../src/scene/street.ts';
 import { arrive } from '../../src/sim/roster.ts';
 import { newDept, newGame, type State } from '../../src/sim/state.ts';
-import { STAFF } from './staff.ts';
+import { STAFF } from '../../src/content/staff.ts';
 
 // ---- New little pictures ----
 
@@ -59,16 +59,9 @@ function save(shops: number): State {
 /** awake: which shops have somebody hired. Everyone else is asleep at the counter. */
 function street(c: HTMLCanvasElement, s: State, cam: number | null, awake: number[], hour = 12) {
   const k = Math.max(1, Math.floor(c.width / 178)), g = c.getContext('2d')!, w = Math.ceil(c.width / k), h = Math.ceil(c.height / k), at = cam ?? lotCamera(BRASS, w), gy = h - GROUND;
-  g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
-  const none = () => {}, taps = { dept: none, unpack: none, serve: none, build: none, garage: none, glide: none };
-  drawStreet({ g, w, h, time: 1, dt: 0, cam: at, hour, still: true, state: s, crowd: new Crowd(s.depts.length, 1, false), staff: STAFF.map(x => x.look), hits: [], crateHits: [], taps, fx: { crates: new Map(), vans: [], building: null } } as Frame);
-  s.depts.forEach((_, i) => {
-    if (awake.includes(i)) return;
-    const x = Math.round(i * LOT - at) + 122, y = gy - 32, z = (t: string, dx: number, dy: number, size: number) => { g.font = `400 ${size}px "Jersey 10"`; g.textAlign = 'center'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(t, x + dx, y + dy); g.fillStyle = '#fff'; g.fillText(t, x + dx, y + dy); };
-    // eyes shut
-    g.fillStyle = STAFF[i]!.look.skin; g.fillRect(x + 8, y + 9, 1, 1); g.fillRect(x + 12, y + 9, 1, 1); g.fillStyle = INK; g.fillRect(x + 7, y + 10, 2, 1); g.fillRect(x + 11, y + 10, 2, 1);
-    z('z', 17, 3, 11); z('Z', 23, -5, 15); z('Z', 29, -16, 20);
-  });
+  g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; for (const i of awake) s.depts[i]!.staff = 0;
+  const none = () => {}, taps = { dept: none, staff: none, unpack: none, serve: none, build: none, garage: none, glide: none };
+  drawStreet({ g, w, h, time: 1, dt: 0, cam: at, hour, still: true, state: s, crowd: new Crowd(false, s.depts.length), hits: [], crateHits: [], taps, fx: { crates: new Map(), shelving: new Map(), vans: [], building: null } } as Frame);
   return { g, gy, at };
 }
 /** A small hut left of the garage. */

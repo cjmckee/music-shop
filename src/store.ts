@@ -12,7 +12,7 @@ import type { Offer } from './sim/visitors.ts';
 // The one place that holds the running game and what the interface is showing.
 
 export type Sheet =
-  | { kind: 'dept'; dept: number }
+  | { kind: 'dept'; dept: number; /** Where it opens. */ tab?: 'staff' }
   | { kind: 'build' }
   | { kind: 'request'; actor: Actor; request: Request }
   | { kind: 'fix'; actor: Actor }

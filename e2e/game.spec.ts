@@ -1,5 +1,5 @@
 import { PRODUCTS } from '../src/content/departments.ts';
-import { newDept } from '../src/sim/state.ts';
+import { newDept, SAVE_VERSION } from '../src/sim/state.ts';
 import { expect, press, saved, start, tapStreet, test } from './play.ts';
 
 test('a new player makes a sale within 30 seconds, then orders and unpacks', async ({ page }) => {
@@ -177,7 +177,7 @@ test('a save from the first release still opens', async ({ page }) => {
   await expect(page.locator('#cash')).toContainText('1,234');
   await expect(page.locator('#goal')).toContainText('Reach fame level 4');
   const s = await saved(page);
-  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([7, 0]);
+  expect([s.v, s.depts[0]!.shelves[0]!.grade]).toEqual([SAVE_VERSION, 0]);
 });
 
 test('works when the browser blocks storage', async ({ page }) => {

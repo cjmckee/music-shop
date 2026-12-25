@@ -7,6 +7,7 @@ import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+import { MAX_TRAINING, STAFF } from '../content/staff.ts';
 import { MEMBERS } from '../content/band.ts';
 import { game } from '../game.ts';
 import type { Actor } from '../scene/crowd.ts';
@@ -15,20 +16,22 @@ import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
 import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from '../sim/rules.ts';
+import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Face, FameGain, NeedsLevel, Pic, Pips, Time, Title } from './bits.tsx';
+import { Act, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
-export function DeptSheet({ dept }: { dept: number }) {
-  const d = state.depts[dept]!, def = deptDef(d), [tab, setTab] = useState<'stock' | 'upgrades'>('stock');
+const TABS = { stock: 'Stock', upgrades: 'Upgrades', staff: 'Staff' };
+export function DeptSheet({ dept, first = 'stock' }: { dept: number; first?: keyof typeof TABS }) {
+  const d = state.depts[dept]!, def = deptDef(d), [tab, setTab] = useState(first), tabs = (['stock', 'upgrades', 'staff'] as const).filter(t => t != 'staff' || staffOffered(state));
   return <>
     <Title>{def.name}</Title>
-    <div class="tabs" role="tablist">{(['stock', 'upgrades'] as const).map(t => <button key={t} role="tab" aria-selected={t == tab} onClick={() => { sfx.tap(); setTab(t); }}>{t == 'stock' ? 'Stock' : 'Upgrades'}</button>)}</div>
-    {tab == 'stock' ? <Stock dept={dept} /> : <Upgrades dept={dept} />}
+    <div class={'tabs' + (tabs.length > 2 ? ' three' : '')} role="tablist">{tabs.map(t => <button key={t} role="tab" aria-selected={t == tab} onClick={() => { sfx.tap(); setTab(t); }}>{TABS[t]}</button>)}</div>
+    {tab == 'stock' ? <Stock dept={dept} /> : tab == 'upgrades' ? <Upgrades dept={dept} /> : <Staff dept={dept} />}
   </>;
 }
 
@@ -56,15 +59,28 @@ function Upgrades({ dept }: { dept: number }) {
     {def.products.map((p, i) => {
       const { open, grade } = d.shelves[i]!, cost = gradeCost(d, i), next = GRADES[grade + 1];
       if (!open) return null;
-      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><small>{money(unitPrice(p, grade))}{next && <><i class="to" role="img" aria-label=" to " />{money(unitPrice(p, grade + 1))}</>}</small><Pips level={grade} of={3} /></div>
+      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, grade + 1))} /><Pips level={grade} of={3} /></div>
         {cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
     })}
-    <h3>The shop</h3>
+    <h3>This shop</h3>
     {UPGRADES.map(u => {
       const level = d.upgrades[u.id], cost = upgradeCost(d, u.id);
-      return <div class="row" key={u.id}><Pic id={u.id} size={48} /><div><h3>{u.name}</h3><small>{u.gain}</small><Pips level={level} of={MAX_UPGRADE} /></div>
+      return <div class="row" key={u.id}><Pic id={u.id} size={48} /><div><h3>{u.name}</h3><Step now={u.gain(level)} next={cost == null ? null : u.gain(level + 1)} of={u.of} /><Pips level={level} of={MAX_UPGRADE} /></div>
         {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Upgrade: ${u.name}, ${money(cost)}`} onClick={() => game.upgrade(dept, u.id as UpgradeId)}>Upgrade</Act>}</div>;
     })}
+  </>;
+}
+
+/** Whoever is at this counter: asleep until they are hired. */
+function Staff({ dept }: { dept: number }) {
+  const clerk = STAFF[dept]!, { staff } = state.depts[dept]!, cost = staffCost(state, dept), times = (n: number) => `${n} restock${n == 1 ? '' : 's'}`;
+  return <>
+    <div class="ask"><Face look={{ ...clerk.look, apron: deptDef(state.depts[dept]!).colors.trim }} alt="" asleep={asleep(state, dept)} size={3.5} /><div class="say"><h3>{clerk.name}</h3>{clerk.line}</div></div>
+    <h3>This shop</h3>
+    <div class="row"><Pic id="crate" /><div><h3>While you play</h3><small>Unpacks and restocks</small></div>
+      {staff == null ? <Act kind="gold" cost={money(cost!)} disabled={state.cash < cost!} aria-label={`Hire ${clerk.name}, ${money(cost!)}`} onClick={() => game.hire(dept)}>Hire</Act> : <Act disabled>Hired</Act>}</div>
+    {staff != null && <div class="row"><Pic id="moon" /><div><h3>While away</h3><Step now={cost == null ? times(staff) : staff} next={cost == null ? null : times(staff + 1)} /><Pips level={staff} of={MAX_TRAINING} /></div>
+      {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Train ${clerk.name}, ${money(cost)}`} onClick={() => game.train(dept)}>Train</Act>}</div>}
   </>;
 }
 
@@ -112,6 +128,7 @@ export const EmptySheet = ({ actor }: { actor: Actor }) => <><Title>Awkward</Tit
 export function AwaySheet({ report: r }: { report: AwayReport }) {
   const line = useMemo(() => pick(AWAY), []);
   return <><Title>While you were away</Title><div class="ask"><Pic id="coin" size={72} /><div class="say">{r.units ? `${r.units} instrument${r.units > 1 ? 's' : ''} found a new home.` : 'The shelves were empty.'}{r.cash > 0 && <div class="pay">+{money(r.cash)}</div>}</div></div>
+    {r.restocked.some(n => n) && <div class="crew">{r.restocked.map((n, i) => n > 0 && <span key={i} role="img" aria-label={`${STAFF[i]!.name} restocked ${n} times`}><Face look={{ ...STAFF[i]!.look, apron: deptDef(state.depts[i]!).colors.trim }} alt="" size={2} /><Pic id="crate" size={24} />{n}</span>)}</div>}
     <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's' : ''} to unpack. ` : ''}{r.capped ? 'The cat closed up after 4 hours.' : line}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
 }
 
@@ -128,7 +145,7 @@ export function SettingsSheet() {
     {code.trim() && (loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete.</p>)}
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
       <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
-      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash()}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button></div>
+      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button></div>
       <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
     <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
   </>;

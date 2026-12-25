@@ -52,6 +52,7 @@ export const orchestra: Shop = {
   goals: [
   { text: 'Open the Orchestra shop', hint: 'Swipe left to the last lot on the street.', test: { kind: 'department', id: 'orchestra' }, cash: 500000, fame: 6000 },
   { text: 'Repair something in 8 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 8 }, cash: 600000, fame: 7000 },
+  { text: 'Hire somebody in every shop', hint: 'Tap somebody asleep at the counter.', test: { kind: 'staff', n: 8 }, cash: 700000, fame: 7000 },
   { text: 'Start selling cellos', hint: 'Tap a shelf in Orchestra, then unlock the cello.', test: { kind: 'product', id: 'cello' }, cash: 800000, fame: 8000 },
   { text: 'Start selling concert harps', hint: 'Tap a shelf in Orchestra, then unlock the concert harp.', test: { kind: 'product', id: 'harp' }, cash: 1200000, fame: 10000 },
   { text: 'Raise the concert harp to Custom', hint: 'Tap a shelf in Orchestra, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'harp', grade: 3 }, cash: 2000000, fame: 15000 },

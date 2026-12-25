@@ -1,3 +1,4 @@
+import { shelve, work } from './staff.ts';
 import { saleRate, unitPrice } from './rules.ts';
 import { deptDef, type State } from './state.ts';
 
@@ -14,7 +15,8 @@ const STEP = 1;
 const UNEVEN = .35;
 const jitter = (sold: number, shelf: number) => { const x = Math.sin(sold * 12.9898 + shelf * 78.233) * 43758.5453; return (x - Math.floor(x) - .5) * 2 * UNEVEN; };
 
-function step(s: State, dt: number, events: SimEvent[], held: string | null) {
+/** solo: while the player is away, how many restocks the staff of each shop have left. Without it they never stop. */
+function step(s: State, dt: number, events: SimEvent[], held: string | null, solo: number[] | null) {
   s.depts.forEach((d, i) => {
     const def = deptDef(d);
     d.shelves.forEach((sh, j) => {
@@ -29,6 +31,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null) {
       events.push({ type: 'sale', dept: i, shelf: j, units, cash });
     });
     deliver(s, i, dt, events);
+    const orders = work(s, i, !solo || solo[i]! > 0); if (solo) solo[i]! -= orders;
   });
   s.boost = Math.max(0, s.boost - dt);
   const b = s.band;
@@ -54,26 +57,28 @@ function deliver(s: State, i: number, dt: number, events: SimEvent[]) {
 
 /**
  * The one clock of the game. Live play, time away, tests and the balance tool all use it.
- * held: a product being offered to a customer right now. Its last unit is not sold to anyone else.
+ * held: a product being offered to a customer right now. Its last unit is not sold to anyone else. solo: see step.
  */
-export function advance(s: State, seconds: number, held: string | null = null): SimEvent[] {
+export function advance(s: State, seconds: number, held: string | null = null, solo: number[] | null = null): SimEvent[] {
   const events: SimEvent[] = [];
   s.stats.seconds += seconds;
-  for (let left = seconds; left > 1e-9; left -= STEP) step(s, Math.min(STEP, left), events, held);
+  for (let left = seconds; left > 1e-9; left -= STEP) step(s, Math.min(STEP, left), events, held, solo);
   return events;
 }
 
-export interface AwayReport { seconds: number; capped: boolean; units: number; cash: number; crates: number }
+export interface AwayReport { seconds: number; capped: boolean; units: number; cash: number; crates: number; /** Orders the staff of each shop placed by themselves. */ restocked: number[] }
 
 /** Catch up after time away. A clock that moved backwards counts as no time at all. */
 export function catchUp(s: State, now: number, held: string | null = null): AwayReport {
   const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP);
   s.seen = now;
-  const events = advance(s, counted, held);
-  if (seconds > counted) { s.depts.forEach((_, i) => deliver(s, i, seconds - counted, events)); runBand(s, seconds - counted, events); }
+  // everyone starts afresh each time the player leaves
+  const trained = s.depts.map(d => d.staff ?? 0), solo = [...trained], events = advance(s, counted, held, solo);
+  if (seconds > counted) { s.depts.forEach((_, i) => { deliver(s, i, seconds - counted, events); shelve(s, i); }); runBand(s, seconds - counted, events); }
   const sales = events.filter(e => e.type == 'sale');
   return {
     seconds, capped: seconds > counted, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),
     crates: s.depts.reduce((n, d) => n + d.shelves.filter(x => x.crate > 0).length, 0),
+    restocked: trained.map((n, i) => n - solo[i]!),
   };
 }

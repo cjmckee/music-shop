@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface ShelfState {
   open: boolean;
@@ -28,6 +28,8 @@ export interface DeptState {
   order: Order | null;
   /** Repairs done here. */
   fixed: number;
+  /** Times the person at the counter was trained. Null until they are hired. */
+  staff: number | null;
   upgrades: Record<UpgradeId, number>;
 }
 
@@ -78,7 +80,7 @@ const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, s
 export function newDept(id: string, stock: number): DeptState {
   const d = DEPARTMENTS.find(d => d.id == id)!;
   return {
-    id, order: null, fixed: 0, upgrades: { van: 0, shelves: 0, window: 0 },
+    id, order: null, fixed: 0, staff: null, upgrades: { van: 0, shelves: 0, window: 0 },
     shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0, grade: 0 })),
   };
 }

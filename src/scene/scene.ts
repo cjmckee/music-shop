@@ -1,4 +1,3 @@
-import { randomLook, type Look } from '../art/people.ts';
 import type { State } from '../sim/state.ts';
 import { Crowd, LOT } from './crowd.ts';
 import { bounds, drawStreet, GARAGE, GROUND, lotCamera, type Frame, type Hit, type Taps } from './street.ts';
@@ -11,7 +10,7 @@ export class Scene {
   crowd: Crowd;
   private g: CanvasRenderingContext2D; private scale = 2; private w = 180; private h = 300; private cam: number | null = null; private speed = 0; private target: number | null = null;
   private drag: { start: number; cam: number; last: number; t: number; moved: number } | null = null;
-  private hits: Hit[] = []; private staff: Look[] = []; private fx: Frame['fx'] = { crates: new Map(), vans: [], building: null };
+  private hits: Hit[] = []; private fx: Frame['fx'] = { crates: new Map(), shelving: new Map(), vans: [], building: null };
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private canvas: HTMLCanvasElement, newPlayer: boolean, shops: number, level: number, private taps: Omit<Taps, 'glide'>) {
@@ -34,7 +33,8 @@ export class Scene {
   glide(dept: number) { this.target = lotCamera(dept, this.w); }
   goHome() { this.cam = null; }
   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
-  delivered(dept: number, shelf: number) { this.fx.crates.set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + 60, t: 0 }); }
+  /** unpacked: the staff have already dealt with it, so the crate is only shown for a moment. */
+  delivered(dept: number, shelf: number, unpacked = false) { (unpacked ? this.fx.shelving : this.fx.crates).set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + 60, t: 0 }); }
   /** The band sets off. */
   leave() { this.fx.vans.push({ x: GARAGE + 34, t: 0 }); }
   /** Page position of a place on the street, or null when it is off screen. */
@@ -46,6 +46,7 @@ export class Scene {
   update(dt: number, state: State, paused: boolean): boolean {
     let opened = false; const b = this.fx.building; if (b && (b.t += dt * .7) >= 1) { this.fx.building = null; opened = true; }
     for (const v of this.fx.vans) v.t += dt; this.fx.vans = this.fx.vans.filter(v => v.t < 4);
+    for (const [k, t] of this.fx.shelving) t > 1.4 ? this.fx.shelving.delete(k) : this.fx.shelving.set(k, t + dt);
     this.crowd.update(dt, state, paused);
     return opened;
   }
@@ -59,9 +60,8 @@ export class Scene {
     if (this.target != null) { const to = Math.max(lo, Math.min(hi, this.target)); this.cam += (to - this.cam) * (this.calm.matches ? 1 : Math.min(1, dt * 7)); if (Math.abs(to - this.cam) < .6) this.target = null; }
     else if (!this.drag) { this.cam += this.speed * dt; this.speed *= .02 ** dt; }
     this.cam = Math.max(lo, Math.min(hi, this.cam));
-    while (this.staff.length < state.depts.length) this.staff.push(randomLook());
     this.hits = [];
     const now = new Date();
-    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, staff: this.staff, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx });
+    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx });
   }
 }

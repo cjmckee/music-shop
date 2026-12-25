@@ -10,13 +10,14 @@ import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../sr
 import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
+import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
 import { VENUES } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
 
 const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
 
-export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean; /** Leaves the garage alone, to see what the shop does by itself. */ shopOnly?: boolean }
+export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean; /** Leaves the garage alone, to see what the shop does by itself. */ shopOnly?: boolean; /** Never closes the game, so training is worth nothing to them. */ stays?: boolean }
 export interface Mark { played: number; clock: number; level: number; cash: number }
 const LOOK = 4; // the robot acts every few seconds, like a relaxed person
 
@@ -63,7 +64,11 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
 
 /** until: stop once this has been reached, to save time. */
 export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops complete'): Record<string, Mark> {
-  const s = newGame(0), marks: Record<string, Mark> = {}; let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = luck, gap = 0, longest = 0;
+  const s = newGame(0); let taps = 0;
+  const marks: Record<string, Mark> = {};
+  /** What this shop's staff would cost next, for someone who has a use for it. */
+  const staffPrice = (i: number) => staffOffered(s) && !(bot.stays && s.depts[i]!.staff != null) ? staffCost(s, i) : null;
+  let nextVisitor = FIRST_VISITOR, played = 0, asked = 0, nextAsk = FIRST_REQUESTS[0]!, seed = luck, gap = 0, longest = 0;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame), cash: s.cash }; longest = Math.max(longest, played - gap); gap = played; };
   for (let t = 0; t < maxHours * 3600; t += LOOK) {
@@ -71,7 +76,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (t * 1000 > s.seen + LOOK * 1500) { catchUp(s, t * 1000); nextVisitor = Math.min(nextVisitor, FIRST_VISITOR); } else { advance(s, LOOK); s.seen = t * 1000; }
     played += LOOK;
     if (s.stats.sold) mark('First sale', t);
-    s.depts.forEach((d, i) => d.shelves.forEach((_, j) => unpack(s, i, j)));
+    s.depts.forEach((d, i) => d.shelves.forEach((_, j) => { if (unpack(s, i, j)) taps++; }));
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
       nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1, fameLevel(s.fame)) + 4; // one spot is usually busy, plus the time to walk up
       const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
@@ -85,10 +90,10 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
       if (v == 'critic') rave(s);
     }
     s.depts.forEach((d, i) => {
-      if (d.order) return;
+      if (d.order || d.staff != null) return;
       const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
       const best = low.sort((a, b) => profit(d, b) - profit(d, a))[0];
-      if (best) order(s, i, best.j);
+      if (best && order(s, i, best.j)) taps++;
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
@@ -98,15 +103,17 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (next && s.cash >= next.cost * 1.1 && next.buy()) mark(next.name, t);
     const ups = s.depts.flatMap((d, i) => [
       ...UPGRADES.map(u => ({ cost: upgradeCost(d, u.id) ?? Infinity, worth: 0.3, buy: () => upgrade(s, i, u.id) })),
+      { cost: staffPrice(i) ?? Infinity, worth: 0.6, buy: () => hire(s, i) || train(s, i) },
       // better quality pays back faster, so players accept a bigger share of what they are saving for
       ...d.shelves.map((sh, j) => ({ cost: sh.open ? gradeCost(d, j) ?? Infinity : Infinity, worth: 0.6, buy: () => improve(s, i, j) })),
     ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (!next && !nextDepartment(s) && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
+    if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
     if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
+  marks['Restock taps'] = { played: taps / (played / 60), clock: 0, level: 0, cash: 0 };
   return marks;
 }
 
@@ -117,9 +124,10 @@ export function typical(bot: Bot, maxHours: number, runs = 9, until?: string): R
 }
 
 export const BOTS: Bot[] = [
-  { name: 'Plays constantly, helps customers', helps: true, accuracy: 0.9, online: () => true },
-  { name: 'Plays constantly, never helps', helps: false, accuracy: 0, online: () => true },
-  { name: 'Helps customers, shop only', helps: true, accuracy: 0.9, online: () => true, shopOnly: true },
-  { name: 'Never helps, shop only', helps: false, accuracy: 0, online: () => true, shopOnly: true },
+  { name: 'Plays constantly, helps customers', helps: true, accuracy: 0.9, stays: true, online: () => true },
+  { name: 'Plays constantly, never helps', helps: false, accuracy: 0, stays: true, online: () => true },
+  { name: 'Helps customers, shop only', helps: true, accuracy: 0.9, stays: true, online: () => true, shopOnly: true },
+  { name: 'Never helps, shop only', helps: false, accuracy: 0, stays: true, online: () => true, shopOnly: true },
   { name: '10 min, then 3 min every 45 min', helps: true, accuracy: 0.9, online: t => t < 600 || (t % 86400 < 57600 && t % 2700 < 180) },
+  { name: '10 min, then 8 min three times a day', helps: true, accuracy: 0.9, online: t => t < 600 || [0, 6, 13].some(h => t % 86400 >= h * 3600 && t % 86400 < h * 3600 + 480) },
 ];
