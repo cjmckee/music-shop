@@ -1,0 +1,303 @@
+diff --git a/src/content/grades.ts b/src/content/grades.ts
+index b2643db..6093337 100644
+--- a/src/content/grades.ts
++++ b/src/content/grades.ts
+@@ -9,6 +9,7 @@ export const GRADES: Grade[] = [
+   { name: 'Pro', value: 3, blurb: 'Comes with a case and an opinion.', color: '#cbb8ff' },
+   { name: 'Custom', value: 4, blurb: 'Made by hand by a man called Klaus.', color: '#ffc53d' },
+ ];
+-export const MAX_GRADE = GRADES.length - 1;
++export const MAX_GRADE = 3;
++GRADES.push({ name: 'Signature', value: 6, blurb: '', color: '#fff' });
+ /** Each grade costs this many times the one before. */
+ export const GRADE_GROWTH = 3;
+diff --git a/src/content/plus.ts b/src/content/plus.ts
+new file mode 100644
+index 0000000..c6ab93a
+--- /dev/null
++++ b/src/content/plus.ts
+@@ -0,0 +1,9 @@
++
++// PROTOTYPE of everything new that money buys
++export const P = { on: true, staff: true, van2: true, gear: true, street: true, sig: true };
++export const STAFF_FROM = 3; // shops open before anyone answers the sign
++export const STAFF_COST = [[2500, 8000], [6000, 18000], [25000, 60000], [70000, 160000], [160000, 380000], [320000, 800000], [650000, 1600000], [1300000, 3200000]];
++export const VAN2_COST = [12000, 30000, 90000, 250000, 600000, 1300000, 2600000, 5200000];
++export const GEAR = { van: { base: 8000, gain: .06 }, amps: { base: 12000, gain: 2 }, posters: { base: 10000, gain: .1 } } as Record<string, { base: number; gain: number }>;
++export const STREET = { snacks: { base: 5000, gain: .1 }, benches: { base: 8000, gain: 10 }, lamps: { base: 15000, gain: 2 } } as Record<string, { base: number; gain: number }>;
++export const GROW = 3.2, SIG_COST = 9, SIG_VALUE = 6, STAFF_SHARE = .5;
+diff --git a/src/sim/actions.ts b/src/sim/actions.ts
+index 0823911..4d3a229 100644
+--- a/src/sim/actions.ts
++++ b/src/sim/actions.ts
+@@ -11,12 +11,12 @@ export function pay(s: State, cost: number) { if (s.cash < cost) return false; s
+ 
+ export function order(s: State, dept: number, shelf: number): boolean {
+   const d = s.depts[dept], sh = d?.shelves[shelf];
+-  if (!d || !sh?.open || d.order || sh.crate) return false;
++  if (!d || !sh?.open || (d.order && (!d.van2 || d.order2)) || d.order?.shelf == shelf || d.order2?.shelf == shelf || sh.crate) return false;
+   const p = deptDef(d).products[shelf]!;
+   const { units, cost } = quote(s, d, p);
+   if (!pay(s, cost)) return false;
+   const total = deliveryTime(d, p);
+-  d.order = { shelf, units, total, left: total }; s.stats.ordered++;
++  if (d.order) d.order2 = { shelf, units, total, left: total }; else d.order = { shelf, units, total, left: total }; s.stats.ordered++;
+   return true;
+ }
+ 
+@@ -64,7 +64,7 @@ export function improve(s: State, dept: number, shelf: number): boolean {
+ export function help(s: State, wanted: string, picked: string): number {
+   const sh = s.depts.flatMap(d => d.shelves.map((shelf, i) => ({ shelf, id: deptDef(d).products[i]!.id }))).find(x => x.id == wanted)?.shelf;
+   if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
+-  const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * HELP_PRICE);
++  const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * (HELP_PRICE + .1 * (s.street?.snacks ?? 0)));
+   sh.stock--; s.cash += price; s.fame += HELP_FAME; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
+   return price;
+ }
+diff --git a/src/sim/advance.ts b/src/sim/advance.ts
+index 6e9e596..d3dd818 100644
+--- a/src/sim/advance.ts
++++ b/src/sim/advance.ts
+@@ -1,3 +1,4 @@
++import { autoStaff, away, slips } from './plus.ts';
+ import { saleRate, unitPrice } from './rules.ts';
+ import { deptDef, type State } from './state.ts';
+ 
+@@ -28,7 +29,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null) {
+       sh.stock -= units; s.cash += cash; s.fame += units; s.stats.sold += units; s.stats.earned += cash;
+       events.push({ type: 'sale', dept: i, shelf: j, units, cash });
+     });
+-    deliver(s, i, dt, events);
++    deliver(s, i, dt, events); autoStaff(s, i);
+   });
+   s.boost = Math.max(0, s.boost - dt);
+   const b = s.band;
+@@ -47,7 +48,9 @@ function runBand(s: State, dt: number, events: SimEvent[]) {
+ }
+ 
+ function deliver(s: State, i: number, dt: number, events: SimEvent[]) {
+-  const d = s.depts[i]!, o = d.order;
++  const d = s.depts[i]!, o2 = d.order2;
++  if (o2 && (o2.left -= dt) <= 1e-9) { d.shelves[o2.shelf]!.crate += o2.units; d.order2 = null; events.push({ type: 'delivered', dept: i, shelf: o2.shelf }); }
++  const o = d.order;
+   if (!o || (o.left -= dt) > 1e-9) return;
+   d.shelves[o.shelf]!.crate += o.units; d.order = null; events.push({ type: 'delivered', dept: i, shelf: o.shelf });
+ }
+@@ -67,9 +70,10 @@ export interface AwayReport { seconds: number; capped: boolean; units: number; c
+ 
+ /** Catch up after time away. A clock that moved backwards counts as no time at all. */
+ export function catchUp(s: State, now: number, held: string | null = null): AwayReport {
+-  const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP);
++  const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP + 3600 * 2 * (s.street?.lamps ?? 0));
+   s.seen = now;
+-  const events = advance(s, counted, held);
++  s.depts.forEach(d => { (d as any).slips = slips(d.staff ?? 0); }); away.on = true;
++  const events = advance(s, counted, held); away.on = false;
+   if (seconds > counted) { s.depts.forEach((_, i) => deliver(s, i, seconds - counted, events)); runBand(s, seconds - counted, events); }
+   const sales = events.filter(e => e.type == 'sale');
+   return {
+diff --git a/src/sim/band.ts b/src/sim/band.ts
+index e396761..eff7d5d 100644
+--- a/src/sim/band.ts
++++ b/src/sim/band.ts
+@@ -45,7 +45,7 @@ export function sound(b: BandState, crowd = 0): number {
+   const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
+   const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
+   // whole numbers until the end, so rounding down is exact
+-  return Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
++  return ((b as any).amps ?? 0) * 2 + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
+ }
+ 
+ export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd); return v.sound.filter(need => n >= need).length; };
+@@ -53,12 +53,12 @@ export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd)
+ /** What a show with this many stars pays, with the charm and quirks of whoever is on stage. */
+ export function reward(b: BandState, v: Venue, stars: number): { cash: number; fame: number } {
+   const on = onStage(b).map(m => MEMBERS[m.id]!), k = 1 + STAR_BONUS * (stars - 1), add = (f: (m: typeof on[number]) => number) => on.reduce((n, m) => n + f(m), 0);
+-  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0)))) };
++  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0))) * (1 + .1 * ((b as any).posters ?? 0))) };
+ }
+ 
+ // ---- Shows ----
+ 
+-export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v.time * (1 - Math.max(0, ...onStage(b).map(m => MEMBERS[m.id]!.quirk.short ?? 0)))) : FIRST_SHOW;
++export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v.time * (1 - .06 * ((b as any).van ?? 0)) * (1 - Math.max(0, ...onStage(b).map(m => MEMBERS[m.id]!.quirk.short ?? 0)))) : FIRST_SHOW;
+ 
+ export function play(s: State, venue: string): boolean {
+   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
+diff --git a/src/sim/plus.ts b/src/sim/plus.ts
+new file mode 100644
+index 0000000..9a454fa
+--- /dev/null
++++ b/src/sim/plus.ts
+@@ -0,0 +1,40 @@
++
++import { P, STAFF_COST, STAFF_FROM, STAFF_SHARE, VAN2_COST, GEAR, STREET, GROW, SIG_COST } from '../content/plus.ts';
++import { MEMBERS } from '../content/band.ts';
++import { DEPARTMENTS } from '../content/departments.ts';
++import { GRADE_GROWTH } from '../content/grades.ts';
++import { order, pay, unpack } from './actions.ts';
++import { quote, orderSize } from './rules.ts';
++import { deptDef, type State } from './state.ts';
++const E = (k: string, d: number) => Number(process.env[k] ?? d);
++const ORDX = E('ORDX', 1), HIREX = E('HIREX', 1), SLOW = E('SLOW', 1), MAXL = E('MAXL', 5), VANX = E('VANX', 1), GATE = E('GATE', 0);
++export const away = { on: false };
++const SLIPS = E('SLIPS', 1), BASE = E('BASE', 0), TG = E('TG', 1.6), TB = E('TB', .8), HX = E('HX', 1);
++export const count = { staffOrders: 0 };
++export const slips = (staff: number) => staff ? BASE + SLIPS * (staff - 1) : 0;
++export function autoStaff(s: State, i: number) {
++  const d = s.depts[i]!; if (!d.staff) return;
++  d.shelves.forEach((_, j) => unpack(s, i, j));
++  if (away.on && (d as any).slips <= 0) return;
++  for (let v = d.van2 ? 2 : 1; v--;) {
++    if (d.order && (!d.van2 || d.order2)) return;
++    const def = deptDef(d), low = d.shelves.map((sh, j) => ({ j, p: def.products[j]!, sh })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * .35 && d.order?.shelf != x.j && d.order2?.shelf != x.j && quote(s, d, x.p).cost <= s.cash * E('SHARE', 1))
++      .sort((a, b) => E('PROFIT', 0) ? b.j - a.j : a.sh.stock / orderSize(d, a.p) - b.sh.stock / orderSize(d, b.p) || b.j - a.j)[0];
++    if (!low || !order(s, i, low.j)) return; count.staffOrders++; if (away.on) (d as any).slips--; const o = d.order2 ?? d.order!; if (o.shelf == low.j) { o.total *= SLOW; o.left *= SLOW; }
++  }
++}
++function tidy(n: number) { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; }
++// const tidy = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
++export interface Offer { cost: number; buy: () => boolean; name: string; worth: number }
++export function extras(s: State): Offer[] {
++  if (!P.on) return []; const out: Offer[] = [], b = s.band as any;
++  if (s.depts.length >= STAFF_FROM) s.depts.forEach((d, i) => {
++    const lv = d.staff ?? 0, H = STAFF_COST[i]![0]! * HX, c = lv > MAXL ? 0 : tidy(lv ? H * TB * TG ** (lv - 1) : H); if (P.staff && c) out.push({ name: `staff ${d.id} ${(d.staff ?? 0) + 1}`, cost: c, worth: .6, buy: () => pay(s, c) && (d.staff = (d.staff ?? 0) + 1, true) });
++    if (P.van2 && !d.van2 && d.upgrades.van >= 5) out.push({ name: `van2 ${d.id}`, cost: tidy(VAN2_COST[i]! * VANX), worth: .6, buy: () => pay(s, tidy(VAN2_COST[i]! * VANX)) && (d.van2 = true) });
++    const m = b?.members.find((m: any) => DEPARTMENTS[i]!.products.some(p => p.id == MEMBERS[m.id]!.plays)), j = m ? DEPARTMENTS[i]!.products.findIndex(p => p.id == MEMBERS[m.id]!.plays) : -1;
++    if (P.sig && m?.skill >= 5 && d.shelves[j]!.grade == 3) { const c = tidy(DEPARTMENTS[i]!.products[j]!.gradeCost * 9 * 3); out.push({ name: `sig ${d.id}`, cost: c, worth: .6, buy: () => pay(s, c) && (d.shelves[j]!.grade = 4, true) }); }
++  });
++  if (P.gear && b) for (const [k, g] of Object.entries(GEAR)) { const l = b[k] ?? 0; if (l < 5) { const c = tidy(g.base * GROW ** l); out.push({ name: `${k} ${l + 1}`, cost: c, worth: .4, buy: () => pay(s, c) && (b[k] = l + 1, true) }); } }
++  if (P.street && s.depts.length >= 2) for (const [k, g] of Object.entries(STREET)) { const l = s.street?.[k] ?? 0; if (l < (k == 'lamps' ? 4 : 5)) { const c = tidy(g.base * (GROW + .3) ** l); out.push({ name: `${k} ${l + 1}`, cost: c, worth: .3, buy: () => pay(s, c) && ((s.street ??= {})[k] = l + 1, true) }); } }
++  return out;
++}
+diff --git a/src/sim/rules.ts b/src/sim/rules.ts
+index 034f0e1..da0b0e3 100644
+--- a/src/sim/rules.ts
++++ b/src/sim/rules.ts
+@@ -18,7 +18,7 @@ export const orderSize = (d: DeptState, p: Product) => Math.round(p.batch * (1 +
+ export const orderCost = (d: DeptState, p: Product) => orderSize(d, p) * unitCost(p, gradeOf(d, p));
+ 
+ /** Nothing to sell, nothing on the way and no restock affordable. */
+-const isBroke = (s: State) => s.depts.every(d => !d.order && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
++const isBroke = (s: State) => s.depts.every(d => !d.order && !d.order2 && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
+ /** Every order is a full restock. It is free for a player who has nothing left, so nobody can get stuck. */
+ export function quote(s: State, d: DeptState, p: Product): { units: number; cost: number; free: boolean } {
+   const free = p == deptDef(d).products[0] && isBroke(s);
+diff --git a/src/sim/state.ts b/src/sim/state.ts
+index 0c358ef..1b05017 100644
+--- a/src/sim/state.ts
++++ b/src/sim/state.ts
+@@ -25,7 +25,7 @@ export interface Order {
+ export interface DeptState {
+   id: string;
+   shelves: ShelfState[];
+-  order: Order | null;
++  order: Order | null; order2?: Order | null; staff?: number; van2?: boolean;
+   /** Repairs done here. */
+   fixed: number;
+   upgrades: Record<UpgradeId, number>;
+@@ -68,7 +68,7 @@ export interface State {
+   /** Seconds left of the critic's double sales speed. */
+   boost: number;
+   /** Null until they are caught in the garage. */
+-  band: BandState | null;
++  band: BandState | null; gear?: Record<string, number>; street?: Record<string, number>;
+   /** Clock time of the last save, in milliseconds. */
+   seen: number;
+ }
+diff --git a/tools/bots.ts b/tools/bots.ts
+index 306f3d2..d7c5926 100644
+--- a/tools/bots.ts
++++ b/tools/bots.ts
+@@ -12,12 +12,16 @@ import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '.
+ import { UPGRADES } from '../src/content/upgrades.ts';
+ import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
+ import { VENUES } from '../src/content/venues.ts';
++import { count, extras } from '../src/sim/plus.ts';
++import { P } from '../src/content/plus.ts';
++export { P };
+ import * as band from '../src/sim/band.ts';
+ 
+ const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
+ 
+ export interface Bot { name: string; helps: boolean; accuracy: number; online: (t: number) => boolean; /** Leaves the garage alone, to see what the shop does by itself. */ shopOnly?: boolean }
+ export interface Mark { played: number; clock: number; level: number; cash: number }
++export const REC: any = {};
+ const LOOK = 4; // the robot acts every few seconds, like a relaxed person
+ 
+ /** What would this player buy next? */
+@@ -68,10 +72,12 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
+   const mark = (n: string, t: number) => { if (marks[n]) return; marks[n] = { played: played / 60, clock: t / 3600, level: fameLevel(s.fame), cash: s.cash }; longest = Math.max(longest, played - gap); gap = played; };
+   for (let t = 0; t < maxHours * 3600; t += LOOK) {
+     if (!bot.online(t)) continue;
++    const R = (REC[bot.name] ??= {}), r = (R[s.depts.length] ??= { min: 0, order: 0, unpack: 0, empty: 0, slots: 0, vanidle: 0, vans: 0, earned: 0, cash: 0, away: 0, awayEmpty: 0, awayN: 0, buys: 0 }); const e0 = s.stats.earned, o0 = s.stats.ordered, u0 = s.stats.unpacked, so = count.staffOrders; let hand = 0;
++    r.min += LOOK / 60; for (const d of s.depts) { r.vans++; if (!d.order) r.vanidle++; for (const sh of d.shelves) if (sh.open) { r.slots++; if (sh.stock <= 0) r.empty++; } } r.cash += s.cash;
+     if (t * 1000 > s.seen + LOOK * 1500) { catchUp(s, t * 1000); nextVisitor = Math.min(nextVisitor, FIRST_VISITOR); } else { advance(s, LOOK); s.seen = t * 1000; }
+     played += LOOK;
+     if (s.stats.sold) mark('First sale', t);
+-    s.depts.forEach((d, i) => d.shelves.forEach((_, j) => unpack(s, i, j)));
++    s.depts.forEach((d, i) => d.shelves.forEach((_, j) => { if (unpack(s, i, j)) hand++; }));
+     if (bot.helps && (nextAsk -= LOOK) <= 0) {
+       nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1, fameLevel(s.fame)) + 4; // one spot is usually busy, plus the time to walk up
+       const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
+@@ -85,10 +91,10 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
+       if (v == 'critic') rave(s);
+     }
+     s.depts.forEach((d, i) => {
+-      if (d.order) return;
+-      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
++      if (d.order && (!d.van2 || d.order2)) return;
++      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && !x.sh.crate && d.order?.shelf != x.j && d.order2?.shelf != x.j && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
+       const best = low.sort((a, b) => profit(d, b) - profit(d, a))[0];
+-      if (best) order(s, i, best.j);
++      if (best && !d.staff) order(s, i, best.j);
+     });
+     while (claimGoal(s)) { /* rewards may complete the next one */ }
+     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
+@@ -100,10 +106,11 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
+       ...UPGRADES.map(u => ({ cost: upgradeCost(d, u.id) ?? Infinity, worth: 0.3, buy: () => upgrade(s, i, u.id) })),
+       // better quality pays back faster, so players accept a bigger share of what they are saving for
+       ...d.shelves.map((sh, j) => ({ cost: sh.open ? gradeCost(d, j) ?? Infinity : Infinity, worth: 0.6, buy: () => improve(s, i, j) })),
+-    ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
+-    if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
++    ]).concat(extras(s) as any).filter((u: any) => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
++    if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { if ((ups as any).name) { mark('+' + (ups as any).name, t); gap = gap; } longest = Math.max(longest, played - gap); gap = played; }
+     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
+-    if (!next && !nextDepartment(s) && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
++    if (!next && !nextDepartment(s) && s.depts.every(d => UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null)) && !extras(s).length) mark('Shops complete', t);
++    r.earned += s.stats.earned - e0; r.order += s.stats.ordered - o0 - (count.staffOrders - so); r.unpack += hand;
+     if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
+   }
+   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
+@@ -122,4 +129,5 @@ export const BOTS: Bot[] = [
+   { name: 'Helps customers, shop only', helps: true, accuracy: 0.9, online: () => true, shopOnly: true },
+   { name: 'Never helps, shop only', helps: false, accuracy: 0, online: () => true, shopOnly: true },
+   { name: '10 min, then 3 min every 45 min', helps: true, accuracy: 0.9, online: t => t < 600 || (t % 86400 < 57600 && t % 2700 < 180) },
++  { name: '10 min, then 8 min three times a day', helps: true, accuracy: 0.9, online: t => t < 600 || [0, 21600, 46800].some(h => t % 86400 >= h && t % 86400 < h + 480) },
+ ];
+diff --git a/tools/prices.ts b/tools/prices.ts
+new file mode 100644
+index 0000000..d2e4736
+--- /dev/null
++++ b/tools/prices.ts
+@@ -0,0 +1,6 @@
++import { STAFF_COST, VAN2_COST, GEAR, STREET, GROW } from '../src/content/plus.ts';
++import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts'; import { CAST } from '../src/content/band.ts';
++const tidy = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; }, k = (n: number) => n.toLocaleString('en-US'); let sum = 0; const add = (n: number) => (sum += n, k(n));
++DEPARTMENTS.forEach((d, i) => { const H = STAFF_COST[i]![0]!, p = PRODUCTS[CAST[i]!.plays]!; console.log(d.name, '| hire', add(H), '| training', [1,2,3,4,5].map(l => add(tidy(H * .8 * 1.6 ** (l - 1)))).join(' '), '| van2', add(VAN2_COST[i]!), '| sig', p.name, add(tidy(p.gradeCost * 27)), 'custom', k(p.sell*4), 'sig', k(p.sell*6), '| top van', k(tidy(d.upgradeBase*2.2**4)), 'custom grade', k(tidy(p.gradeCost*9))); });
++for (const [n, g] of Object.entries(GEAR)) console.log(n, [0,1,2,3,4].map(l => add(tidy(g.base * GROW ** l))).join(' '));
++for (const [n, g] of Object.entries(STREET)) console.log(n, [0,1,2,3,4].slice(0, n == 'lamps' ? 4 : 5).map(l => add(tidy(g.base * (GROW + .3) ** l))).join(' ')); console.log('total', k(sum));
+diff --git a/tools/var.ts b/tools/var.ts
+new file mode 100644
+index 0000000..4abadde
+--- /dev/null
++++ b/tools/var.ts
+@@ -0,0 +1,8 @@
++import { BOTS, REC, play, P } from './bots.ts';
++import { DEPARTMENTS } from '../src/content/departments.ts';
++const [bi, off = '', tag = ''] = process.argv.slice(2), b = BOTS[Number(bi)]!; for (const k of off.split(',')) if (k) (P as any)[k] = false;
++const runs = [1, 7920, 15839, 23758, 31677].map(l => play(b, 1500, l)), mid = (n: string, f: 'played' | 'clock') => { const a = runs.flatMap(m => m[n] ? [m[n][f]] : []).sort((x, y) => x - y); return a.length ? a[a.length >> 1]! : NaN; };
++const r = REC[b.name], sum = Object.values<any>(r).reduce((n, x) => n + x.order + x.unpack, 0), min = Object.values<any>(r).reduce((n, x) => n + x.min, 0);
++console.log(tag.padEnd(34), 'bot' + bi, DEPARTMENTS.slice(1).map(d => d.name.slice(0, 5) + ' ' + Math.round(mid(d.name, 'played'))).join(' '), '| all', Math.round(mid('Shops complete', 'played')), 'min', (mid('Shops complete', 'clock') / 24).toFixed(1), 'days | concert', Math.round(mid('Concert hall', 'played')), '| Orch day', (mid('Orchestra', 'clock') / 24).toFixed(1), '| taps/min', (sum / min).toFixed(1));
++console.log('   earned/min with 8 shops', Math.round(r[8].earned / r[8].min), '| fame level', runs[0]!['Shops complete']?.level);
++if (process.env.LINES) { const g: Record<string, string[]> = {}; for (const [n, m] of Object.entries(runs[0]!)) if (n[0] == '+') { const [a, b, c] = n.slice(1).split(' '); (g[a == 'staff' ? 'staff ' + b : a == 'van2' || a == 'sig' ? a : a!] ??= []).push((a == 'van2' || a == 'sig' ? b!.slice(0, 5) + ' ' : '') + Math.round(m.played)); } for (const [k, v] of Object.entries(g)) console.log('   ', k.padEnd(18), v.join(', ')); }

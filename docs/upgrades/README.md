@@ -1,6 +1,6 @@
 # Staff and upgrades: plan
 
-**Status: a plan, not built.** This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is not in the repository.
+**Status: approved by the owner, not built.** This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is in `prototype.diff`, for reference only: see [Handoff](#handoff).
 
 To open the pictures, run `npm run dev` and visit `/docs/upgrades/screens.html#asleep`. The names are `asleep`, `hire`, `train`, `shop`, `garage`, `kiosk` and `snacks`.
 
@@ -158,7 +158,7 @@ In this order. The game must be playable and all tests green after each step.
 | **5. Signed instruments** | `grades.ts`, `sprites.ts`, `rules.ts` | Eight new finishes, and a signed instrument can be played on stage |
 | **Every step** | `tools/bots.ts`, `tests/balance.test.ts`, goals, playtest buttons | The robots buy it, and the pace stays within 20% of the table above |
 
-New goals go at the end of the shop's list, and band goals at the end of the band's: *Wake somebody up*, *Hire somebody in every shop*, *Buy a second van*, *Get something signed*.
+**Goals:** *Wake somebody up*, *Hire somebody in every shop*, *Buy a second van*, *Get something signed*, plus one each for the kiosk and the garage. Shop goals run in order, so one at the end of the list would only show after everything at Orchestra. Put *Wake somebody up* soon after *Open the Brass shop*, and shift older saves in the migration, as versions 2 and 3 did. Goals look at work already done, so none can become impossible.
 
 **Saves:** version 8 adds staff and a second order to each shop, gear to the band and the kiosk to the street. Everyone starts with none.
 
@@ -173,8 +173,62 @@ New goals go at the end of the shop's list, and band goals at the end of the ban
 
 **Say where it applies.** The panels are headed *This shop*, *Every shop* and *Every show*, and each row shows today's number and the next one, never only "+10%".
 
-## Still to decide
+## Settled with the owner
 
-1. **Whose cash?** Staff may spend all of it on a restock, so savings for a new shop can dip. Leaving half alone is calmer, but costs constant players about 8% more time. *Suggested: all of it.*
-2. **The old band members as staff,** or eight new people? *Suggested: the old ones.*
-3. **What happens to the audition minigame** in M3? It was for choosing between candidates, and there are none now. *Suggested: drop it.*
+- **Staff may spend all of the player's cash on restocks.** Savings can dip for a while.
+- **The staff are the old band members** in the table above.
+- **The audition minigame is dropped.** There are no candidates to choose between any more.
+- **Fame stays mainly the band's job.** Posters are the only new thing that adds it directly, and no upgrade makes fame or cash over time.
+- **The game keeps its length,** and every upgrade must say clearly what it does and whether it works on one shop, every shop or the band.
+
+## Handoff
+
+For whoever builds this. Read "House rules", "Keep it wordless", "Checks" and "Easy to get wrong" in [the band's plan](../band/README.md) first. They apply here too.
+
+### The exact rules
+
+These are what the numbers above were measured with. `tidy` rounds to two digits, as in `src/sim/rules.ts`.
+
+| | Rule |
+|---|---|
+| Hire | Offered once 3 shops are open, for any open shop. $2,500, $6,000, $25,000, $70,000, $160,000, $320,000, $650,000, $1,300,000 in street order |
+| Training, level n of 5 | `tidy(hire x 0.8 x 1.6^(n-1))` |
+| Unpacking | Every step, also while away, right after deliveries land |
+| Restocking | When the van is free: of the open shelves at 35% of a full order or less, with nothing on its way or in a crate, and affordable with all the cash, the one with the smallest share of a full shelf. On a tie, the dearer product. It goes through `order` |
+| Restocks while away | One for each training, counted per shop and filled up at the start of every `catchUp`. Untrained staff only unpack |
+| Second van | Offered once *Faster van* is at 5. $12,000, $30,000, $90,000, $250,000, $600,000, $1,300,000, $2,600,000, $5,200,000. Never two deliveries for one shelf |
+| Tour bus, amps, posters | `tidy(base x 3.2^level)` with base $8,000, $12,000 and $10,000, once there is a band |
+| Tour bus | `showTime` x (1 - 0.06 x level), together with Gus. The very first show stays at 60 seconds |
+| Amps | 2 x level, added to `sound` after the setlist |
+| Posters | The fame in `reward` x (1 + 0.1 x level). The cash stays the same |
+| Snacks, benches, street lamps | `tidy(base x 3.5^level)` with base $5,000, $8,000 and $15,000, once 2 shops are open |
+| Snacks | `HELP_PRICE` + 0.1 x level, in `help` only |
+| Benches | `PATIENCE` + 10 x level |
+| Street lamps | `OFFLINE_CAP` + 2 hours x level |
+| Signed instrument | A fifth grade worth 6, for the shop's musician's favorite only, once it is Custom and they have skill 5. `tidy(gradeCost x 27)`. On stage it counts as grade 4, so 1 more Sound |
+
+### Found in the code
+
+- `SPOTS_FOR_SALE`, `GRADES` and `MAX_GRADE` are used by saves and goals. A fifth grade must not make *Maxed* wrong for the other 16 products, and `parseSave` limits grades for shelves and for members.
+- `isBroke`, `visitorsFor`, `rushDelivery`, the *Skip waits* button and the roadie's panel all look at `d.order` alone. Each needs the second one.
+- `AwaySheet` says "after 4 hours", and `crates` in the away report is 0 where staff unpacked.
+- `scene.staff` holds random looks. Hired or not, it should show the person from the table.
+- The street canvas has a keyboard button for everything on it, in `.keys` in `App.tsx`. The clerks and the kiosk need one, and so do the amps and posters in the garage.
+- `bounds` in `street.ts` starts at the garage. The kiosk needs about 72 more to its left.
+
+### The pictures and the prototype
+
+- `screens.ts` draws the pictures, and `staff.ts` has the eight people. Both are good starting points: move `staff.ts` to `src/content/`, and the little pictures into `src/art/sprites.ts`.
+- `prototype.diff` is a rough version of the rules and robots, never meant to ship. It exists so the numbers can be repeated. In a **copy** of the project from this commit:
+
+```
+git apply docs/upgrades/prototype.diff
+MAXL=0 npx vite-node tools/var.ts 0 "" plan    # plays constantly, helps
+MAXL=0 npx vite-node tools/var.ts 1 "" plan    # plays constantly, never helps
+npx vite-node tools/var.ts 4 "" plan           # 10 minutes, then 3 every 45
+npx vite-node tools/var.ts 5 "" plan           # 10 minutes, then 8 three times a day
+npx vite-node tools/var.ts 0 on today          # the same player without any of it
+npx vite-node tools/prices.ts                  # every price
+```
+
+`MAXL=0` stops constant players from buying training, which does nothing for them. The real robots need the same rule, and the fourth player should join `BOTS`.

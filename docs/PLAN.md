@@ -140,7 +140,7 @@ Every venue starts at 1 star. Four stars opens the next one, and venues themselv
 ### Tours run in the background
 
 1. The player picks a route and sends the band. Longer routes pay more and unlock with fame.
-2. The band is away, so shows and instrument swaps wait. The shop, songwriting and auditions carry on.
+2. The band is away, so shows and instrument swaps wait. The shop and songwriting carry on.
 3. A small timer stays on the shop screen. Funny postcards arrive along the way and never need an answer.
 4. The bus parks outside when they return. Tap it to collect the cash and fame.
 
@@ -155,8 +155,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
 | 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | One extra star for hitting 6 notes in 10 |
-| 2 | **Audition** | Repeat a candidate's short riff from memory | More candidates and better stats |
-| 3 | **Flea market** | Dig through a junk table with limited taps, using clues to spot the treasure | Better chance of a rare find |
+| 2 | **Flea market** | Dig through a junk table with limited taps, using clues to spot the treasure | Better chance of a rare find |
 
 Songs are stored as note data from the start, so custom song playback can be added later without redoing them.
 
@@ -266,8 +265,10 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Planned, waiting for the owner*
-- Stage 2 venues, more members with each shop, audition minigame, lineup bonuses
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Approved, next to build*
+- Stage 2 venues, one musician with each shop. *Built*
+- Lineup bonuses
+- The audition minigame is dropped: there are no candidates to choose between any more
 - Come soon after the music club: cash piles up from there
 
 ### M4: treasures and tours
