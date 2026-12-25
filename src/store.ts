@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'preact/hooks';
-import { setSound } from './audio/sound.ts';
+import { hush, onMusicChange, setMusic } from './audio/music.ts';
+import { setSound, START_VOLUME } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { AwayReport } from './sim/advance.ts';
@@ -46,7 +47,9 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); retu
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band',
-  sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true,
+  sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
+  /** How loud, 0 to 1. 0 is off. */
+  sound: START_VOLUME, music: START_VOLUME,
   /** Playtest only: how many game seconds pass per real second. */
   speed: 1,
   /** False when this browser refuses to store the save. */
@@ -63,20 +66,24 @@ function loadSave(): State | null {
 }
 
 export let state: State = loadSave() ?? newGame(Date.now());
-try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = v.sound !== false; } catch { /* defaults */ }
-setSound(ui.sound);
+/** Before there were sliders, sound was only on or off. */
+const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
+try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); } catch { /* defaults */ }
+setSound(ui.sound); setMusic(ui.music);
 
 const listeners = new Set<() => void>();
 export const notify = () => listeners.forEach(f => f());
+onMusicChange(notify);
 export function useGame() { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); listeners.add(f); return () => { listeners.delete(f); }; }, []); return state; }
 
 export function save() { ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
-export function saveSettings() { setSound(ui.sound); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound })); }
+export function saveSettings() { setSound(ui.sound); setMusic(ui.music); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound, music: ui.music })); }
 export function replaceState(s: State) { state = s; save(); notify(); }
 /** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
 export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }
 
-export function open(sheet: Sheet | null) { ui.sheet = sheet; if (sheet) ui.toast = ''; notify(); }
+/** Songwriting and repairs are played by ear, so the music makes room for them. */
+export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind == 'jam' || sheet?.kind == 'fix'); if (sheet) ui.toast = ''; notify(); }
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
