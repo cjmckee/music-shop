@@ -3,9 +3,12 @@ import '@fontsource/jersey-10/latin-400.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
 import './styles.css';
+import { wakeMusic } from './audio/music.ts';
 import { wake } from './audio/sound.ts';
 import { App } from './ui/App.tsx';
 
 addEventListener('pointerdown', wake, true);
 addEventListener('keydown', wake, true);
+// a finger going down is not yet a tap to a browser, so music waits for it to lift
+for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, wakeMusic, true);
 render(<App />, document.getElementById('app')!);

@@ -1,7 +1,8 @@
 // Chiptune sounds made with Web Audio. Browsers only allow sound after the first tap.
 let ac: AudioContext | undefined, on = true;
 export const setSound = (v: boolean) => { on = v; };
-export function wake() { try { ac ??= new AudioContext(); if (ac.state == 'suspended') void ac.resume(); } catch { /* no audio here */ } }
+/** iPhones have a third state, interrupted, after a call or another app. */
+export function wake() { try { ac ??= new AudioContext(); if (ac.state != 'running') ac.resume().catch(() => {}); } catch { /* no audio here */ } return ac; }
 
 export function tone(midi: number, length = .12, type: OscillatorType = 'square', volume = .05, delay = 0) {
   if (!on || !ac) return;

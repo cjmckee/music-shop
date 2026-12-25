@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { nextTrack, nowPlaying, playTrack, previousTrack, wakeMusic } from '../audio/music.ts';
 import { sfx, wake } from '../audio/sound.ts';
+import { CREDIT, TRACKS } from '../content/music.ts';
 import { KIOSK } from '../content/extras.ts';
 import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
@@ -141,12 +143,25 @@ export function AwaySheet({ report: r }: { report: AwayReport }) {
     <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's' : ''} to unpack. ` : ''}{r.capped ? `The cat closed up after ${r.hours} hours.` : line}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
 }
 
+const Skip = ({ back, onClick }: { back?: boolean; onClick: () => void }) => <button class="skip" aria-label={back ? 'Previous song' : 'Next song'} onClick={onClick}><svg viewBox="0 0 9 9" width="27" height="27" aria-hidden="true"><path d="M1 0h1v1h1v1h1v1h1v1h1V0h2v9H6V5H5v1H4v1H3v1H2v1H1z" fill="currentColor" transform={back ? 'matrix(-1 0 0 1 9 0)' : undefined} /></svg></button>;
+function Music() {
+  const now = nowPlaying(), [all, setAll] = useState(false);
+  return <>
+    {now && <div class="row song"><Skip back onClick={previousTrack} /><div><small>Now playing {TRACKS.indexOf(now) + 1}/{TRACKS.length}</small><h3 id="song" aria-live="polite">{now.title}</h3><small>{CREDIT.artist}</small></div><Skip onClick={nextTrack} /></div>}
+    <p class="credit">Music by {CREDIT.artist} (<a href={CREDIT.siteUrl} target="_blank" rel="noopener noreferrer">{CREDIT.site}</a>), licensed under <a href={CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer">{CREDIT.license}</a>. {CREDIT.changes}</p>
+    {now && <button class="btn alt wide" aria-expanded={all} onClick={() => { sfx.tap(); setAll(!all); }}>{all ? 'Hide songs' : 'Choose a song'}</button>}
+    {now && all && <div class="songs" role="group" aria-label="Songs">{TRACKS.map(t => <button key={t.id} aria-pressed={t == now} onClick={() => playTrack(t.id)}>{t.title}</button>)}</div>}
+  </>;
+}
+
 export function SettingsSheet() {
   const [code, setCode] = useState(''), [mine, setMine] = useState(''), [sure, setSure] = useState<'load' | 'reset' | null>(null), box = useRef<HTMLTextAreaElement>(null);
   const copy = async () => { const c = toCode(state); setMine(c); try { await navigator.clipboard.writeText(c); toast('Save code copied.'); } catch { setTimeout(() => box.current?.select()); toast('Select the code and copy it.'); } };
   const loaded = code.trim() ? fromCode(code) : null;
   return <><Title>Settings</Title>
-    <button class="btn alt wide" aria-pressed={ui.sound} onClick={() => { ui.sound = !ui.sound; saveSettings(); wake(); sfx.coin(); open(ui.sheet); }}>Sound is {ui.sound ? 'on' : 'off'}</button>
+    <div class="two"><button class="btn alt" aria-pressed={ui.sound} onClick={() => { ui.sound = !ui.sound; saveSettings(); wake(); sfx.coin(); open(ui.sheet); }}>Sound is {ui.sound ? 'on' : 'off'}</button>
+      <button class="btn alt" aria-pressed={ui.music} onClick={() => { ui.music = !ui.music; saveSettings(); wakeMusic(); sfx.tap(); open(ui.sheet); }}>Music is {ui.music ? 'on' : 'off'}</button></div>
+    <Music />
     {!ui.saving && <p class="warn">This browser is not letting the game save. Copy a save code.</p>}
     <h3>Move to another device</h3>
     <button class="btn wide" onClick={copy}>Copy save code</button>{mine && <textarea ref={box} readOnly rows={3} value={mine} aria-label="Your save code" />}

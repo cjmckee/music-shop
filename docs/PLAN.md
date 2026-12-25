@@ -20,7 +20,7 @@ You run a small instrument shop. You stock it, help customers and build more sho
 | Band | One band, player-named, any mix of instruments |
 | Prestige | Not in the first version, but the save format leaves room |
 | Money | No ads, no purchases |
-| Art and audio | Original pixel art and chiptune, both made in code. Custom song playback comes later |
+| Art and audio | Original pixel art and chiptune sound effects, both made in code. Background songs are by Tim Kulig (CC BY 4.0, credited in Settings). Custom song playback comes later |
 | Platform | Mobile-first web game in portrait, saved on the device, with export/import codes |
 
 ## The core loop

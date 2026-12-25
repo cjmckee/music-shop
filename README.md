@@ -22,6 +22,7 @@ Every push to `main` is tested, built without those buttons and put on GitHub Pa
 - `src/art/`: sprites, drawn in code. Every product and department id needs one.
 - `src/scene/`: the street, customers, camera and the inside of the garage.
 - `src/ui/`: menus. `src/game.ts` connects taps to the rules, and `src/store.ts` holds the running game.
+- `src/content/music.ts`: the background songs and their credit. The files are in `public/music/`, and `src/audio/music.ts` plays them.
 - `docs/ADDING_A_SHOP.md`: how to add the next building.
 - `docs/mockup/`: the early prototype. Reference only.
 

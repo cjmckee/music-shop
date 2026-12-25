@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from 'preact/hooks';
+import { onMusicChange, setMusic } from './audio/music.ts';
 import { setSound } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
@@ -46,7 +47,7 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); retu
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band',
-  sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true,
+  sheet: null as Sheet | null, toast: '', pops: [] as Pop[], sound: true, music: true,
   /** Playtest only: how many game seconds pass per real second. */
   speed: 1,
   /** False when this browser refuses to store the save. */
@@ -63,15 +64,16 @@ function loadSave(): State | null {
 }
 
 export let state: State = loadSave() ?? newGame(Date.now());
-try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = v.sound !== false; } catch { /* defaults */ }
-setSound(ui.sound);
+try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = v.sound !== false; ui.music = v.music !== false; } catch { /* defaults */ }
+setSound(ui.sound); setMusic(ui.music);
 
 const listeners = new Set<() => void>();
 export const notify = () => listeners.forEach(f => f());
+onMusicChange(notify);
 export function useGame() { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); listeners.add(f); return () => { listeners.delete(f); }; }, []); return state; }
 
 export function save() { ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
-export function saveSettings() { setSound(ui.sound); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound })); }
+export function saveSettings() { setSound(ui.sound); setMusic(ui.music); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound, music: ui.music })); }
 export function replaceState(s: State) { state = s; save(); notify(); }
 /** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
 export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }

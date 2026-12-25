@@ -168,3 +168,10 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .blow.trombone .stuck{transform:translate(calc(6px + var(--out,0)*44px),-24px)}.blow.trombone:not(.out) .stuck{clip-path:inset(0 0 0 calc(66px - var(--out,0)*44px))}.blow.trombone.out .stuck{transform:translate(84px,-34px) rotate(20deg)}
 .meter.push{margin:0}.meter.push span{height:16px;border-radius:8px}.meter.push i{background:var(--gold)}
 @media(max-height:640px){.band h2{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* music */
+#sheet .song{grid-template-columns:48px minmax(0,1fr) 48px;padding:6px;text-align:center}.song h3{overflow-wrap:anywhere}
+.skip{display:grid;place-items:center;height:48px;border:3px solid var(--line);border-radius:10px;background:#fff}.skip:active{transform:translateY(2px)}
+.songs{display:grid;gap:6px}.songs button{min-height:44px;padding:6px 12px;border:3px solid var(--line);border-radius:10px;background:var(--tint);font:400 23px/1.1 var(--px);text-align:left;overflow-wrap:anywhere}.songs [aria-pressed=true]{background:var(--ink);color:#fff}
+.credit{font-size:14px;color:var(--soft);text-align:center;text-wrap:balance}
+/* taller to a finger than it looks, without spreading the lines */
+.credit a{position:relative;padding:13px 4px;margin:0 -4px;color:inherit;white-space:nowrap}
