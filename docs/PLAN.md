@@ -44,7 +44,7 @@ There are only two main numbers:
 - Each building is a **department** with three product slots.
 - Eight shops in the first version: Strings, Percussion, Brass, Woodwind, Keys, Electronic, Folk, Orchestra. [docs/SHOPS.md](SHOPS.md) has the building, items and repair for each. All eight are built.
 - The garage at the left end becomes the band's rehearsal room. Repairs happen at each shop, not in a workshop of their own.
-- The player swipes along the street and taps a shop to manage it. Yellow arrows point to customers and crates off screen.
+- The player swipes along the street and taps a shop to manage it. A bubble at the edge of the screen points to customers and crates off screen. It shows the first item of the shop to go to, and how much else is waiting on that side. Whoever gives up first goes first, and the bubble turns yellow, then red, with them. Tapping it goes there.
 - The next lot shows the outline and price of the shop to come. Venues can open on the same street later.
 
 ### Stock

@@ -60,6 +60,8 @@ function bubble(g: G, x: number, y: number, inside: string, color = '#fff') {
   R(g, x - 10, y - 21, 20, 18, INK); R(g, x - 11, y - 20, 22, 16, INK); R(g, x - 10, y - 20, 20, 16, color); R(g, x - 2, y - 4, 4, 3, INK); R(g, x - 1, y - 4, 2, 2, color);
   if (inside.length > 1) g.drawImage(art(inside), x - 8, y - 20, 16, 16); else text(g, inside, x, y - 11.5, 18, '#d63d3f');
 }
+/** The color of a bubble warms up as patience runs out. left: the share of it that remains. */
+const mood = (left: number, calm: string) => left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : calm;
 function sign(g: G, label: string, price: string, x: number, y: number, w: number, color: string) { R(g, x - w / 2, y, w, 40, INK); R(g, x - w / 2 + 2, y + 2, w - 4, 36, color); R(g, x - 2, y + 40, 5, 34, INK); text(g, label, x, y + 13, 13); text(g, price, x, y + 27, 13, '#ffe08a'); }
 function notes(f: Frame, x: number, y: number, n = 3) { const { g } = f; for (let i = 0; i < n; i++) { const q = f.still ? i / n : (f.time * .45 + i / n) % 1; g.globalAlpha = 1 - q; g.drawImage(art('note'), Math.round(x + i * 10 - 14 + Math.sin(q * 6) * 4), Math.round(y - q * 34), 14, 14); } g.globalAlpha = 1; }
 
@@ -78,6 +80,29 @@ function backdrop(f: Frame, gy: number) {
 
 /** Something in the garage wants a tap: a strange noise, or a van full of money. */
 const garageCalls = (s: State) => bandWaiting(s) || s.band?.show?.left == 0;
+
+/** Someone or something off screen that needs the player. lot: where to go, -1 for the garage. left: the share of patience that remains, 1 for things that can wait. more: how much else waits on that side. */
+export interface Call { lot: number; left: number; more: number }
+/** What to point at on one side of the screen, which shows the street from cam to cam + w. Whoever gives up first goes first, then whatever is nearest. */
+export function callFrom(s: State, crowd: Crowd, side: -1 | 1, cam: number, w: number): Call | null {
+  const hidden = (x: number) => side < 0 ? x < cam : x > cam + w, all: { lot: number; x: number; seconds: number; left: number }[] = [];
+  for (const a of crowd.actors) if (a.mode == 'ask' && hidden(a.x)) all.push({ lot: a.dept, x: a.x, seconds: a.limit - a.wait, left: 1 - a.wait / a.limit });
+  s.depts.forEach((d, lot) => d.shelves.forEach((sh, j) => { const x = lot * LOT + vanX(j); if (sh.crate && hidden(x)) all.push({ lot, x, seconds: Infinity, left: 1 }); }));
+  if (side < 0 && garageCalls(s) && hidden(GARAGE + 64)) all.push({ lot: -1, x: GARAGE + 64, seconds: Infinity, left: 1 });
+  if (!all.length) return null;
+  const { lot, left } = all.reduce((a, b) => b.seconds < a.seconds || (b.seconds == a.seconds && (b.x - a.x) * side < 0) ? b : a);
+  return { lot, left, more: all.length - 1 };
+}
+/** A bubble at the edge of the screen, pointing off it, with the first thing that shop sells, or a note for the garage. */
+function callBubble(f: Frame, side: -1 | 1, { lot, left, more }: Call, y: number) {
+  const { g, w } = f, x = side < 0 ? 7 : w - 35, color = mood(left, lot < 0 ? '#a06bf0' : '#fff');
+  R(g, x + 1, y, 26, 28, INK); R(g, x, y + 1, 28, 26, INK); R(g, x + 1, y + 1, 26, 26, color);
+  // the pointer grows out of the side
+  for (let q = 0; q < 6; q++) { const at = side < 0 ? x - q : x + 27 + q; R(g, at, y + 8 + q, 1, 12 - q * 2, INK); if (q < 5) R(g, at, y + 9 + q, 1, 10 - q * 2, color); }
+  g.drawImage(lot < 0 ? art('note') : art(deptDef(f.state.depts[lot]!).products[0]!.id), x + 2, y + 2);
+  if (more) { const wide = more > 9 ? 20 : 15, at = side < 0 ? x + 32 - wide : x - 4; R(g, at + 1, y + 20, wide - 2, 13, INK); R(g, at, y + 21, wide, 11, INK); text(g, '+' + more, at + wide / 2, y + 27, 13); }
+  f.hits.push([side < 0 ? 0 : w - 42, y - 6, 42, 44, () => f.taps.glide(lot)]);
+}
 
 /** Shut until fame level 5. Then eyes in the dark, and after that the band's home. A sign says where they are playing. */
 function garage(f: Frame, x: number, gy: number) {
@@ -184,18 +209,10 @@ export function drawStreet(f: Frame) {
   const standing = (a: Actor) => a.mode == 'look' || a.mode == 'ask', depth = (a: Actor) => a.mode == 'look' ? 6 : standing(a) ? 9 : 11 + a.lane;
   for (const a of [...crowd.actors].sort((a, b) => depth(a) - depth(b))) { const x = X(a.x); if (x > -20 && x < w + 20) customer(f, a, x, gy + depth(a)); }
   for (const a of crowd.actors) if (a.mode == 'ask') {
-    // the bubble warms up as their patience runs out
-    const x = X(a.x), left = 1 - a.wait / a.limit, color = left < .15 ? '#ffb0a5' : left < .4 ? '#ffe08a' : a.visitor ? '#fff3b8' : a.kind == 'fix' ? '#a06bf0' : '#fff';
+    const x = X(a.x), color = mood(1 - a.wait / a.limit, a.visitor ? '#fff3b8' : a.kind == 'fix' ? '#a06bf0' : '#fff');
     bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.visitor ? 'star' : a.kind == 'fix' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
   }
   hits.push(...f.crateHits);
-  // arrows towards things waiting off screen
-  for (const side of [-1, 1] as const) {
-    const lots = s.depts.map((d, i) => ({ i, n: crowd.actors.filter(a => a.dept == i && a.mode == 'ask').length + d.shelves.filter(x => x.crate).length })).filter(l => l.n && (side < 0 ? X(l.i * LOT) + 110 < 0 : X(l.i * LOT) + 50 > w));
-    // gliding to lot -1 stops at the garage
-    if (side < 0 && garageCalls(s) && X(GARAGE + 4) + 60 < 0) lots.unshift({ i: -1, n: 1 });
-    if (!lots.length) continue;
-    const near = side < 0 ? lots.at(-1)! : lots[0]!, x = side < 0 ? 3 : w - 33, y = Math.max(40, gy - 108); R(g, x, y, 30, 22, INK); R(g, x + 1, y + 1, 28, 20, GOLD); R(g, x + 1, y + 18, 28, 3, '#e08a1e');
-    for (let q = 0; q < 6; q++) R(g, side < 0 ? x + 4 + q : x + 25 - q, y + 10 - q, 1, q * 2 + 1, INK); text(g, String(lots.reduce((a, l) => a + l.n, 0)), side < 0 ? x + 19 : x + 11, y + 10, 15, INK); hits.push([x - 4, y - 6, 38, 34, () => taps.glide(near.i)]);
-  }
+  // bubbles that point to whatever is waiting off screen
+  for (const side of [-1, 1] as const) { const call = callFrom(s, crowd, side, f.cam, w); if (call) callBubble(f, side, call, Math.max(40, gy - 111)); }
 }
