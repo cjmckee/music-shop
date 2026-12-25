@@ -3,7 +3,7 @@ import { NO_KIOSK, type GearId, type KioskId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface ShelfState {
   open: boolean;
@@ -54,6 +54,8 @@ export interface BandState {
   venues: number;
   /** The best ones written so far, best first. The first few are the setlist. */
   songs: { name: string; stars: number }[];
+  /** Genres played so far, by id. The player only knows the names of these. */
+  genres: string[];
   /** Stars are settled when they leave. Everything is paid on collecting. */
   show: (Timer & { venue: string; stars: number }) | null;
   writing: Timer | null;

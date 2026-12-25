@@ -4,6 +4,7 @@ import {
 import { DEPARTMENTS } from '../content/departments.ts';
 import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
+import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
@@ -23,7 +24,7 @@ export function formBand(s: State, typed: string): boolean {
   const name = cleanName(typed);
   if (!bandWaiting(s) || !name) return false;
   s.band = {
-    name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }],
+    name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }], genres: [],
     show: null, writing: null, gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
@@ -52,9 +53,15 @@ export function sound(b: BandState, crowd = 0): number {
 
 export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd); return v.sound.filter(need => n >= need).length; };
 
-/** What a show with this many stars pays, with the charm and quirks of whoever is on stage. */
+/** The genre of whoever is on stage. Only the biggest counts, and of two that are as big, one that is still to be found. */
+export function playing(b: BandState): Genre | null {
+  const on = onStage(b).map(m => m.product), rank = (g: Genre) => g.plays.length * 2 + (b.genres.includes(g.id) ? 0 : 1);
+  return GENRES.filter(g => g.plays.every(p => on.includes(p))).sort((x, y) => rank(y) - rank(x))[0] ?? null;
+}
+
+/** What a show with this many stars pays, with the genre, and the charm and quirks of whoever is on stage. */
 export function reward(b: BandState, v: Venue, stars: number): { cash: number; fame: number } {
-  const on = onStage(b).map(m => MEMBERS[m.id]!), k = 1 + STAR_BONUS * (stars - 1), add = (f: (m: typeof on[number]) => number) => on.reduce((n, m) => n + f(m), 0);
+  const on = onStage(b).map(m => MEMBERS[m.id]!), g = playing(b), k = (1 + STAR_BONUS * (stars - 1)) * (1 + (g ? genrePay(g) : 0)), add = (f: (m: typeof on[number]) => number) => on.reduce((n, m) => n + f(m), 0);
   return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0))) * (1 + POSTER_FAME * b.gear.posters)) };
 }
 
@@ -70,13 +77,13 @@ export function play(s: State, venue: string): boolean {
   return true;
 }
 
-export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null }
+export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null }
 
 /** Everything a show brings is given here, so nothing is missed while away. */
 export function collectShow(s: State): ShowResult | null {
   const b = s.band, show = b?.show;
   if (!b || !show || show.left > 0) return null;
-  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), improved: string[] = [], on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
+  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, improved: string[] = [], on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
   for (const m of on) {
     const before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * coach;
     while (m.skill < MAX_SKILL && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
@@ -87,8 +94,8 @@ export function collectShow(s: State): ShowResult | null {
   if (stars >= RUSH_STARS) b.rush = rush = { products: [...new Set(on.map(m => m.product))], left: RUSH_SECONDS * on.reduce((n, m) => n * (MEMBERS[m.id]!.quirk.rush ?? 1), 1) };
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
-  s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null;
-  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened };
+  s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; if (found) b.genres.push(found.id);
+  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found };
 }
 
 // ---- Songs ----
@@ -186,6 +193,48 @@ export function trade(s: State, one: string, other: string): boolean {
   const a = b.members[i]!, c = b.members[j]!; [a.stage, c.stage] = [c.stage, a.stage]; b.members[i] = c; b.members[j] = a;
   return true;
 }
+
+// ---- Genres ----
+
+/** Genres the open shops can play, newest first. */
+export const genresFor = (s: State): Genre[] => { const sold = s.depts.flatMap((_, i) => DEPARTMENTS[i]!.products.map(p => p.id)); return GENRES.filter(g => g.plays.every(p => sold.includes(p))).reverse(); };
+
+export interface Part { id: string; product: string; grade: number }
+/** The best of this product someone could play now: from their shelf, or already in their hands. */
+export function partFor(s: State, product: string, held: string | null = null): Part | null {
+  const m = s.band?.members.find(m => canPlay(m.id, product)); if (!m) return null;
+  const grades = [...(m.product == product ? [m.grade] : []), ...choices(s, m.id, held).filter(c => c.product == product).map(c => c.grade)];
+  return grades.length ? { id: m.id, product, grade: Math.max(...grades) } : null;
+}
+
+/**
+ * The strongest stage that plays this genre, or the strongest of all without one. Null when somebody, something or a spot is missing.
+ * Nobody joins who would turn it into another genre, so the player gets what they asked for.
+ */
+export function lineup(s: State, genre: Genre | null, held: string | null = null): Part[] | null {
+  const b = s.band; if (!b) return null;
+  const parts = (genre?.plays ?? []).flatMap(p => partFor(s, p, held) ?? []), crowd = VENUES[b.venues - 1]!.crowd;
+  if (parts.length < (genre?.plays.length ?? 0) || parts.length > b.spots) return null;
+  const as = (ps: Part[]): BandState => ({ ...b, members: ps.map(p => ({ ...find(b, p.id)!, ...p, stage: true })) });
+  while (parts.length < b.spots) {
+    const more = b.members.filter(m => !parts.some(p => p.id == m.id)).flatMap(m => [m.product, ...choices(s, m.id, held).map(c => c.product)].map(p => partFor(s, p, held)!))
+      .map(p => ({ p, band: as([...parts, p]) })).filter(x => !genre || playing(x.band) == genre).map(x => ({ p: x.p, sound: sound(x.band, crowd) })).sort((x, y) => y.sound - x.sound)[0];
+    if (!more) break; parts.push(more.p);
+  }
+  return parts;
+}
+
+/** Puts these people on stage with these instruments, and everyone else on the sofa. */
+export function arrange(s: State, parts: Part[] | null, held: string | null = null): boolean {
+  const b = s.band; if (!canChange(b) || !parts?.length) return false;
+  for (const p of parts) { const m = find(b, p.id)!; if (m.product != p.product || m.grade != p.grade) give(s, p.id, p.product, held); }
+  for (const m of b.members) m.stage = parts.some(p => p.id == m.id);
+  return true;
+}
+
+/** A genre they have played before, with one tap. */
+export const canSetUp = (s: State, id: string, held: string | null = null) => canChange(s.band) && s.band.genres.includes(id) && playing(s.band)?.id != id && !!lineup(s, GENRE[id]!, held);
+export const setUp = (s: State, id: string, held: string | null = null): boolean => canSetUp(s, id, held) && arrange(s, lineup(s, GENRE[id]!, held), held);
 
 /** A spot with nobody to stand on it would be money wasted. */
 export const wantsSpot = (b: BandState) => b.members.length > b.spots;

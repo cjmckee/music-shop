@@ -26,6 +26,7 @@ export type Sheet =
   | { kind: 'spot' }
   /** What can be bought for the garage. */
   | { kind: 'gear' }
+  | { kind: 'genres' }
   | { kind: 'kiosk' }
   /** Someone came with a new shop. */
   | { kind: 'joined'; id: string }

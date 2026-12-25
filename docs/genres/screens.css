@@ -1,6 +1,1 @@
 #shade{background:#2b214055}
-.genre{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:3px solid var(--line);border-radius:10px;background:var(--tint);text-align:left}
-.genre>b{flex:1;font:400 23px/1 var(--px)}
-.genre.lit,.style.lit{background:#e9dcff}
-.bonus{display:inline-flex;align-items:center;gap:5px}.bonus b{font:400 23px/1 var(--px);color:var(--ink)}.bonus i{display:grid;color:var(--fame)}.bonus svg{width:17px;height:17px}
-.plays{display:grid;grid-template-columns:30px 30px;gap:2px;place-content:center;width:62px;min-height:62px}

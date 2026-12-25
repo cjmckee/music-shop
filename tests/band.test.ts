@@ -4,6 +4,7 @@ import { canBeSigned, hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { GEAR } from '../src/content/extras.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
+import { GENRES } from '../src/content/genres.ts';
 import { BAND_GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { GRADES, SIGNED } from '../src/content/grades.ts';
@@ -194,7 +195,7 @@ describe('band goals', () => {
   it('can all be finished, and count work already done', () => {
     const s = start(8), done: string[] = []; s.band.venues = VENUES.length; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
     step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, false); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
-    until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
+    expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 1 }); s.band.genres = ['picnic']; step(); until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 5 }); s.band.genres = GENRES.map(g => g.id); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
   });
 });
 

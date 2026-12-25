@@ -1,6 +1,7 @@
 import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
+import { GENRE } from '../content/genres.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE, SIGNED } from '../content/grades.ts';
@@ -44,6 +45,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   10: old => ({ ...old, v: 11, kiosk: {}, goal: later(old.goal, 20) }),
   // 12: signed instruments, and a goal to get one in forty-third place
   11: old => ({ ...old, v: 12, goal: later(old.goal, 42) }),
+  // 13: genres, with a goal for the band to find one in sixth place, five in thirteenth, and all of them at the end
+  12: old => ({ ...old, v: 13, band: old.band && { ...old.band, genres: [], goal: [5, 12].reduce((n, at) => n >= at ? n + 1 : n, old.band.goal) } }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -80,7 +83,7 @@ function parseBand(b: any): BandState | null {
     songs: sortSongs(list(b.songs).filter(x => typeof x?.name == 'string').map(x => ({ name: x.name, stars: whole(x.stars, 1, 5) }))),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5) } : null,
     writing: b.writing ? timer(b.writing) : null,
-    gear: levels(GEAR, b.gear),
+    genres: unique(b.genres, GENRE), gear: levels(GEAR, b.gear),
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
     goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts) },
   };

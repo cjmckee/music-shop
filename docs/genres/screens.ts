@@ -13,7 +13,7 @@ import { VENUES } from '../../src/content/venues.ts';
 import { reward, sound, starsAt } from '../../src/sim/band.ts';
 import { arrive } from '../../src/sim/roster.ts';
 import { newDept, newGame, type State } from '../../src/sim/state.ts';
-import { GENRES, type Genre } from './genres.ts';
+import { GENRES, type Genre } from '../../src/content/genres.ts';
 
 /** A record. Gray while nothing is playing. */
 const record = (label: string) => sprite(24, 24, (p: Pen) => { p.e(12, 12, 10, 10, '#2b2140'); p.e(12, 12, 7.5, 7.5, '#4a3f5c'); p.e(12, 12, 6.5, 6.5, '#2b2140'); p.e(12, 12, 3.6, 3.6, label); p.r(11, 11, 2, 2, '#fff'); }).toDataURL();
@@ -33,7 +33,7 @@ const band = (plays: string[], spots: number): State => {
   const s = newGame(0); s.fame = 2_400_000; s.depts = DEPARTMENTS.slice(0, 7).map(d => { const x = newDept(d.id, 9); x.shelves.forEach(sh => { sh.open = true; }); return x; });
   const who = ['dot', 'moe', 'gus', 'wim', 'cosima', 'vee', 'fergus'], on = ['cosima', 'gus', 'vee', 'fergus', 'dot'].slice(0, spots);
   const all = who.map(id => { const m = { ...arrive(id, on.includes(id)), grade: 3, skill: 5 }, mine = DEPARTMENTS.find(d => d.products.some(p => p.id == m.product))!; m.product = plays.find(p => mine.products.some(x => x.id == p)) ?? m.product; return m; });
-  s.band = { name: 'Slightly Flat', members: all, spots, slots: 3, venues: 6, songs: SONGS.map(([name, stars]) => ({ name, stars })), show: null, writing: null, gear: { bus: 2, amps: 4, posters: 2 }, rush: null, goal: 9, stats: { shows: 30, songs: 12, gifts: 9 } };
+  s.band = { name: 'Slightly Flat', members: all, spots, slots: 3, venues: 6, genres: [], songs: SONGS.map(([name, stars]) => ({ name, stars })), show: null, writing: null, gear: { bus: 2, amps: 4, posters: 2 }, rush: null, goal: 9, stats: { shows: 30, songs: 12, gifts: 9 } };
   return s;
 };
 const garage = (plays: string[]) => (c: HTMLCanvasElement) => new Garage(c, { member() {}, spot() {}, box() {}, sofa() {}, gear() {} }).draw(band(plays, 5));
@@ -50,7 +50,7 @@ interface Screen { cash: string; level: number; plays: string[]; genre: Genre | 
 const SCREENS: Record<string, Screen> = {
   band: { cash: '$1,240,000', level: 21, plays: swamp.plays, genre: swamp },
   genres: { cash: '$1,240,000', level: 21, plays: swamp.plays, genre: swamp, over: sheet(title('Genres') + `<h3>While they are on stage</h3><div class="ladder">${GENRES.slice(0, 10).reverse().map(genre).join('')}</div>`) },
-  review: { cash: '$1,324,000', level: 21, plays: swamp.plays, genre: swamp, over: sheet(`<h2>The band is back!</h2><div class="center">${stars(starsAt(band(swamp.plays, 5).band!, HALL), 44)}</div><div class="say">"The frogs left early. They had notes."<br><small>The town clerk</small></div><div class="gain"><div class="pay">+$${Math.round(hall.cash * 1.2).toLocaleString('en-US')}</div><div class="pay"><em class="time">+${FAME}${Math.round(hall.fame * 1.2).toLocaleString('en-US')}</em></div></div><div class="row fresh">${img(RECORD, 48)}<div><h3>${swamp.name}</h3>${pay(swamp)}</div><b>New!</b></div><button class="btn wide">Unload the van</button>`) },
+  review: { cash: '$1,324,000', level: 21, plays: swamp.plays, genre: swamp, over: sheet(`<h2>The band is back!</h2><div class="center">${stars(starsAt(band(swamp.plays, 5).band!, HALL), 44)}</div><div class="say">"The frogs left early. They had notes."<br><small>The town clerk</small></div><div class="gain"><div class="pay">+$${hall.cash.toLocaleString('en-US')}</div><div class="pay"><em class="time">+${FAME}${Math.round(hall.fame).toLocaleString('en-US')}</em></div></div><div class="row fresh">${img(RECORD, 48)}<div><h3>${swamp.name}</h3>${pay(swamp)}</div><b>New!</b></div><button class="btn wide">Unload the van</button>`) },
 };
 
 async function show() {

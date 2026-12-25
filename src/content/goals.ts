@@ -1,6 +1,7 @@
 // One goal is shown at a time. The list is the tutorial first and a source of rewards later.
 // 'count' goals start counting when they appear. The others look at the shop, so work already done counts.
 
+import { GENRES } from './genres.ts';
 import { SHOPS } from './shops.ts';
 
 export type GoalTest =
@@ -84,22 +85,28 @@ export type BandTest =
   /** This many people in the band. */
   | { kind: 'members'; n: number }
   /** Anything for the garage. */
-  | { kind: 'gear' };
+  | { kind: 'gear' }
+  /** This many different genres played. */
+  | { kind: 'genres'; n: number };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
+const RECORD = 'Tap the record to see which instruments go together.';
 export const BAND_GOALS: BandGoal[] = [
   { text: 'Play your first show', hint: 'Tap Play a show.', test: { kind: 'count', stat: 'shows' }, cash: 500, fame: 20 },
   { text: 'Write a song', hint: 'Tap Write a song.', test: { kind: 'count', stat: 'songs' }, cash: 600, fame: 25 },
   { text: 'Give someone a better instrument', hint: 'Tap someone in the band.', test: { kind: 'count', stat: 'gifts' }, cash: 600, fame: 25 },
   { text: 'Get 4 stars at the shop floor', hint: BETTER, test: { kind: 'venue', id: 'floor' }, cash: 800, fame: 40 },
   { text: 'Get 4 stars at the backyard party', hint: BETTER, test: { kind: 'venue', id: 'yard' }, cash: 1500, fame: 60 },
+  { text: 'Find a genre', hint: RECORD, test: { kind: 'genres', n: 1 }, cash: 1500, fame: 60 },
   { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
   { text: 'Buy something for the garage', hint: 'Tap the amps.', test: { kind: 'gear' }, cash: 2000, fame: 80 },
   { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
   { text: 'Get 4 stars at the music club', hint: BETTER, test: { kind: 'venue', id: 'club' }, cash: 30000, fame: 3000 },
+  { text: 'Find 5 genres', hint: RECORD, test: { kind: 'genres', n: 5 }, cash: 30000, fame: 3000 },
   { text: 'Get 4 stars at the town hall', hint: BETTER, test: { kind: 'venue', id: 'hall' }, cash: 150000, fame: 10000 },
   { text: 'Get 4 stars at the county fair', hint: BETTER, test: { kind: 'venue', id: 'fair' }, cash: 500000, fame: 30000 },
+  { text: `Find all ${GENRES.length} genres`, hint: RECORD, test: { kind: 'genres', n: GENRES.length }, cash: 1000000, fame: 60000 },
 ];

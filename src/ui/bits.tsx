@@ -13,6 +13,8 @@ export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0
 const FameIcon = () => <svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M4 0h1v2h1v1h3v1H8v1H7v2h1v2H7V8H6V7H3v1H2v1H1V7h1V5H1V4H0V3h3V2h1z" fill="currentColor" /></svg>;
 /** An amount of fame. In one color like the clock, so it is never mistaken for the gold rating stars. */
 export const Fame = ({ n }: { n: number }) => <span class="time" role="img" aria-label={`${n} fame`}><FameIcon />{n.toLocaleString('en-US')}</span>;
+/** A share added to the cash and fame of a show. */
+export const Bonus = ({ share }: { share: number }) => <span class="bonus" role="img" aria-label={`+${Math.round(share * 100)}% cash and fame`}><b>+{Math.round(share * 100)}%</b><Pic id="coin" size={20} /><i><FameIcon /></i></span>;
 /** Something that opens at a Fame Level the player has not reached. */
 export const NeedsLevel = ({ n }: { n: number }) => <span class="time"><FameIcon />Fame level {n}</span>;
 export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} /></em>;

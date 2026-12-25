@@ -64,6 +64,14 @@ function comeBack() {
   if (r.seconds >= REPORT_AFTER && (r.units || r.crates || r.restocked.some(n => n))) open({ kind: 'away', report: r });
 }
 
+/** Something about the stage changed: shows what that does to Sound, and cheers when it makes a genre. */
+function retune(change: () => boolean, sound = sfx.strum, show = true): boolean {
+  const b = state.band!, before = band.sound(b), was = band.playing(b); if (!change()) return false;
+  const more = band.sound(b) - before, now = band.playing(b); now && now != was ? sfx.good() : sound();
+  if (more && show) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35);
+  changed(); return true;
+}
+
 function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(String(fame), innerWidth / 2, innerHeight - 90, true), 180); changed(); }
 
 export const game = {
@@ -150,10 +158,12 @@ export const game = {
   // the panel opens first, so news of a new fame level shows on top of it
   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
-  give(id: string, product: string) { const b = state.band!, before = band.sound(b); if (!band.give(state, id, product, held())) return; const more = band.sound(b) - before; sfx.strum(); if (more) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35); changed(); },
+  give(id: string, product: string) { retune(() => band.give(state, id, product, held())); },
+  /** Everyone a genre needs, with the right instruments. */
+  setUp(id: string) { if (retune(() => band.setUp(state, id, held()))) open(null); },
   /** To the sofa or the stage, asking who makes room when there is none. */
-  move(id: string) { if (band.move(state, id)) { sfx.thud(); open(null); changed(); } else open({ kind: 'swap', id }); },
-  swap(id: string | null, other: string) { if (!(id ? band.trade(state, id, other) : band.move(state, other))) return; sfx.thud(); open(null); changed(); },
+  move(id: string) { if (band.canMove(state.band!, id)) { if (retune(() => band.move(state, id), sfx.thud, false)) open(null); } else open({ kind: 'swap', id }); },
+  swap(id: string | null, other: string) { if (retune(() => id ? band.trade(state, id, other) : band.move(state, other), sfx.thud, false)) open(null); },
   tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast(NOBODY); },
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
   tapBox() { sfx.tap(); if (band.wantsSpot(state.band!)) open({ kind: 'spot' }); else toast(NOBODY); },
