@@ -193,7 +193,7 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 - The first improvement costs $120, $450 and $1,200 for the three Strings items and $300, $1,500 and $5,000 for Percussion, which pays off after 12 to 27 sales. Each further one costs three times more.
 
 - A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 740 total fame.
-- Each department has three upgrades with five levels: a faster van, deeper shelves and a better window.
+- Each department has three upgrades with five levels: a faster van, bigger deliveries and a better window.
 - **Every order is a full restock.** If cash is short, the button is greyed out and shows only the cost. If the shop has no stock, no deliveries and not enough cash for any restock, the supplier sends a full order of the first product for free. **The player can never get stuck.**
 
 Robot players using the real rules, goals and upgrades reach:

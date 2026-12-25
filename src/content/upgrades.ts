@@ -19,6 +19,6 @@ export const COST_GROWTH = 2.2;
 
 export const UPGRADES: Upgrade[] = [
   { id: 'van', name: 'Faster van', gain: l => l ? `-${l * 10}%` : '0%', of: 'time', cost: 1 },
-  { id: 'shelves', name: 'Deeper shelves', gain: l => l ? `+${l * 40}%` : '0%', of: 'stock', cost: 1.5 },
+  { id: 'shelves', name: 'Bigger deliveries', gain: l => l ? `+${l * 40}%` : '0%', of: 'stock', cost: 1.5 },
   { id: 'window', name: 'Better window', gain: l => l ? `+${l * 10}%` : '0%', of: 'speed', cost: 2 },
 ];

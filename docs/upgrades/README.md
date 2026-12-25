@@ -68,7 +68,7 @@ Bought once in the garage. It works on every show, at every venue, and never on 
 
 **Posters are the only new thing that adds fame directly.** The tour bus and amps bring more of it by making shows shorter and better. Staff and vans bring a little, because more is sold. This keeps to the rule that the shop earns the money and the band earns the fame.
 
-Already in the game: *Faster van*, *Deeper shelves* and *Better window* work on one shop, and quality on one instrument. Each Fame Level makes every shop sell 5% faster and brings 4% more customers who want help.
+Already in the game: *Faster van*, *Bigger deliveries* and *Better window* work on one shop, and quality on one instrument. Each Fame Level makes every shop sell 5% faster and brings 4% more customers who want help.
 
 ## Staff
 
