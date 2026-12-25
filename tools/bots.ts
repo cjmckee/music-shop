@@ -11,6 +11,7 @@ import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, request
 import { comingTo, gradeCost, orderSize, quote, secondVanCost, unitCost, unitPrice, upgradeCost, vanFree } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
+import { GEAR } from '../src/content/extras.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
 import { VENUES } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
@@ -107,10 +108,10 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
       { cost: secondVanCost(s, i) ?? Infinity, worth: 0.6, buy: () => buyVan(s, i) },
       // better quality pays back faster, so players accept a bigger share of what they are saving for
       ...d.shelves.map((sh, j) => ({ cost: sh.open ? gradeCost(d, j) ?? Infinity : Infinity, worth: 0.6, buy: () => improve(s, i, j) })),
-    ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
+    ]).concat(s.band && !bot.shopOnly ? GEAR.map(x => ({ cost: band.gearCost(s.band!, x.id) ?? Infinity, worth: 0.4, buy: () => band.buyGear(s, x.id) })) : []).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && d.vans > 1 && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
+    if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && d.vans > 1 && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null)) && (bot.shopOnly || (!!s.band && GEAR.every(x => band.gearCost(s.band!, x.id) == null)))) mark('Shops complete', t);
     if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };

@@ -105,6 +105,7 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #tabs img,#gig img{filter:drop-shadow(0 0 0 var(--ink))}
 .band{display:grid;gap:8px;padding:9px 12px 10px;overflow-y:auto;background:#fff;border-top:3px solid var(--line)}
 .tag{flex:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:#fff;font:400 21px/1 var(--px)}
+.band>.top h2{flex:1}.gear{display:grid;place-items:center;flex:none;width:44px;height:36px;border:3px solid var(--line);border-radius:10px;background:var(--gold);position:relative}.gear:after{content:'';position:absolute;inset:-7px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stars{display:inline-flex;gap:2px;vertical-align:middle}
 .set{display:grid;gap:5px;padding:8px 10px;border-radius:12px;background:var(--tint)}

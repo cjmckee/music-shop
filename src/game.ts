@@ -5,7 +5,8 @@ import { GRADES } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
 import { STAFF } from './content/staff.ts';
-import { CAST, MEMBERS } from './content/band.ts';
+import { CAST, FOUNDERS, MEMBERS } from './content/band.ts';
+import type { GearId } from './content/extras.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
@@ -75,7 +76,7 @@ export const game = {
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
       // customers wait while the player is busy elsewhere, but the street itself never stops
-      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); if (state.band) newcomer = CAST[state.depts.length - 1]!.id; }
+      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
       if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
       if (onBand()) garage.draw(state); else scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
@@ -143,7 +144,7 @@ export const game = {
     show('band');
   },
   nameBand(name: string) { if (!band.formBand(state, name)) return; sfx.fanfare(); open(null); show('band'); changed(); earned(NOISE_GOAL); },
-  play(venue: string) { if (!band.play(state, venue)) return; sfx.honk(); open(null); scene.leave(); changed(); },
+  play(venue: string) { if (!band.play(state, venue)) return; sfx.honk(); open(null); scene.leave(state.band!.gear.bus); changed(); },
   // the panel opens first, so news of a new fame level shows on top of it
   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
@@ -155,6 +156,7 @@ export const game = {
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
   tapBox() { sfx.tap(); if (band.wantsSpot(state.band!)) open({ kind: 'spot' }); else toast(NOBODY); },
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
+  buyGear(id: GearId) { if (!band.buyGear(state, id)) return; id == 'bus' ? sfx.honk() : id == 'amps' ? sfx.strum() : sfx.good(); changed(); },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },

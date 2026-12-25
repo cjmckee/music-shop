@@ -2,10 +2,12 @@ import {
   BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, MAX_SKILL, MAX_SLOTS, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
 } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
+import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
+import { extraCost } from './rules.ts';
 import { arrive, welcome } from './roster.ts';
 import { fameLevel, type BandMember, type BandState, type State } from './state.ts';
 
@@ -22,7 +24,7 @@ export function formBand(s: State, typed: string): boolean {
   if (!bandWaiting(s) || !name) return false;
   s.band = {
     name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }],
-    show: null, writing: null, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0 },
+    show: null, writing: null, gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
@@ -45,7 +47,7 @@ export function sound(b: BandState, crowd = 0): number {
   const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
   const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
   // whole numbers until the end, so rounding down is exact
-  return Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
+  return AMP_SOUND * b.gear.amps + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
 }
 
 export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd); return v.sound.filter(need => n >= need).length; };
@@ -53,12 +55,12 @@ export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd)
 /** What a show with this many stars pays, with the charm and quirks of whoever is on stage. */
 export function reward(b: BandState, v: Venue, stars: number): { cash: number; fame: number } {
   const on = onStage(b).map(m => MEMBERS[m.id]!), k = 1 + STAR_BONUS * (stars - 1), add = (f: (m: typeof on[number]) => number) => on.reduce((n, m) => n + f(m), 0);
-  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0)))) };
+  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0))) * (1 + POSTER_FAME * b.gear.posters)) };
 }
 
 // ---- Shows ----
 
-export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v.time * (1 - Math.max(0, ...onStage(b).map(m => MEMBERS[m.id]!.quirk.short ?? 0)))) : FIRST_SHOW;
+export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v.time * (1 - BUS_TIME * b.gear.bus) * (1 - Math.max(0, ...onStage(b).map(m => MEMBERS[m.id]!.quirk.short ?? 0)))) : FIRST_SHOW;
 
 export function play(s: State, venue: string): boolean {
   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
@@ -126,6 +128,17 @@ export function openSlot(s: State): boolean {
   const b = s.band, cost = b && slotCost(b);
   if (!b || cost == null || !pay(s, cost)) return false;
   b.slots++;
+  return true;
+}
+
+// ---- Gear ----
+
+export const gearCost = (b: BandState, id: GearId): number | null => extraCost(GEAR.find(x => x.id == id)!, b.gear[id], GEAR_GROWTH);
+/** Works on every show from now on. Also sold while they are away. */
+export function buyGear(s: State, id: GearId): boolean {
+  const b = s.band, cost = b && gearCost(b, id);
+  if (!b || cost == null || !pay(s, cost)) return false;
+  b.gear[id]++;
   return true;
 }
 

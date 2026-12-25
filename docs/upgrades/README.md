@@ -187,8 +187,8 @@ In this order. The game must be playable and all tests green after each step.
 |---|---|
 | 1. Staff | Built |
 | 2. Second van | Built |
-| 3. Garage gear | Next |
-| 4. Kiosk | |
+| 3. Garage gear | Built |
+| 4. Kiosk | Next |
 | 5. Signed instruments | |
 
 **Staff:** who they are is in `src/content/staff.ts`, the rules are in `src/sim/staff.ts`, and the panel is `Staff` in `src/ui/sheets.tsx`.
@@ -198,11 +198,14 @@ In this order. The game must be playable and all tests green after each step.
 | Rows called *Juno* and *On their own* | *While you play* and *While away* | It says when each one works |
 | Nothing in the away report | Everybody who restocked is shown with the number of crates | So training can be seen to work |
 | A second order next to the first | A list of orders, one for each van | Nothing can forget to look at the second one |
+| The garage opens by tapping the amps or posters | Also with a gold button next to Sound | Nobody would guess that a wall can be tapped |
 | Version 8 for everything | A new save version with every step that adds a goal | A playtest save made between two steps must carry over too |
+
+**Garage gear:** what it does and costs is in `src/content/extras.ts`, the rules are in `src/sim/band.ts`, and the drawing is in `src/scene/garage.ts`. Each level adds an amp, a poster, or a stretch of bus outside the window. The bus also drives on the street.
 
 Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
 
-With staff and second vans, every player is within 11% of the table above. `tests/pace.test.ts` holds all four to it.
+With the first three steps, every player is within 10% of the table above. `tests/pace.test.ts` holds all four to it.
 
 ## Handoff
 

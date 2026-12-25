@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SONGS } from '../src/content/band.ts';
 import { hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
+import { GEAR } from '../src/content/extras.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { BAND_GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
@@ -9,7 +10,7 @@ import { order, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  bandWaiting, choices, collectShow, collectSong, formBand, give, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
+  bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
@@ -155,11 +156,29 @@ describe('players from later shops', () => {
   });
 });
 
+describe('gear for the garage', () => {
+  it('costs more each time, stops at the last level, and needs a band', () => {
+    const s = start(), prices = GEAR.map(({ id }) => { const paid: number[] = []; for (let i = 0; i < 7; i++) { const cash = s.cash; if (buyGear(s, id)) paid.push(cash - s.cash); } return paid; });
+    expect(prices).toEqual([[8000, 26000, 82000, 260000, 840000], [12000, 38000, 120000, 390000, 1300000], [10000, 32000, 100000, 330000, 1000000]]); expect(buyGear(newGame(0), 'bus')).toBe(false);
+    const poor = start(); poor.cash = 7999; const before = JSON.stringify(poor); expect(buyGear(poor, 'bus')).toBe(false); expect(JSON.stringify(poor)).toBe(before);
+  });
+  it('the bus makes shows shorter, together with Gus, but not the very first one', () => {
+    const s = start(9); buyGear(s, 'bus'); buyGear(s, 'bus'); play(s, 'floor'); expect(s.band.show!.total).toBe(60); advance(s, 60); collectShow(s); play(s, 'floor'); expect(s.band.show!.total).toBe(264); advance(s, 264); collectShow(s);
+    s.band.spots = 3; until(s, 'gus'); if (!member(s, 'gus').stage) trade(s, 'gus', 'moe'); play(s, 'floor'); expect(s.band.show!.total).toBe(Math.round(300 * .88 * .8));
+  });
+  it('amps add 2 Sound a level after the setlist, up to 10', () => { const s = start(), b = s.band; b.songs = [{ name: 'a', stars: 5 }]; const before = sound(b); buyGear(s, 'amps'); expect(sound(b)).toBe(before + 2); for (let i = 0; i < 9; i++) buyGear(s, 'amps'); expect(sound(b)).toBe(before + 10); });
+  it('posters bring 10% more fame a level and no cash, also bought while they are away', () => {
+    const s = start(), plain = reward(s.band, VENUES[3]!, 3); play(s, 'floor'); advance(s, 60); for (let i = 0; i < 5; i++) buyGear(s, 'posters'); const now = reward(s.band, VENUES[3]!, 3); expect(now.cash).toBe(plain.cash); expect(now.fame / plain.fame).toBeCloseTo(1.5, 3);
+    expect(collectShow(s)!.fame).toBe(33);
+  });
+  it('does nothing by itself, and nothing for the shops', () => { const run = (gear: boolean) => { const s = start(); if (gear) GEAR.forEach(x => buyGear(s, x.id)); const { cash, fame } = s; advance(s, 1800); return [s.cash - cash, s.fame - fame, s.stats.sold]; }; expect(run(true)).toEqual(run(false)); });
+});
+
 describe('band goals', () => {
   it('can all be finished, and count work already done', () => {
     const s = start(8), done: string[] = []; s.band.venues = VENUES.length; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
     step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, false); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
-    until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
+    until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
   });
 });
 

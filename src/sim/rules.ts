@@ -1,4 +1,5 @@
 import type { Product } from '../content/departments.ts';
+import type { Extra } from '../content/extras.ts';
 import { FAME_SPEED } from '../content/fame.ts';
 import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
@@ -42,4 +43,6 @@ export function gradeCost(d: DeptState, shelf: number): number | null {
   const { grade } = d.shelves[shelf]!;
   return grade >= MAX_GRADE ? null : tidy(deptDef(d).products[shelf]!.gradeCost * GRADE_GROWTH ** grade);
 }
+/** The next level of something from the garage or the kiosk. Null once it has them all. */
+export const extraCost = (x: Extra<string>, level: number, growth: number): number | null => level >= x.levels ? null : tidy(x.cost * growth ** level);
 export const upgradesOwned = (s: State) => s.depts.reduce((n, d) => n + d.upgrades.van + d.upgrades.shelves + d.upgrades.window, 0);

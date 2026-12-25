@@ -37,6 +37,9 @@ const ART = {
   shelves: (p: Pen) => { for (const y of [6, 13, 20]) p.r(2, y, 20, 2, '#b8743a'); p.r(2, 2, 2, 20, '#8a4b2a'); p.r(20, 2, 2, 20, '#8a4b2a'); p.r(6, 2, 4, 4, GOLD); p.r(13, 3, 5, 3, '#38c7c0'); p.r(6, 10, 6, 3, '#ff6a5a'); p.r(14, 9, 4, 4, '#a06bf0'); p.r(7, 16, 4, 4, '#58b75a'); p.r(13, 17, 5, 3, GOLD); },
   window: (p: Pen) => { p.r(2, 3, 20, 5, '#ff6a5a'); for (let x = 4; x < 22; x += 6) p.r(x, 3, 3, 5, '#fff'); p.r(3, 8, 18, 13, '#fff1d0'); p.r(5, 10, 14, 9, '#a5e2fa'); p.l(7, 17, 12, 11, 1, '#fff'); p.l(10, 17, 15, 11, 1, '#fff'); },
   moon: (p: Pen) => { for (let y = 2; y < 22; y++) for (let x = 2; x < 22; x++) if (Math.hypot(x - 11, y - 11.5) < 9.5 && Math.hypot(x - 15.5, y - 9) > 7.5) p.r(x, y, 1, 1, '#ffe08a'); p.r(16, 6, 2, 2, GOLD); },
+  amps: (p: Pen) => { for (const y of [2, 12]) { p.r(4, y, 16, 10, '#4a3f5c'); p.r(5, y + 1, 14, 1, '#6a5f80'); p.e(12, y + 5.5, 4, 3.6, INK); p.e(12, y + 5.5, 2, 1.8, '#8d82a8'); p.r(17, y + 2, 1, 1, '#ff6a5a'); } },
+  posters: (p: Pen) => { p.r(3, 3, 11, 15, '#ff8fb8'); p.r(5, 5, 7, 2, INK); p.r(5, 9, 7, 5, '#fff1d0'); p.r(10, 7, 11, 15, GOLD); p.r(12, 9, 7, 2, INK); p.r(14, 13, 3, 5, '#d63d3f'); p.r(13, 14, 5, 3, '#d63d3f'); },
+  bus: (p: Pen) => { p.r(1, 5, 22, 13, '#a06bf0'); p.r(1, 5, 22, 2, '#cbb8ff'); for (const x of [3, 8, 13]) p.r(x, 9, 4, 4, '#bff0ff'); p.r(18, 9, 5, 5, '#bff0ff'); p.r(1, 15, 22, 1, GOLD); p.e(6, 19, 2.6, 2.6, '#3f3858'); p.e(18, 19, 2.6, 2.6, '#3f3858'); },
   // venues, each visibly bigger than the last
   // a rug and a microphone
   floor: (p: Pen) => { p.e(12, 19, 9, 3, '#c94f6d'); p.e(12, 19, 6, 1.8, '#e0738c'); p.r(11, 9, 2, 10, '#8d88a5'); p.e(12, 7, 2.6, 2.8, '#5f5578'); p.r(11, 5, 1, 2, '#c6cde2'); },

@@ -36,7 +36,7 @@ export class Scene {
   /** unpacked: the staff have already dealt with it, so the crate is only shown for a moment. */
   delivered(dept: number, shelf: number, unpacked = false) { (unpacked ? this.fx.shelving : this.fx.crates).set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + vanX(shelf), t: 0 }); }
   /** The band sets off. */
-  leave() { this.fx.vans.push({ x: GARAGE + 34, t: 0 }); }
+  leave(bus: number) { this.fx.vans.push({ x: GARAGE + 34, t: 0, bus }); }
   /** Page position of a place on the street, or null when it is off screen. */
   where(x: number): [number, number] | null {
     const v = x - (this.cam ?? 0), r = this.canvas.getBoundingClientRect(), k = this.pixel(); return v < 0 || v > this.w ? null : [r.left + v / k, r.top + (this.h - GROUND - 40) / k];

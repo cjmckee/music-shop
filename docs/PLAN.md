@@ -265,7 +265,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Staff and second vans are built, the rest is next*
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Staff, second vans and garage gear are built, the rest is next*
 - Stage 2 venues, one musician with each shop. *Built*
 - Lineup bonuses
 - The audition minigame is dropped: there are no candidates to choose between any more

@@ -1,5 +1,5 @@
 import { GOLD, INK } from '../art/draw.ts';
-import { building, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
+import { building, bus, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
 import { SHOP_ART } from '../art/shops.ts';
 import { ASLEEP, person } from '../art/people.ts';
 import { player } from '../art/player.ts';
@@ -30,7 +30,7 @@ export interface Frame {
   /** Added after the customers, so nobody standing in front of a crate can block it. */
   crateHits: Hit[];
   /** Playful state that is not worth saving: crates still falling, crates the staff have already unpacked but that should be seen for a moment, vans driving off, a building going up. */
-  fx: { crates: Map<string, number>; shelving: Map<string, number>; vans: { x: number; t: number }[]; building: { dept: number; t: number } | null };
+  fx: { crates: Map<string, number>; shelving: Map<string, number>; vans: { x: number; t: number; /** The band's own, with this many levels. */ bus?: number }[]; building: { dept: number; t: number } | null };
 }
 
 const SKIES = {
@@ -95,7 +95,7 @@ function garage(f: Frame, x: number, gy: number) {
   }
   R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
   // the van drives in during the last seconds, and waits outside with a star until it is unloaded
-  if (show && show.left < 4) g.drawImage(van(), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
+  if (show && show.left < 4) g.drawImage(bus(b!.gear.bus), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
   if (show?.left == 0) { g.drawImage(art('star'), x + 32, Math.round(gy - 132 + (still ? 0 : Math.sin(time * 4) * 3)), 36, 36); f.hits.push([x + 20, gy - 140, 60, 176, () => f.taps.garage()]); }
 }
 
@@ -148,7 +148,7 @@ export function drawStreet(f: Frame) {
     g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
     for (const o of d.orders) if (o.left < 4) g.drawImage(van(), Math.round(x + vanX(o.shelf) - o.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
-  for (const v of f.fx.vans) g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
+  for (const v of f.fx.vans) g.drawImage(v.bus == null ? van() : bus(v.bus), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   // the empty lot
   const next = nextDepartment(s), lot = X(n * LOT);
   if (lot < w && hasLot(s)) {

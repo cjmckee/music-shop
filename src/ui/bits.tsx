@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { artUrl, crowdUrl } from '../art/sprites.ts';
 import { ASLEEP, person, type Look } from '../art/people.ts';
-import { open } from '../store.ts';
-import { clock } from './format.ts';
+import type { Extra } from '../content/extras.ts';
+import { open, state } from '../store.ts';
+import { clock, money } from './format.ts';
 
 export const Pic = ({ id, size = 48, alt = '', locked = false, grade = 0 }: { id: string; grade?: number; size?: number; alt?: string; locked?: boolean }) => <img class={locked ? 'px locked' : 'px'} src={artUrl(id, grade)} width={size} height={size} alt={alt} draggable={false} />;
 export const Face = ({ look, alt = 'Customer', asleep = false, size = 4 }: { look: Look; alt?: string; asleep?: boolean; /** Screen pixels for each of its own. */ size?: number }) => <img class="px" src={person(look, asleep ? ASLEEP : 0).toDataURL()} width={18 * size} height={26 * size} alt={alt} />;
@@ -21,6 +22,13 @@ export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img
 /** Today's number and the next one. */
 export const Step = ({ now, next, of = '' }: { now: ComponentChildren; next?: ComponentChildren; of?: string }) => <small>{now}{next != null && <><i class="to" role="img" aria-label=" to " />{next}</>}{of && ' ' + of}</small>;
 export const Pips = ({ level, of, part = 0 }: { level: number; of: number; /** Progress towards the next one, 0 to 1. */ part?: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''}>{n == level && part > 0 && <s style={{ width: part * 100 + '%' }} />}</u>)}</span>;
+
+/** Things from the garage or the kiosk, with what each one does now and at its next level. */
+export const Extras = <Id extends string>({ all, level, cost, buy }: { all: Extra<Id>[]; level: (id: Id) => number; cost: (id: Id) => number | null; buy: (id: Id) => void }) => <>{all.map(x => {
+  const l = level(x.id), c = cost(x.id);
+  return <div class="row" key={x.id}><Pic id={x.id} /><div><h3>{x.name}</h3><Step now={x.gain(l)} next={c == null ? null : x.gain(l + 1)} of={x.of} /><Pips level={l} of={x.levels} /></div>
+    {c == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(c)} disabled={state.cash < c} aria-label={`Upgrade: ${x.name}, ${money(c)}`} onClick={() => buy(x.id)}>Upgrade</Act>}</div>;
+})}</>;
 
 /** The button at the end of a row: always the same size, with a verb on top and what it takes below. */
 export const Act = ({ children, cost, time, kind = '', ...rest }: { children: ComponentChildren; cost?: string; time?: number; kind?: string; disabled?: boolean; onClick?: () => void; 'aria-label'?: string }) =>

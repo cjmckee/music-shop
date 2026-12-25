@@ -79,7 +79,9 @@ export type BandTest =
   /** 4 stars there, which opens the next one. */
   | { kind: 'venue'; id: string }
   /** This many people in the band. */
-  | { kind: 'members'; n: number };
+  | { kind: 'members'; n: number }
+  /** Anything for the garage. */
+  | { kind: 'gear' };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
@@ -91,6 +93,7 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the backyard party', hint: BETTER, test: { kind: 'venue', id: 'yard' }, cash: 1500, fame: 60 },
   { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
+  { text: 'Buy something for the garage', hint: 'Tap the amps.', test: { kind: 'gear' }, cash: 2000, fame: 80 },
   { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
   { text: 'Get 4 stars at the music club', hint: BETTER, test: { kind: 'venue', id: 'club' }, cash: 30000, fame: 3000 },

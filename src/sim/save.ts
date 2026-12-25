@@ -1,5 +1,6 @@
 import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
+import { GEAR, type Extra } from '../content/extras.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
@@ -37,6 +38,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   7: old => ({ ...old, v: 8, depts: old.depts.map((d: any) => ({ ...d, staff: null })), goal: later(later(old.goal, 26), 59) }),
   // 9: a list of orders, for the shops with a second van, and a goal to buy one in thirty-first place
   8: old => ({ ...old, v: 9, depts: old.depts.map((d: any) => { const { order, ...rest } = d ?? {}; return { ...rest, orders: order ? [order] : [], vans: 1 }; }), goal: later(old.goal, 30) }),
+  // 10: gear for the garage, and a goal to buy some in the eighth place of the band's list
+  9: old => ({ ...old, v: 10, band: old.band && { ...old.band, gear: {}, goal: old.band.goal >= 7 ? old.band.goal + 1 : old.band.goal } }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -51,6 +54,8 @@ const whole = (v: unknown, lo = 0, hi = 1e300) => Math.floor(num(v, lo, hi));
 const timer = (t: any) => { const total = num(t.total, 1); return { total, left: num(t.left, 0, total) }; };
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [];
 const unique = (v: unknown, known: object): string[] => [...new Set(list(v).filter(x => typeof x == 'string' && Object.hasOwn(known, x)))];
+
+const levels = <Id extends string>(all: Extra<Id>[], v: any) => Object.fromEntries(all.map(x => [x.id, whole(v?.[x.id], 0, x.levels)])) as Record<Id, number>;
 
 /** Every field is checked, and the stage is never too full. Null if nobody in it is known. */
 function parseBand(b: any): BandState | null {
@@ -70,6 +75,7 @@ function parseBand(b: any): BandState | null {
     songs: sortSongs(list(b.songs).filter(x => typeof x?.name == 'string').map(x => ({ name: x.name, stars: whole(x.stars, 1, 5) }))),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5) } : null,
     writing: b.writing ? timer(b.writing) : null,
+    gear: levels(GEAR, b.gear),
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
     goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts) },
   };

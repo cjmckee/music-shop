@@ -241,3 +241,18 @@ test('a full sofa opens a list, and everyone on it can be reached', async ({ pag
   await page.getByRole('button', { name: 'Go on stage' }).click();
   expect((await saved(page)).band!.members.filter(m => m.stage).map(m => m.id)).toEqual(['dot', 'gus']);
 });
+
+test('gear for the garage changes every show, and says by how much', async ({ page }) => {
+  await start(page, s => { named(s); s.cash = 100_000; s.band!.stats.shows = 1; });
+  await tab(page, 'Band'); await expect(page.locator('.band')).toContainText('Sound 4');
+  // by tapping the posters on the wall
+  const box = (await page.locator('#garage').boundingBox())!, up = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const k = Math.max(1, Math.floor(c.width / 178)), floor = Math.ceil(c.height / k) - 32; return (Math.max(16, Math.round(floor / 2) - 13) + 8) * k * c.clientWidth / c.width; });
+  await page.touchscreen.tap(box.x + 40, box.y + up);
+  await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible(); await expect(page.locator('.row').nth(1)).toContainText('+2 Sound');
+  for (const name of ['Tour bus, $8,000', 'Amps, $12,000', 'Posters, $10,000']) await page.getByRole('button', { name: `Upgrade: ${name}` }).click();
+  await expect(page.locator('.row').first()).toContainText(/6%.*12% shorter/);
+  await page.getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.band')).toContainText('Sound 6');
+  await page.getByRole('button', { name: 'Play a show' }).click(); await expect(page.locator('.venue').first()).toContainText('4:42');
+  expect((await saved(page)).band!.gear).toEqual({ bus: 1, amps: 1, posters: 1 });
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible();
+});

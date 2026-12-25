@@ -1,8 +1,9 @@
 import { DEPARTMENTS } from '../content/departments.ts';
+import type { GearId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface ShelfState {
   open: boolean;
@@ -56,6 +57,8 @@ export interface BandState {
   /** Stars are settled when they leave. Everything is paid on collecting. */
   show: (Timer & { venue: string; stars: number }) | null;
   writing: Timer | null;
+  /** Levels of what was bought for the garage. */
+  gear: Record<GearId, number>;
   /** What the last crowd wants to buy. */
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */

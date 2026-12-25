@@ -2,15 +2,16 @@ import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
 import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { GEAR } from '../content/extras.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, cleanName, memberSound, choices, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, cleanName, memberSound, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
-import { Act, CrowdSize, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+import { Act, CrowdSize, Extras, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -33,7 +34,7 @@ export function MeetSheet() {
 
 export function BandPanel() {
   const b = state.band!, { show, writing } = b, slot = slotCost(b);
-  return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span></div>
+  return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
     <div class="two">
       {!show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
         : show.left ? <button class="btn" disabled aria-label={`Playing a show, ${duration(show.left)}`}><Pic id="van" size={24} /><small><Time s={show.left} /></small></button>
@@ -44,6 +45,11 @@ export function BandPanel() {
     </div>
     <div class="set"><div class="top"><h3>Setlist</h3>{slot != null && <button class="slot" disabled={state.cash < slot} aria-label={`Room for another song, ${money(slot)}`} onClick={() => game.openSlot()}>+ {money(slot)}</button>}</div>{setlist(b).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div>
   </section>;
+}
+
+export function GearSheet() {
+  const b = state.band!;
+  return <><Title>The garage</Title><h3>Every show</h3><Extras all={GEAR} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} /></>;
 }
 
 const ROWS = 5;

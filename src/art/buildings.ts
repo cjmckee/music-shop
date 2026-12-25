@@ -47,6 +47,14 @@ export function outline(id: string): HTMLCanvasElement {
 
 let vanSprite: HTMLCanvasElement | undefined, treeSprite: HTMLCanvasElement | undefined;
 export const van = () => vanSprite ??= sprite(42, 26, p => { p.r(1, 4, 27, 17, '#fff'); p.r(1, 4, 27, 3, '#ff6a5a'); p.r(28, 9, 12, 12, '#ff6a5a'); p.r(30, 11, 8, 6, '#bff0ff'); p.r(1, 18, 39, 3, '#d63d3f'); p.r(12, 9, 6, 2, INK); p.r(12, 9, 1, 6, INK); p.r(17, 9, 1, 5, INK); p.r(10, 14, 3, 2, INK); p.r(15, 13, 3, 2, INK); p.e(9, 21.5, 3.5, 3.5, '#3f3858'); p.e(32, 21.5, 3.5, 3.5, '#3f3858'); p.r(8, 21, 2, 1, '#fff'); p.r(31, 21, 2, 1, '#fff'); });
+const buses = new Map<number, HTMLCanvasElement>();
+/** What the band drives: the shop's own van at first, then a tour bus that gets longer with every level. */
+export function bus(level: number): HTMLCanvasElement {
+  if (!level) return van();
+  let c = buses.get(level); const w = 38 + level * 6;
+  if (!c) buses.set(level, c = sprite(w, 26, p => { p.r(1, 3, w - 3, 18, '#a06bf0'); p.r(1, 3, w - 3, 3, '#cbb8ff'); for (let x = 4; x < w - 16; x += 7) p.r(x, 8, 5, 5, '#bff0ff'); p.r(w - 11, 8, 9, 7, '#bff0ff'); p.r(1, 15, w - 3, 2, GOLD); p.r(1, 18, w - 3, 3, '#7a3fd0'); p.r(w - 4, 17, 2, 2, '#ffe08a'); for (const x of [9, w - 10]) { p.e(x, 21.5, 3.5, 3.5, '#3f3858'); p.r(x - 1, 21, 2, 1, '#fff'); } }));
+  return c;
+}
 export const tree = () => treeSprite ??= sprite(34, 60, p => { p.r(15, 34, 5, 26, '#8a4b2a'); p.e(17, 22, 15, 15, '#3fa35a'); p.e(14, 18, 10, 9, '#66c873'); p.e(24, 28, 6, 5, '#2d8048'); });
 
 // A mat marks each free waiting spot. It lies flat on the pavement, so shapes are squashed, and it has

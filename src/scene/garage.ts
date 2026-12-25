@@ -10,7 +10,10 @@ import { timeOfDay, type Hit } from './street.ts';
 /** Room for each person on the sofa, and its whole width. It stands behind the stage, so heads stay in view. */
 const SEATS = 6, SEAT = 16, SOFA_W = SEATS * SEAT + 8;
 
-export interface GarageTaps { member(id: string): void; spot(): void; box(): void; /** Too many people on the sofa to tap just one. */ sofa(): void }
+export interface GarageTaps { member(id: string): void; spot(): void; box(): void; /** Too many people on the sofa to tap just one. */ sofa(): void; /** The amps, the posters or the window. */ gear(): void }
+
+/** Paper and picture. */
+const POSTERS: [string, string][] = [['#ff8fb8', 'ukulele'], ['#8fe0a0', 'bongos'], ['#7dd3f8', 'tuba'], ['#cbb8ff', 'cat'], ['#ffe08a', 'star']];
 
 const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
 
@@ -35,16 +38,24 @@ export class Garage {
     g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = [];
     const floor = h - 32, away = !!b.show, sky = SKY[timeOfDay(new Date().getHours())];
     R(0, 0, w, floor, '#6b4a8f'); for (let y = 8; y < floor; y += 9) R(0, y, w, 1, '#5c3e7d'); R(0, floor - 3, w, 3, '#47305f'); R(0, floor, w, h - floor, '#8a5a3c'); for (let x = 0; x < w; x += 18) R(x, floor, 1, h - floor, '#754a30'); R(0, floor, w, 1, '#a87350');
-    // string lights, a poster, a window and two amps
+    // string lights, posters, a window and amps
     const wave = (x: number) => 5 * Math.sin(x / w * Math.PI * 3) ** 2;
     for (let x = 0; x <= w; x += 2) R(x, 7 + wave(x), 2, 1, INK);
     for (let i = 0; i < 12; i++) { const x = 6 + i * (w - 12) / 11; R(x - 1, 9 + wave(x), 3, 3, ['#ffe08a', '#ff8fb8', '#7dd3f8', '#8fe0a0'][i % 4]!); }
     const wall = Math.max(16, Math.round(floor / 2) - 13);
-    R(SOFA_W + 8, wall, 18, 24, INK); R(SOFA_W + 9, wall + 1, 16, 22, '#ffc53d'); T('LOUD', SOFA_W + 17, wall + 6, 8, INK); g.drawImage(art('electric'), SOFA_W + 11, wall + 9, 12, 12);
-    R(w - 35, wall, 28, 20, INK); R(w - 34, wall + 1, 26, 18, sky[1]); R(w - 34, wall + 1, 26, 6, sky[0]); R(w - 22, wall + 1, 2, 18, INK);
+    const poster = (x: number, y: number, paper: string, picture: string, word = '') => { R(x, y, 18, 24, INK); R(x + 1, y + 1, 16, 22, paper); if (word) T(word, x + 9, y + 6, 8, INK); else { R(x + 3, y + 3, 12, 2, INK); R(x + 3, y + 19, 12, 1, INK); } g.drawImage(art(picture), x + 3, y + (word ? 9 : 6), 12, 12); };
+    poster(SOFA_W + 8, wall, '#ffc53d', 'electric', 'LOUD');
+    // one more for every level, over the sofa
+    POSTERS.slice(0, b.gear.posters).forEach(([paper, picture], i) => poster(5 + i * 20, wall + (i % 2 ? 3 : -2), paper, picture));
+    // the bus is parked outside, and gets longer
+    R(w - 35, wall, 28, 20, INK); R(w - 34, wall + 1, 26, 18, sky[1]); R(w - 34, wall + 1, 26, 6, sky[0]);
+    if (b.gear.bus && !away) { const long = 6 + b.gear.bus * 4, x = w - 34, y = wall + 11; R(x, y, long, 6, '#a06bf0'); R(x, y + 4, long, 1, '#ffc53d'); for (let i = 1; i < long - 1; i += 3) R(x + i, y + 1, 2, 2, '#fff'); R(x + 2, y + 6, 2, 2, INK); R(x + long - 4, y + 6, 2, 2, INK); }
+    R(w - 22, wall + 1, 2, 18, INK); this.hits.push([0, wall - 4, w, 32, () => this.taps.gear()]);
+    // amps: one more for every level, in a row along the wall and then on top of each other. On a small phone they would hide the poster until there are more
+    const row = floor > 60 || b.gear.amps ? 3 : 0, stack = Math.min(row * 2, 2 + b.gear.amps);
+    for (let i = 0; i < stack; i++) { const x = SOFA_W + 10 + i % 3 * 20, y = floor - 18 - Math.floor(i / 3) * 18; R(x, y, 17, 19, INK); R(x + 1, y + 1, 15, 17, '#4a3f5c'); E(x + 8, y + 11, 5, 5, INK); E(x + 8, y + 11, 3, 3, '#6a5f80'); R(x + 3, y + 3, 2, 1, '#ff6a5a'); if (b.gear.amps > 4) { R(x, y, 17, 2, '#ffc53d'); if (!still && Math.floor(time * 3 + i) % 2) R(x + 12, y + 3, 2, 1, '#8fe0a0'); } }
+    if (stack) this.hits.push([SOFA_W + 6, floor - (stack > 3 ? 38 : 20), 66, stack > 3 ? 40 : 22, () => this.taps.gear()]);
     // the sofa, for anyone resting
-    // on a small phone the amps would hide the poster
-    if (floor > 60) for (const x of [SOFA_W + 10, SOFA_W + 34]) { R(x, floor - 18, 17, 19, INK); R(x + 1, floor - 17, 15, 17, '#4a3f5c'); E(x + 8, floor - 7, 5, 5, INK); E(x + 8, floor - 7, 3, 3, '#6a5f80'); R(x + 3, floor - 15, 2, 1, '#ff6a5a'); }
     R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86');
     // six sit down and the others stand behind them, closer together the more there are
     const resting = onSofa(b), many = resting.length > SEATS, back = resting.slice(SEATS), gapBack = Math.min(SEAT, (SEATS * SEAT - 10) / Math.max(1, back.length - 1));
