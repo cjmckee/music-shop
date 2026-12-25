@@ -2,7 +2,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface ShelfState {
   open: boolean;
@@ -25,7 +25,10 @@ export interface Order {
 export interface DeptState {
   id: string;
   shelves: ShelfState[];
-  order: Order | null;
+  /** On their way, one for each van and never two for the same shelf. */
+  orders: Order[];
+  /** 1, or 2 once the second one is bought. */
+  vans: number;
   /** Repairs done here. */
   fixed: number;
   /** Times the person at the counter was trained. Null until they are hired. */
@@ -80,7 +83,7 @@ const noStats = (): Stats => ({ helped: 0, missed: 0, ordered: 0, unpacked: 0, s
 export function newDept(id: string, stock: number): DeptState {
   const d = DEPARTMENTS.find(d => d.id == id)!;
   return {
-    id, order: null, fixed: 0, staff: null, upgrades: { van: 0, shelves: 0, window: 0 },
+    id, orders: [], vans: 1, fixed: 0, staff: null, upgrades: { van: 0, shelves: 0, window: 0 },
     shelves: d.products.map(p => ({ open: p.unlock == 0, stock: p.unlock == 0 ? stock : 0, crate: 0, progress: 0, grade: 0 })),
   };
 }

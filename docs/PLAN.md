@@ -49,7 +49,7 @@ There are only two main numbers:
 
 ### Stock
 
-- Each department handles one delivery at a time at first, so *what to order next* is the main decision.
+- Each department handles one delivery at a time, or two with a second van, so *what to order next* is the main decision.
 - When a delivery arrives the player taps to shelve it. Stock then sells by itself at a steady rate.
 - Cheap items arrive and sell out quickly, which suits active play. Expensive ones take longer and last longer, which suits checking in twice a day.
 - Once Brass is open, each shop's shopkeeper can be hired. They shelve deliveries and reorder by themselves, and training lets them carry on a little while the player is away.
@@ -265,7 +265,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Staff are built, the rest is next*
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Staff and second vans are built, the rest is next*
 - Stage 2 venues, one musician with each shop. *Built*
 - Lineup bonuses
 - The audition minigame is dropped: there are no candidates to choose between any more

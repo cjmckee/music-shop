@@ -3,12 +3,12 @@
 import type { Product } from '../src/content/departments.ts';
 import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type State } from '../src/sim/state.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
-import { help, improve, nextDepartment, openDepartment, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { buyVan, help, improve, nextDepartment, openDepartment, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import { claimBandGoal, claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
-import { gradeCost, orderSize, quote, unitCost, unitPrice, upgradeCost } from '../src/sim/rules.ts';
+import { comingTo, gradeCost, orderSize, quote, secondVanCost, unitCost, unitPrice, upgradeCost, vanFree } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
@@ -85,13 +85,13 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (bot.helps && fameLevel(s.fame) > 1 && (nextVisitor -= LOOK) <= 0) {
       const options = visitorsFor(s), v = options[Math.floor(rnd() * options.length)], offers = teacherOffers(s);
       if (v) nextVisitor = VISITOR_EVERY;
-      if (v == 'roadie') rushDelivery(s, s.depts.map((d, i) => ({ i, left: d.order?.left ?? 0 })).sort((a, b) => b.left - a.left)[0]!.i);
+      if (v == 'roadie') rushDelivery(s, ...s.depts.flatMap((d, i) => d.orders.map(o => ({ to: [i, o.shelf] as const, left: o.left }))).sort((a, b) => b.left - a.left)[0]!.to);
       if (v == 'teacher') sellShelf(s, offers[Math.floor(rnd() * offers.length)]!);
       if (v == 'critic') rave(s);
     }
     s.depts.forEach((d, i) => {
-      if (d.order || d.staff != null) return;
-      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
+      if (!vanFree(d) || d.staff != null) return;
+      const def = deptDef(d), low = d.shelves.map((sh, j) => ({ sh, j, p: def.products[j]! })).filter(x => x.sh.open && !comingTo(d, x.j) && x.sh.stock <= orderSize(d, x.p) * 0.35 && s.cash >= quote(s, d, x.p).cost);
       const best = low.sort((a, b) => profit(d, b) - profit(d, a))[0];
       if (best && order(s, i, best.j)) taps++;
     });
@@ -104,12 +104,13 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     const ups = s.depts.flatMap((d, i) => [
       ...UPGRADES.map(u => ({ cost: upgradeCost(d, u.id) ?? Infinity, worth: 0.3, buy: () => upgrade(s, i, u.id) })),
       { cost: staffPrice(i) ?? Infinity, worth: 0.6, buy: () => hire(s, i) || train(s, i) },
+      { cost: secondVanCost(s, i) ?? Infinity, worth: 0.6, buy: () => buyVan(s, i) },
       // better quality pays back faster, so players accept a bigger share of what they are saving for
       ...d.shelves.map((sh, j) => ({ cost: sh.open ? gradeCost(d, j) ?? Infinity : Infinity, worth: 0.6, buy: () => improve(s, i, j) })),
     ]).filter(u => u.cost < (next ? next.cost * u.worth : Infinity)).sort((a, b) => a.cost - b.cost)[0];
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
-    if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
+    if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && d.vans > 1 && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null))) mark('Shops complete', t);
     if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };

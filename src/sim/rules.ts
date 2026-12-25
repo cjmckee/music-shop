@@ -3,7 +3,7 @@ import { FAME_SPEED } from '../content/fame.ts';
 import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
 import { GRADE_GROWTH, GRADES, MAX_GRADE } from '../content/grades.ts';
-import { COST_GROWTH, MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+import { COST_GROWTH, MAX_UPGRADE, MAX_VANS, SECOND_VAN, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { deptDef, fameLevel, type DeptState, type State } from './state.ts';
 
 /** Two significant digits, so prices look like prices. */
@@ -18,12 +18,15 @@ export const orderSize = (d: DeptState, p: Product) => Math.round(p.batch * (1 +
 export const orderCost = (d: DeptState, p: Product) => orderSize(d, p) * unitCost(p, gradeOf(d, p));
 
 /** Nothing to sell, nothing on the way and no restock affordable. */
-const isBroke = (s: State) => s.depts.every(d => !d.order && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
+const isBroke = (s: State) => s.depts.every(d => !d.orders.length && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
 /** Every order is a full restock. It is free for a player who has nothing left, so nobody can get stuck. */
 export function quote(s: State, d: DeptState, p: Product): { units: number; cost: number; free: boolean } {
   const free = p == deptDef(d).products[0] && isBroke(s);
   return { units: orderSize(d, p), cost: free ? 0 : orderCost(d, p), free };
 }
+export const vanFree = (d: DeptState) => d.orders.length < d.vans;
+/** What is on its way to a shelf. */
+export const comingTo = (d: DeptState, shelf: number) => d.orders.find(o => o.shelf == shelf);
 export const deliveryTime = (d: DeptState, p: Product) => p.delivery * (1 - 0.1 * d.upgrades.van);
 /** Sales per second while in stock. */
 export const saleRate = (s: State, d: DeptState, p: Product) => (s.boost > 0 ? BOOST_SPEED : 1) * (s.band?.rush?.products.includes(p.id) ? RUSH_SPEED : 1) * (1 + FAME_SPEED * (fameLevel(s.fame) - 1)) * (1 + 0.1 * d.upgrades.window) / p.interval;
@@ -33,6 +36,8 @@ export function upgradeCost(d: DeptState, id: UpgradeId): number | null {
   if (level >= MAX_UPGRADE) return null;
   return tidy(deptDef(d).upgradeBase * UPGRADES.find(u => u.id == id)!.cost * COST_GROWTH ** level);
 }
+/** Null until the van is as fast as it gets, and once there are two. */
+export const secondVanCost = (s: State, dept: number): number | null => { const d = s.depts[dept]!; return d.upgrades.van < MAX_UPGRADE || d.vans >= MAX_VANS ? null : SECOND_VAN[dept]!; };
 export function gradeCost(d: DeptState, shelf: number): number | null {
   const { grade } = d.shelves[shelf]!;
   return grade >= MAX_GRADE ? null : tidy(deptDef(d).products[shelf]!.gradeCost * GRADE_GROWTH ** grade);

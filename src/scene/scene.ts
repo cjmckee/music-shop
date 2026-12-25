@@ -1,6 +1,6 @@
 import type { State } from '../sim/state.ts';
 import { Crowd, LOT } from './crowd.ts';
-import { bounds, drawStreet, GARAGE, GROUND, lotCamera, type Frame, type Hit, type Taps } from './street.ts';
+import { bounds, drawStreet, GARAGE, GROUND, lotCamera, vanX, type Frame, type Hit, type Taps } from './street.ts';
 
 /** Virtual pixels that must fit across the screen. Sprites are scaled by whole numbers only. */
 const MIN_WIDTH = 178;
@@ -34,7 +34,7 @@ export class Scene {
   goHome() { this.cam = null; }
   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
   /** unpacked: the staff have already dealt with it, so the crate is only shown for a moment. */
-  delivered(dept: number, shelf: number, unpacked = false) { (unpacked ? this.fx.shelving : this.fx.crates).set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + 60, t: 0 }); }
+  delivered(dept: number, shelf: number, unpacked = false) { (unpacked ? this.fx.shelving : this.fx.crates).set(dept + ':' + shelf, 0); this.fx.vans.push({ x: dept * LOT + vanX(shelf), t: 0 }); }
   /** The band sets off. */
   leave() { this.fx.vans.push({ x: GARAGE + 34, t: 0 }); }
   /** Page position of a place on the street, or null when it is off screen. */

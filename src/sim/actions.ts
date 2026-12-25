@@ -1,7 +1,7 @@
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { BAD_REPAIR, HELP_FAME, HELP_PRICE } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
-import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from './rules.ts';
+import { comingTo, deliveryTime, gradeCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
 import { welcome } from './roster.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
@@ -11,12 +11,12 @@ export function pay(s: State, cost: number) { if (s.cash < cost) return false; s
 
 export function order(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf];
-  if (!d || !sh?.open || d.order || sh.crate) return false;
+  if (!d || !sh?.open || !vanFree(d) || comingTo(d, shelf) || sh.crate) return false;
   const p = deptDef(d).products[shelf]!;
   const { units, cost } = quote(s, d, p);
   if (!pay(s, cost)) return false;
   const total = deliveryTime(d, p);
-  d.order = { shelf, units, total, left: total }; s.stats.ordered++;
+  d.orders.push({ shelf, units, total, left: total }); s.stats.ordered++;
   return true;
 }
 
@@ -49,6 +49,14 @@ export function upgrade(s: State, dept: number, id: UpgradeId): boolean {
   const d = s.depts[dept], cost = d && upgradeCost(d, id);
   if (!d || cost == null || !pay(s, cost)) return false;
   d.upgrades[id]++;
+  return true;
+}
+
+/** Two deliveries at once from now on, for this shop alone. */
+export function buyVan(s: State, dept: number): boolean {
+  const d = s.depts[dept], cost = d && secondVanCost(s, dept);
+  if (!d || cost == null || !pay(s, cost)) return false;
+  d.vans++;
   return true;
 }
 

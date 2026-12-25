@@ -16,7 +16,9 @@ export type GoalTest =
   /** At least one repair in this many shops. */
   | { kind: 'repairs'; n: number }
   /** Somebody hired in this many shops. */
-  | { kind: 'staff'; n: number };
+  | { kind: 'staff'; n: number }
+  /** A second van in this many shops. */
+  | { kind: 'vans'; n: number };
 
 export interface Goal {
   text: string;
@@ -60,6 +62,7 @@ export const GOALS: Goal[] = [
   { text: 'Repair something in 3 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 3 }, cash: 3000, fame: 60 },
   { text: 'Start selling trombones', hint: 'Tap a shelf in Brass, then unlock the trombone.', test: { kind: 'product', id: 'trombone' }, cash: 4000, fame: 80 },
   { text: 'Start selling tubas', hint: 'Tap a shelf in Brass, then unlock the tuba.', test: { kind: 'product', id: 'tuba' }, cash: 5000, fame: 80 },
+  { text: 'Buy a second van', hint: 'Tap a shelf, open Upgrades, and make the van as fast as it gets.', test: { kind: 'vans', n: 1 }, cash: 5000, fame: 90 },
   { text: 'Raise 6 instruments to Custom', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 3, n: 6 }, cash: 6000, fame: 100 },
   { text: 'Buy 30 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 30 }, cash: 8000, fame: 100 },
   { text: 'Raise the tuba to Pro', hint: 'Tap a shelf in Brass, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'tuba', grade: 2 }, cash: 10000, fame: 150 },

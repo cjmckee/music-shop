@@ -4,7 +4,7 @@ import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
 import { MAX_TRAINING } from '../content/staff.ts';
-import { MAX_UPGRADE } from '../content/upgrades.ts';
+import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { canPlay, cleanName, sortSongs } from './band.ts';
 import { welcome } from './roster.ts';
 import { newGame, SAVE_VERSION, type BandMember, type BandState, type State } from './state.ts';
@@ -35,6 +35,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   },
   // 8: staff, with a goal to wake them in twenty-seventh place and another in sixtieth
   7: old => ({ ...old, v: 8, depts: old.depts.map((d: any) => ({ ...d, staff: null })), goal: later(later(old.goal, 26), 59) }),
+  // 9: a list of orders, for the shops with a second van, and a goal to buy one in thirty-first place
+  8: old => ({ ...old, v: 9, depts: old.depts.map((d: any) => { const { order, ...rest } = d ?? {}; return { ...rest, orders: order ? [order] : [], vans: 1 }; }), goal: later(old.goal, 30) }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -84,11 +86,11 @@ export function parseSave(raw: unknown): State | null {
   const s: State = {
     v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
-      const products = DEPARTMENTS[i]!.products, o = x.order;
+      const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {
         id: x.id, fixed: whole(x.fixed), staff: x.staff == null ? null : whole(x.staff, 0, MAX_TRAINING), upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
         shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
-        order: o && Number.isInteger(o.shelf) && products[o.shelf] ? { shelf: o.shelf, units: Math.floor(num(o.units, 1)), total: num(o.total, 1), left: num(o.left, 0, num(o.total, 1)) } : null,
+        vans, orders: going.map(o => ({ shelf: o.shelf, units: whole(o.units, 1), ...timer(o) })),
       };
     }),
   };

@@ -186,8 +186,8 @@ In this order. The game must be playable and all tests green after each step.
 | Step | Status |
 |---|---|
 | 1. Staff | Built |
-| 2. Second van | Next |
-| 3. Garage gear | |
+| 2. Second van | Built |
+| 3. Garage gear | Next |
 | 4. Kiosk | |
 | 5. Signed instruments | |
 
@@ -197,11 +197,12 @@ In this order. The game must be playable and all tests green after each step.
 |---|---|---|
 | Rows called *Juno* and *On their own* | *While you play* and *While away* | It says when each one works |
 | Nothing in the away report | Everybody who restocked is shown with the number of crates | So training can be seen to work |
+| A second order next to the first | A list of orders, one for each van | Nothing can forget to look at the second one |
 | Version 8 for everything | A new save version with every step that adds a goal | A playtest save made between two steps must carry over too |
 
 Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
 
-With staff alone, every player is within 13% of the table above. `tests/pace.test.ts` holds all four to it.
+With staff and second vans, every player is within 11% of the table above. `tests/pace.test.ts` holds all four to it.
 
 ## Handoff
 

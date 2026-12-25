@@ -81,7 +81,7 @@ for (const [who, button, result] of [
     await start(page, s => {
       s.fame = 60;
       s.depts[0]!.shelves.forEach(x => { x.open = true; x.stock = 40; });
-      s.depts[0]!.order = { shelf: 2, units: 12, total: 360, left: 350 };
+      s.depts[0]!.orders = [{ shelf: 2, units: 12, total: 360, left: 350 }];
     });
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: who, exact: true }).click();
@@ -136,13 +136,13 @@ test('an order is a full restock: too little cash greys it out, and nothing at a
   await expect(page.getByRole('button', { name: /^Order 10/ })).toHaveText('Order 10$1000:15');
   await page.getByRole('button', { name: /^Beg for 10/ }).click({ timeout: 40_000 });
   await expect(page.getByRole('button', { name: /On its way/ })).toBeVisible();
-  expect((await saved(page)).depts[0]!.order!.units).toBe(10);
+  expect((await saved(page)).depts[0]!.orders[0]!.units).toBe(10);
 });
 
 test('the shop survives closing and reports the time away', async ({ page }) => {
   await start(page, s => {
     s.cash = 777; s.seen -= 2 * 3600_000;
-    s.depts[0]!.order = { shelf: 0, units: 10, total: 15, left: 15 };
+    s.depts[0]!.orders = [{ shelf: 0, units: 10, total: 15, left: 15 }];
   });
   await expect(page.locator('#sheet')).toContainText('5 instruments');
   await expect(page.locator('#sheet')).toContainText('1 crate to unpack');

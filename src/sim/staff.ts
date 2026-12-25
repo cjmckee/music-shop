@@ -1,6 +1,6 @@
 import { MAX_TRAINING, RESTOCK_AT, STAFF, STAFF_SHOPS, TRAINING_COST, TRAINING_GROWTH } from '../content/staff.ts';
 import { order, pay, unpack } from './actions.ts';
-import { orderSize, quote, tidy } from './rules.ts';
+import { comingTo, orderSize, quote, tidy, vanFree } from './rules.ts';
 import { deptDef, type State } from './state.ts';
 
 /** Until then, whoever is at the counter is just standing there. */
@@ -34,14 +34,17 @@ export function shelve(s: State, dept: number): void {
   if (d.staff != null) d.shelves.forEach((_, i) => unpack(s, dept, i));
 }
 
-/** One moment of work: unpack, then send the van for the emptiest shelf. They use the player's cash, prices and van. Returns how many orders they placed. */
-export function work(s: State, dept: number, mayOrder: boolean): number {
-  const d = s.depts[dept]!;
+/** One moment of work: unpack, then send every free van for the emptiest shelf. They use the player's cash, prices and vans. Returns how many orders they placed, never more than most. */
+export function work(s: State, dept: number, most = Infinity): number {
+  const d = s.depts[dept]!; let orders = 0;
   if (d.staff == null) return 0;
   shelve(s, dept);
-  if (!mayOrder || d.order) return 0;
-  const def = deptDef(d), full = d.shelves.map((sh, i) => sh.stock / orderSize(d, def.products[i]!));
-  // on a tie, the dearer one first
-  const next = d.shelves.map((_, i) => i).filter(i => d.shelves[i]!.open && full[i]! <= RESTOCK_AT && quote(s, d, def.products[i]!).cost <= s.cash).sort((a, b) => full[a]! - full[b]! || b - a)[0];
-  return next != null && order(s, dept, next) ? 1 : 0;
+  while (orders < most && vanFree(d)) {
+    const def = deptDef(d), full = d.shelves.map((sh, i) => sh.stock / orderSize(d, def.products[i]!));
+    // on a tie, the dearer one first
+    const next = d.shelves.map((_, i) => i).filter(i => d.shelves[i]!.open && !comingTo(d, i) && full[i]! <= RESTOCK_AT && quote(s, d, def.products[i]!).cost <= s.cash).sort((a, b) => full[a]! - full[b]! || b - a)[0];
+    if (next == null || !order(s, dept, next)) break;
+    orders++;
+  }
+  return orders;
 }

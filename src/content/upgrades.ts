@@ -12,6 +12,8 @@ export interface Upgrade {
   cost: number;
 }
 
+/** A second van for each shop, in street order. It takes the place of the faster van in the list, once that is as fast as it gets. */
+export const SECOND_VAN = [12000, 30000, 90000, 250000, 600000, 1300000, 2600000, 5200000], MAX_VANS = 2;
 export const MAX_UPGRADE = 5;
 export const COST_GROWTH = 2.2;
 

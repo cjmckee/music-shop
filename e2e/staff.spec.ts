@@ -37,3 +37,15 @@ test('the report says who restocked while the player was away', async ({ page })
   await page.getByRole('button', { name: 'Open the shop' }).click();
   await press(page, 'Staff: Juno'); await expect(page.locator('#sheet')).toContainText('Juno');
 });
+
+test('a second van takes the place of the faster one, and brings two things at once', async ({ page }) => {
+  await start(page, s => { three(s); s.depts[0]!.upgrades.van = 4; s.depts[0]!.shelves.forEach(x => { x.open = true; }); });
+  await press(page, 'Manage Strings'); await page.getByRole('tab', { name: 'Upgrades' }).click();
+  await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
+  await page.getByRole('button', { name: 'Buy a second van, $12,000' }).click();
+  await expect(page.getByRole('button', { name: /second van|Faster van/ })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Stock' }).click();
+  await page.getByRole('button', { name: /^Order/ }).nth(1).click(); await page.getByRole('button', { name: /^Order/ }).nth(1).click();
+  await expect(page.getByRole('button', { name: /On its way/ })).toHaveCount(2); await expect(page.getByRole('button', { name: /^Order/ })).toBeDisabled();
+  expect((await saved(page)).depts[0]!.orders.map(o => o.shelf)).toEqual([1, 2]);
+});

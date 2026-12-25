@@ -31,7 +31,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null, sol
       events.push({ type: 'sale', dept: i, shelf: j, units, cash });
     });
     deliver(s, i, dt, events);
-    const orders = work(s, i, !solo || solo[i]! > 0); if (solo) solo[i]! -= orders;
+    const orders = work(s, i, solo?.[i]); if (solo) solo[i]! -= orders;
   });
   s.boost = Math.max(0, s.boost - dt);
   const b = s.band;
@@ -50,9 +50,11 @@ function runBand(s: State, dt: number, events: SimEvent[]) {
 }
 
 function deliver(s: State, i: number, dt: number, events: SimEvent[]) {
-  const d = s.depts[i]!, o = d.order;
-  if (!o || (o.left -= dt) > 1e-9) return;
-  d.shelves[o.shelf]!.crate += o.units; d.order = null; events.push({ type: 'delivered', dept: i, shelf: o.shelf });
+  const d = s.depts[i]!;
+  d.orders = d.orders.filter(o => {
+    if ((o.left -= dt) > 1e-9) return true;
+    d.shelves[o.shelf]!.crate += o.units; events.push({ type: 'delivered', dept: i, shelf: o.shelf });
+  });
 }
 
 /**

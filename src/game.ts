@@ -89,6 +89,7 @@ export const game = {
   unpack(dept: number, shelf: number, x = innerWidth / 2, y = innerHeight * .4) { const n = act.unpack(state, dept, shelf); if (!n) return; sfx.thud(); setTimeout(sfx.tap, 90); pop('+' + n, x, y - 20); changed(); },
   unlock(dept: number, shelf: number) { if (!act.unlock(state, dept, shelf)) return; sfx.fanfare(); changed(); toast(deptDef(state.depts[dept]!).products[shelf]!.blurb); },
   upgrade(dept: number, id: UpgradeId) { if (act.upgrade(state, dept, id)) { sfx.good(); changed(); } },
+  buyVan(dept: number) { if (!act.buyVan(state, dept)) return; sfx.honk(); changed(); },
   improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${g.name} quality! ${g.blurb}`); },
   hire(dept: number) { if (!hire(state, dept)) return; sfx.fanfare(); changed(); toast(`${STAFF[dept]!.name} is awake.`); },
   train(dept: number) { if (train(state, dept)) { sfx.good(); changed(); } },
@@ -106,14 +107,14 @@ export const game = {
   answer(actor: Actor, r: Request, picked: string) { const paid = act.help(state, r.wanted, picked); paid ? sfx.good() : sfx.bad(); scene.crowd.done(actor, paid ? r.wanted : null, gradeOfProduct(state, r.wanted), !paid); changed(); return paid; },
   repair(actor: Actor, good: boolean) { const paid = act.repair(state, actor.dept, actor.broken!, good); scene.crowd.done(actor, actor.broken, actor.grade); changed(); return paid; },
   /** A special visitor does their thing. Each returns what to show. */
-  rush(actor: Actor, dept: number) { if (!rushDelivery(state, dept)) return; sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
+  rush(actor: Actor, dept: number, shelf: number) { if (!rushDelivery(state, dept, shelf)) return; sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
   sellAll(actor: Actor, o: Offer) { const d = state.depts[o.dept]!, cash = sellShelf(state, o); sfx.fanfare(); scene.crowd.done(actor, deptDef(d).products[o.shelf]!.id, d.shelves[o.shelf]!.grade); changed(); return cash; },
   rave(actor: Actor) { rave(state); sfx.fanfare(); scene.crowd.done(actor, null); changed(); },
   coffee(actor: Actor) { coffee(state); sfx.good(); scene.crowd.done(actor, null); changed(); },
   invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
   /** Playtest only. */
   cheat: {
-    timers() { state.depts.forEach(d => { if (d.order) d.order.left = 0; }); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
+    timers() { state.depts.forEach(d => d.orders.forEach(o => { o.left = 0; })); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
     cash(n: number) { state.cash += n; changed(); },
     /** As if the game had been closed all this time. */
     away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },

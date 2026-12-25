@@ -6,7 +6,7 @@ import { PRODUCTS } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
-import { MAX_UPGRADE, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+import { MAX_UPGRADE, MAX_VANS, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { MAX_TRAINING, STAFF } from '../content/staff.ts';
 import { MEMBERS } from '../content/band.ts';
 import { game } from '../game.ts';
@@ -15,7 +15,7 @@ import { nextDepartment } from '../sim/actions.ts';
 import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
-import { deliveryTime, gradeCost, quote, unitPrice, upgradeCost } from '../sim/rules.ts';
+import { comingTo, deliveryTime, gradeCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
@@ -39,14 +39,14 @@ function Stock({ dept }: { dept: number }) {
   const d = state.depts[dept]!, def = deptDef(d);
   return <>
     {def.products.map((p, i) => {
-      const sh = d.shelves[i]!;
+      const sh = d.shelves[i]!, coming = comingTo(d, i);
       if (!sh.open) return <div class="row" key={p.id}><Pic id={p.id} locked /><div><h3>{p.name}</h3></div>
         <Act kind="gold" cost={money(p.unlock)} disabled={!d.shelves[i - 1]!.open || state.cash < p.unlock} onClick={() => game.unlock(dept, i)}>Unlock</Act></div>;
       const q = quote(state, d, p), time = deliveryTime(d, p);
       return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} /><div><h3>{p.name}</h3><small>{money(unitPrice(p, sh.grade))} each</small><span class="meter"><span><i style={{ width: Math.min(100, sh.stock / q.units * 100) + '%' }} /></span><b aria-label={`${sh.stock} left`}>{sh.stock}</b></span></div>
         {sh.crate ? <Act kind="gold" onClick={() => game.unpack(dept, i)}>Unpack {sh.crate}</Act>
-          : d.order?.shelf == i ? <Act kind="van" time={d.order.left} aria-label={`On its way, ${duration(d.order.left)}`} disabled><Pic id="van" size={24} /></Act>
-            : <Act cost={q.free ? 'Free' : money(q.cost)} time={time} disabled={!!d.order || q.cost > state.cash} onClick={() => game.order(dept, i)}>{q.free ? 'Beg for' : 'Order'} {q.units}</Act>}
+          : coming ? <Act kind="van" time={coming.left} aria-label={`On its way, ${duration(coming.left)}`} disabled><Pic id="van" size={24} /></Act>
+            : <Act cost={q.free ? 'Free' : money(q.cost)} time={time} disabled={!vanFree(d) || q.cost > state.cash} onClick={() => game.order(dept, i)}>{q.free ? 'Beg for' : 'Order'} {q.units}</Act>}
       </div>;
     })}
   </>;
@@ -64,7 +64,10 @@ function Upgrades({ dept }: { dept: number }) {
     })}
     <h3>This shop</h3>
     {UPGRADES.map(u => {
-      const level = d.upgrades[u.id], cost = upgradeCost(d, u.id);
+      const level = d.upgrades[u.id], cost = upgradeCost(d, u.id), second = secondVanCost(state, dept);
+      // once it is as fast as it gets, the van makes room for another
+      if (u.id == 'van' && level >= MAX_UPGRADE) return <div class="row" key="second"><Pic id="van" size={48} /><div><h3>Second van</h3><Step now={d.vans} next={second == null ? null : MAX_VANS} of="deliveries at once" /></div>
+        {second == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(second)} disabled={state.cash < second} aria-label={`Buy a second van, ${money(second)}`} onClick={() => game.buyVan(dept)}>Buy</Act>}</div>;
       return <div class="row" key={u.id}><Pic id={u.id} size={48} /><div><h3>{u.name}</h3><Step now={u.gain(level)} next={cost == null ? null : u.gain(level + 1)} of={u.of} /><Pips level={level} of={MAX_UPGRADE} /></div>
         {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Upgrade: ${u.name}, ${money(cost)}`} onClick={() => game.upgrade(dept, u.id as UpgradeId)}>Upgrade</Act>}</div>;
     })}
@@ -111,10 +114,10 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
 export function VisitorSheet({ actor, id, offer }: { actor: Actor; id: VisitorId; offer: Offer | null }) {
   const v = VISITORS[id], [result, setResult] = useState<ComponentChildren>(null), line = useMemo(() => pick(v.lines), []), thanks = useMemo(() => pick(v.thanks), []);
   // the longest waits, so that a long street does not become a long list
-  const orders = state.depts.flatMap((d, dept) => d.order && d.order.left > 0 ? [{ dept, order: d.order, p: deptDef(d).products[d.order.shelf]! }] : []).sort((a, b) => b.order.left - a.order.left).slice(0, 3);
+  const orders = state.depts.flatMap((d, dept) => d.orders.filter(o => o.left > 0).map(order => ({ dept, order, p: deptDef(d).products[order.shelf]! }))).sort((a, b) => b.order.left - a.order.left).slice(0, 3);
   const shelf = offer && state.depts[offer.dept]!.shelves[offer.shelf]!, product = offer && deptDef(state.depts[offer.dept]!).products[offer.shelf]!;
   const act = () => {
-    if (id == 'roadie' && orders.length) return orders.map(o => <button key={o.dept} class="btn gold wide" onClick={() => { game.rush(actor, o.dept); setResult(`${o.order.units} x ${o.p.name} delivered`); }}>Fetch: {o.p.name}<small><Time s={o.order.left} /></small></button>);
+    if (id == 'roadie' && orders.length) return orders.map(o => <button key={o.p.id} class="btn gold wide" onClick={() => { game.rush(actor, o.dept, o.order.shelf); setResult(`${o.order.units} x ${o.p.name} delivered`); }}>Fetch: {o.p.name}<small><Time s={o.order.left} /></small></button>);
     if (id == 'teacher' && offer && shelf && product && shelf.stock) return <button class="btn gold wide" onClick={() => { const n = shelf.stock; setResult(`+${money(game.sellAll(actor, offer))} for ${n}`); }}>Sell all {shelf.stock}: {product.name}<small>{money(shelf.stock * unitPrice(product, shelf.grade))}</small></button>;
     if (id == 'critic') return <button class="btn gold wide" onClick={() => { game.rave(actor); setResult(<>Sales x2 <Time s={BOOST_SECONDS} /></>); }}>Give them the tour<small>Sales x2 <Time s={BOOST_SECONDS} /></small></button>;
     return <button class="btn wide" onClick={() => { game.coffee(actor); setResult(<FameGain n={COFFEE_FAME} />); }}>Offer a coffee</button>;

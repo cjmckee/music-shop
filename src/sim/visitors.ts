@@ -5,15 +5,15 @@ import { deptDef, type State } from './state.ts';
 /** Visitors who would have something useful to do right now. */
 export function visitorsFor(s: State): VisitorId[] {
   const list: VisitorId[] = [];
-  if (s.depts.some(d => d.order && d.order.left > ROADIE_MIN)) list.push('roadie');
+  if (s.depts.some(d => d.orders.some(o => o.left > ROADIE_MIN))) list.push('roadie');
   if (teacherOffers(s).length) list.push('teacher');
   if (s.boost <= 0 && s.depts.some(d => d.shelves.some(sh => sh.stock > 0))) list.push('critic');
   return list;
 }
 
 /** Roadie: the van arrives at once. */
-export function rushDelivery(s: State, dept: number): boolean {
-  const o = s.depts[dept]?.order;
+export function rushDelivery(s: State, dept: number, shelf: number): boolean {
+  const o = s.depts[dept]?.orders.find(o => o.shelf == shelf);
   if (!o) return false;
   o.left = 0; s.stats.visitors++;
   return true;

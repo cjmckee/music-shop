@@ -12,7 +12,7 @@ import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
-import { orderSize } from '../sim/rules.ts';
+import { comingTo, orderSize, vanFree } from '../sim/rules.ts';
 import { asleep, staffOffered } from '../sim/staff.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
@@ -46,6 +46,9 @@ const hasLot = (s: State) => !!(nextDepartment(s) ?? NEXT_LOT);
 /** How far the camera goes. A finished street ends just past the last tree. */
 export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
 export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
+
+/** Where the van stops: in front of the shelf it is for. */
+export const vanX = (shelf: number) => 27 + shelf * 33;
 
 type G = CanvasRenderingContext2D;
 const R = (g: G, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -111,15 +114,15 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
   if (sh.open) { const full = orderSize(d, p); R(g, x - 9, gy - 4, 18, 3, '#0004'); R(g, x - 9, gy - 4, Math.round(18 * Math.min(1, sh.stock / full)), 3, sh.stock < full * .25 ? '#e8344e' : '#1f9d63'); }
   g.globalAlpha = sh.open ? sh.stock > 0 ? 1 : .28 : .2; g.drawImage(art(p.id, sh.grade), x - 12, top - 22); g.globalAlpha = 1;
   if (!sh.open) { R(g, x - 5, top - 11, 10, 8, INK); R(g, x - 3, top - 14, 6, 4, INK); R(g, x - 2, top - 13, 4, 3, '#fff1d0'); R(g, x - 1, top - 9, 2, 3, GOLD); }
-  const coming = d.order?.shelf == j;
-  if (coming) { R(g, x - 13, top - 27, 26, 5, INK); R(g, x - 12, top - 26, 24, 3, '#fff'); R(g, x - 12, top - 26, Math.round(24 * (1 - d.order!.left / d.order!.total)), 3, '#3aa7f0'); }
+  const coming = comingTo(d, j);
+  if (coming) { R(g, x - 13, top - 27, 26, 5, INK); R(g, x - 12, top - 26, 24, 3, '#fff'); R(g, x - 12, top - 26, Math.round(24 * (1 - coming.left / coming.total)), 3, '#3aa7f0'); }
   f.hits.push([x - 16, top - 28, 33, H + 30, () => f.taps.dept(i)]);
   if (sh.crate) {
     const key = i + ':' + j, fall = Math.min(1, (f.fx.crates.get(key) ?? 1) + dt * 3); f.fx.crates.set(key, fall);
     g.drawImage(art('crate'), x - 12, Math.round(top - 21 + (fall < 1 ? -(1 - fall) * 26 : still ? 0 : -Math.abs(Math.sin(time * 4)) * 3)));
     f.crateHits.push([x - 15, top - 30, 30, H + 30, (px, py) => f.taps.unpack(i, j, px, py)]);
   } else if (f.fx.shelving.has(i + ':' + j)) { const t = f.fx.shelving.get(i + ':' + j)!; g.drawImage(art('crate'), x - 12, Math.round(top - 21 - Math.max(0, 1 - t * 3) * 26)); }
-  else if (sh.open && !sh.stock && !coming && !d.order) bubble(g, x, top - 16, '!', '#ffe08a');
+  else if (sh.open && !sh.stock && !coming && vanFree(d)) bubble(g, x, top - 16, '!', '#ffe08a');
 }
 
 function customer(f: Frame, a: Actor, x: number, y: number) {
@@ -143,7 +146,7 @@ export function drawStreet(f: Frame) {
     // drawn last, so that the snoring floats in front of the tree
     d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy));
     g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
-    if (d.order && d.order.left < 4) g.drawImage(van(), Math.round(x + 60 - d.order.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
+    for (const o of d.orders) if (o.left < 4) g.drawImage(van(), Math.round(x + vanX(o.shelf) - o.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
   for (const v of f.fx.vans) g.drawImage(van(), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   // the empty lot
