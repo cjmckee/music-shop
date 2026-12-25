@@ -1,6 +1,6 @@
 # Lineup bonuses: genres
 
-**Status: a plan, waiting for the owner. Not built.** This is the last piece of M3 in [the plan](../PLAN.md). The screens are drawn by `screens.ts` with the game's own art, and the list of genres is in `genres.ts`.
+**Status: the rules are approved, the names and lineups are not yet. Not built.** This is the last piece of M3 in [the plan](../PLAN.md). The screens are drawn by `screens.ts` with the game's own art, and the list of genres is in `genres.ts`.
 
 ## In short
 
@@ -94,8 +94,12 @@ npx vite-node tools/try.ts 0 genres v            # players 0, 1, 4 and 5 are in 
 NOGENRE=1 npx vite-node tools/try.ts 0 today
 ```
 
+## Settled with the owner
+
+- **A genre pays more cash and fame,** not Sound.
+- **The list gives hints:** one instrument in color and the rest as shadows.
+- **Parked:** a result of its own for every genre. It is a lot of content to write, so not in this version.
+
 ## Waiting for the owner
 
-1. **Should a genre pay more cash and fame?** Suggested: yes. The other choice is more Sound.
-2. **Should the list give hints?** Suggested: yes, one instrument in color and the rest as shadows. The other choice is to show everything from the start.
-3. **Are the names and lineups right?** They are quick to change now.
+- **The names and lineups.**
