@@ -267,7 +267,7 @@ Each one ends with something playable and a check-in before the next.
 - Woodwind, with a squeak to fix and three more musicians. *Built*
 - Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Built*
 - Stage 2 venues, one musician with each shop. *Built*
-- Lineup bonuses
+- Lineup bonuses: see [the genres plan](genres/README.md). *Planned, waiting for the owner*
 - The audition minigame is dropped: there are no candidates to choose between any more
 - Come soon after the music club: cash piles up from there
 
