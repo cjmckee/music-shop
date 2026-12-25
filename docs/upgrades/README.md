@@ -204,7 +204,7 @@ All five steps.
 
 Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
 
-**The robots, in minutes played,** the middle of five runs with everything built. Every number is within 5% of the table above, and `tests/pace.test.ts` holds all four players to it within 20%.
+**The robots, in minutes played,** the middle of five runs with everything built. Every time is within 5% of the table above, and `tests/pace.test.ts` holds all four players to it within 20%.
 
 | Player | Woodwind | Orchestra | Concert hall | Everything bought | Restock taps a minute |
 |---|---|---|---|---|---|
