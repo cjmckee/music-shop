@@ -9,6 +9,8 @@ export const FAME_CROWD = 0.04;
 export const fameStrollers = (level: number) => Math.floor(level / 2);
 /** Helping a customer yourself: they pay this much of the normal price, and earn you this much fame. A normal sale gives 1. */
 export const HELP_PRICE = 1.2, HELP_FAME = 3;
+/** Seconds before someone who wants help gives up, and hours the shops stay open while the player is away. */
+export const PATIENCE = 60, OPEN_HOURS = 4;
 /** A repair pays the price of the thing, or this share of it when it went badly. */
 export const BAD_REPAIR = .25;
 /** The band arrives at this level, with two departments open. */

@@ -1,5 +1,6 @@
 import { PRODUCTS } from '../content/departments.ts';
-import { FAME_CROWD } from '../content/fame.ts';
+import { BENCH_WAIT } from '../content/extras.ts';
+import { FAME_CROWD, PATIENCE } from '../content/fame.ts';
 import { NOT_FOR_SALE } from '../content/text.ts';
 import { deptDef, type State } from './state.ts';
 
@@ -10,7 +11,7 @@ import { deptDef, type State } from './state.ts';
 export const REQUEST_EVERY = 18;
 export const FIRST_REQUESTS = [2.5, 9, 14];
 /** Seconds before someone gives up waiting. */
-export const PATIENCE = 60;
+export const patience = (s: State) => PATIENCE + BENCH_WAIT * s.kiosk.benches;
 /** Waiting spots in front of each shop. */
 export const SPOTS = 3;
 /**

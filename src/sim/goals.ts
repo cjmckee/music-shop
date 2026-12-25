@@ -19,6 +19,7 @@ export function currentGoal(s: State): GoalView | null {
     case 'repairs': return view(s.depts.filter(d => d.fixed > 0).length, t.n);
     case 'staff': return view(s.depts.filter(d => d.staff != null).length, t.n);
     case 'vans': return view(s.depts.filter(d => d.vans > 1).length, t.n);
+    case 'kiosk': return view(Object.values(s.kiosk).some(n => n > 0) ? 1 : 0, 1);
     case 'fame': return view(fameLevel(s.fame), t.level);
   }
 }

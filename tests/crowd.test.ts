@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Crowd, ends, LOT, SPOT_X, type Actor } from '../src/scene/crowd.ts';
 import { FOUNDERS, MEMBERS } from '../src/content/band.ts';
+import { PATIENCE } from '../src/content/fame.ts';
 import { formBand } from '../src/sim/band.ts';
-import { makeRequest, PATIENCE, requestSpeed, SPOTS } from '../src/sim/requests.ts';
+import { makeRequest, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { fameLevel, newDept, newGame, type State } from '../src/sim/state.ts';
 
 const DT = .1;
@@ -67,6 +68,10 @@ it('sends people away grumpy after exactly a minute without help, even if the sh
   s.depts[0]!.shelves[0]!.stock = 0; run(c, s, 30); s.depts[0]!.shelves[0]!.stock = 5; run(c, s, 29);
   expect(a.mode).toBe('ask'); run(c, s, 1.5); expect([a.mode, a.grumpy]).toEqual(['out', true]);
   run(c, s, 40); expect(c.actors).not.toContain(a);
+});
+
+it('keeps everybody 10 seconds longer for each bench', () => {
+  const c = new Crowd(true), s = shop(5, 1); s.kiosk.benches = 5; const a = waitFor(c, s, a => a.mode == 'ask'); run(c, s, 109); expect(a.mode).toBe('ask'); run(c, s, 2); expect([a.mode, a.grumpy]).toEqual(['out', true]);
 });
 
 it('sends browsers away grumpy only when the shelves are empty', () => {

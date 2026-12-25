@@ -1,7 +1,8 @@
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
-import { BAD_REPAIR, HELP_FAME, HELP_PRICE } from '../content/fame.ts';
+import { BAD_REPAIR, HELP_FAME } from '../content/fame.ts';
+import type { KioskId } from '../content/extras.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
-import { comingTo, deliveryTime, gradeCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
 import { welcome } from './roster.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
@@ -60,6 +61,14 @@ export function buyVan(s: State, dept: number): boolean {
   return true;
 }
 
+/** Works for the whole street, also for shops that open later. */
+export function buyKiosk(s: State, id: KioskId): boolean {
+  const cost = kioskOpen(s) ? kioskCost(s, id) : null;
+  if (cost == null || !pay(s, cost)) return false;
+  s.kiosk[id]++;
+  return true;
+}
+
 /** Raises a product's quality. Stock already on the shelf or on its way improves too. */
 export function improve(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf], cost = sh?.open ? gradeCost(d!, shelf) : null;
@@ -72,7 +81,7 @@ export function improve(s: State, dept: number, shelf: number): boolean {
 export function help(s: State, wanted: string, picked: string): number {
   const sh = s.depts.flatMap(d => d.shelves.map((shelf, i) => ({ shelf, id: deptDef(d).products[i]!.id }))).find(x => x.id == wanted)?.shelf;
   if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
-  const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * HELP_PRICE);
+  const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * helpPrice(s));
   sh.stock--; s.cash += price; s.fame += HELP_FAME; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
   return price;
 }

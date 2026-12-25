@@ -47,6 +47,9 @@ export function outline(id: string): HTMLCanvasElement {
 
 let vanSprite: HTMLCanvasElement | undefined, treeSprite: HTMLCanvasElement | undefined;
 export const van = () => vanSprite ??= sprite(42, 26, p => { p.r(1, 4, 27, 17, '#fff'); p.r(1, 4, 27, 3, '#ff6a5a'); p.r(28, 9, 12, 12, '#ff6a5a'); p.r(30, 11, 8, 6, '#bff0ff'); p.r(1, 18, 39, 3, '#d63d3f'); p.r(12, 9, 6, 2, INK); p.r(12, 9, 1, 6, INK); p.r(17, 9, 1, 5, INK); p.r(10, 14, 3, 2, INK); p.r(15, 13, 3, 2, INK); p.e(9, 21.5, 3.5, 3.5, '#3f3858'); p.e(32, 21.5, 3.5, 3.5, '#3f3858'); p.r(8, 21, 2, 1, '#fff'); p.r(31, 21, 2, 1, '#fff'); });
+let lampSprite: HTMLCanvasElement | undefined;
+/** Tall enough to stand in front of a shop. The light is at the top. */
+export const lamp = () => lampSprite ??= sprite(14, 62, p => { p.r(6, 12, 2, 48, '#5f5578'); p.r(4, 58, 6, 3, '#5f5578'); p.r(3, 3, 8, 9, '#ffe08a'); p.r(5, 5, 4, 5, '#fff'); p.r(2, 1, 10, 2, '#5f5578'); p.r(5, 12, 4, 2, '#8d82a8'); });
 const buses = new Map<number, HTMLCanvasElement>();
 /** What the band drives: the shop's own van at first, then a tour bus that gets longer with every level. */
 export function bus(level: number): HTMLCanvasElement {

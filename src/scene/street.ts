@@ -1,18 +1,19 @@
 import { GOLD, INK } from '../art/draw.ts';
-import { building, bus, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
+import { building, bus, lamp, mat, MAT_W, outline, tree, van } from '../art/buildings.ts';
 import { SHOP_ART } from '../art/shops.ts';
 import { ASLEEP, person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art, grumpy, soldOut } from '../art/sprites.ts';
 import { NEXT_LOT } from '../content/departments.ts';
 import { GRADES } from '../content/grades.ts';
+import { KEEPER } from '../content/extras.ts';
 import { STAFF } from '../content/staff.ts';
 import { MEMBERS } from '../content/band.ts';
 import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
-import { comingTo, orderSize, vanFree } from '../sim/rules.ts';
+import { comingTo, kioskOpen, orderSize, vanFree } from '../sim/rules.ts';
 import { asleep, staffOffered } from '../sim/staff.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
@@ -21,7 +22,7 @@ export const GARAGE = -112, GROUND = 46;
 
 export interface Taps {
   dept(i: number): void; staff(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
-  build(): void; garage(): void; glide(dept: number): void;
+  build(): void; garage(): void; kiosk(): void; glide(dept: number): void;
 }
 export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
 export interface Frame {
@@ -43,8 +44,8 @@ export const timeOfDay = (hour: number): keyof typeof SKIES => hour >= 7 && hour
 
 /** Is there still something to build at the end of the street? */
 const hasLot = (s: State) => !!(nextDepartment(s) ?? NEXT_LOT);
-/** How far the camera goes. A finished street ends just past the last tree. */
-export const bounds = (s: State, w: number): [number, number] => [GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
+/** How far the camera goes. The kiosk stands left of the garage. A finished street ends just past the last tree. */
+export const bounds = (s: State, w: number): [number, number] => [kioskOpen(s) ? GARAGE - 100 : GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
 export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
 
 /** Where the van stops: in front of the shelf it is for. */
@@ -99,6 +100,22 @@ function garage(f: Frame, x: number, gy: number) {
   if (show?.left == 0) { g.drawImage(art('star'), x + 32, Math.round(gy - 132 + (still ? 0 : Math.sin(time * 4) * 3)), 36, 36); f.hits.push([x + 20, gy - 140, 60, 176, () => f.taps.garage()]); }
 }
 
+/** A small hut left of the garage. The counter fills up with every level of snacks. */
+function kiosk(f: Frame, x: number, gy: number) {
+  const { g, state: s, time, still } = f, Q = (a: number, b: number, w: number, h: number, c: string) => R(g, x + a, gy + b, w, h, c);
+  Q(4, -46, 56, 46, INK); Q(5, -45, 54, 45, '#38c7c0'); for (let i = 0; i < 54; i += 9) Q(5 + i, -18, 1, 18, '#2a9d97'); Q(9, -44, 46, 26, INK); Q(10, -43, 44, 24, '#fff1d0');
+  g.drawImage(person(KEEPER), 0, 0, 18, 18, x + 11, gy - 37 + (still ? 0 : Math.floor(time * 1.3) % 2), 18, 18);
+  for (const [a, b] of ([[38, -39], [30, -39], [42, -31], [34, -31], [26, -31]] as const).slice(5 - s.kiosk.snacks)) g.drawImage(art('snacks'), x + a, gy + b, 13, 13);
+  Q(6, -19, 52, 5, INK); Q(7, -18, 50, 3, '#f2b872'); Q(0, -58, 64, 15, INK); for (let i = 0; i < 62; i++) { const white = Math.floor(i / 8) % 2; Q(1 + i, -57, 1, white ? 11 : 13, white ? '#fff' : '#ff6a5a'); }
+  Q(14, -73, 36, 14, INK); Q(15, -72, 34, 12, GOLD); text(g, 'Kiosk', x + 32, gy - 65.5, 12, INK); f.hits.push([x - 2, gy - 76, 66, 76, () => f.taps.kiosk()]);
+}
+/** One more bench and one more lamp for every level, along the whole street and beside the kiosk. Longer streets repeat them. */
+const hasBench = (s: State, i: number) => i % 5 < s.kiosk.benches, hasLamp = (s: State, i: number) => i % 4 < s.kiosk.lamps;
+function streetLamp(f: Frame, x: number, gy: number) {
+  const { g } = f; g.drawImage(lamp(), x, gy - 58); if (timeOfDay(f.hour) == 'day') return;
+  for (const [r, a] of [[17, .1], [11, .16], [7, .2]] as const) { g.globalAlpha = a; oval(g, x + 7, gy - 51, r, r, '#ffe08a'); } g.globalAlpha = .13; oval(g, x + 7, gy + 5, 22, 6, '#ffe08a'); g.globalAlpha = 1;
+}
+
 /** Whoever is at the counter. Once there is somebody to hire they are fast asleep, until they are paid. */
 function clerk(f: Frame, i: number, x: number, gy: number, apron: string) {
   const { g, state: s, time, still } = f, sleeping = asleep(s, i);
@@ -137,6 +154,7 @@ export function drawStreet(f: Frame) {
   const { g, w, h, state: s, time, still, crowd, hits, taps } = f, cam = Math.round(f.cam), gy = h - GROUND, X = (x: number) => Math.round(x - cam), n = s.depts.length;
   backdrop({ ...f, cam }, gy);
   if (X(GARAGE + 4) > -112) garage(f, X(GARAGE + 4), gy);
+  if (kioskOpen(s) && X(GARAGE) > 0) { const x = X(GARAGE - 64); kiosk(f, x, gy); if (hasBench(s, 0)) g.drawImage(art('benches'), x - 23, gy - 21); if (hasLamp(s, 0)) streetLamp(f, x - 35, gy); }
   s.depts.forEach((d, i) => {
     const def = deptDef(d), x = X(i * LOT), rising = f.fx.building?.dept == i ? f.fx.building.t : 1;
     if (x > w || x < -180) return;
@@ -146,6 +164,7 @@ export function drawStreet(f: Frame) {
     // drawn last, so that the snoring floats in front of the tree
     d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy));
     g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
+    if (hasBench(s, i)) g.drawImage(art('benches'), x + 151, gy - 21); if (hasLamp(s, i)) streetLamp(f, x - 1, gy);
     for (const o of d.orders) if (o.left < 4) g.drawImage(van(), Math.round(x + vanX(o.shelf) - o.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
   for (const v of f.fx.vans) g.drawImage(v.bus == null ? van() : bus(v.bus), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));

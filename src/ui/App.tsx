@@ -12,6 +12,7 @@ import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, nextSpot, onStage } from '../sim/band.ts';
 import { staffOffered } from '../sim/staff.ts';
 import { bandGoal, currentGoal } from '../sim/goals.ts';
+import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
@@ -20,7 +21,7 @@ import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
-import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
+import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, KioskSheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
 function useRolling(target: number) {
@@ -63,6 +64,7 @@ function Content({ s }: { s: Sheet }) {
     case 'swap': return <SwapSheet id={s.id} />;
     case 'joined': return <JoinedSheet id={s.id} />;
     case 'sofa': return <SofaSheet />;
+    case 'kiosk': return <KioskSheet />;
     case 'gear': return <GearSheet />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
@@ -107,7 +109,7 @@ export function App() {
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
-    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage() }),
+    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); } }),
       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
@@ -115,7 +117,7 @@ export function App() {
       {!band && <Pills />}
       {band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.show || !m.stage).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
         {!state.band!.show && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => game.tapBox()}>Boxes</button>}<button onClick={() => open({ kind: 'gear' })}>Amps and posters</button></nav>
-        : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
+        : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{kioskOpen(state) && <button onClick={() => open({ kind: 'kiosk' })}>Kiosk</button>}{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
     {band && <BandPanel />}
     <GoalBar />
     {state.band && <Tabs />}

@@ -1,6 +1,6 @@
 import type { Product } from '../content/departments.ts';
-import type { Extra } from '../content/extras.ts';
-import { FAME_SPEED } from '../content/fame.ts';
+import { KIOSK, KIOSK_GROWTH, KIOSK_SHOPS, SNACK_TIP, type Extra, type KioskId } from '../content/extras.ts';
+import { FAME_SPEED, HELP_PRICE } from '../content/fame.ts';
 import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
 import { GRADE_GROWTH, GRADES, MAX_GRADE } from '../content/grades.ts';
@@ -45,4 +45,8 @@ export function gradeCost(d: DeptState, shelf: number): number | null {
 }
 /** The next level of something from the garage or the kiosk. Null once it has them all. */
 export const extraCost = (x: Extra<string>, level: number, growth: number): number | null => level >= x.levels ? null : tidy(x.cost * growth ** level);
+export const kioskOpen = (s: State) => s.depts.length >= KIOSK_SHOPS;
+export const kioskCost = (s: State, id: KioskId): number | null => extraCost(KIOSK.find(x => x.id == id)!, s.kiosk[id], KIOSK_GROWTH);
+/** What a customer pays when the player helps them, compared with the normal price. */
+export const helpPrice = (s: State) => HELP_PRICE + SNACK_TIP * s.kiosk.snacks;
 export const upgradesOwned = (s: State) => s.depts.reduce((n, d) => n + d.upgrades.van + d.upgrades.shelves + d.upgrades.window, 0);

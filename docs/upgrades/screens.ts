@@ -60,7 +60,7 @@ function save(shops: number): State {
 function street(c: HTMLCanvasElement, s: State, cam: number | null, awake: number[], hour = 12) {
   const k = Math.max(1, Math.floor(c.width / 178)), g = c.getContext('2d')!, w = Math.ceil(c.width / k), h = Math.ceil(c.height / k), at = cam ?? lotCamera(BRASS, w), gy = h - GROUND;
   g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; for (const i of awake) s.depts[i]!.staff = 0;
-  const none = () => {}, taps = { dept: none, staff: none, unpack: none, serve: none, build: none, garage: none, glide: none };
+  const none = () => {}, taps = { dept: none, staff: none, unpack: none, serve: none, build: none, garage: none, kiosk: none, glide: none };
   drawStreet({ g, w, h, time: 1, dt: 0, cam: at, hour, still: true, state: s, crowd: new Crowd(false, s.depts.length), hits: [], crateHits: [], taps, fx: { crates: new Map(), shelving: new Map(), vans: [], building: null } } as Frame);
   return { g, gy, at };
 }

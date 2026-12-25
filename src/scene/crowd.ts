@@ -2,9 +2,10 @@ import { randomLook, type Look } from '../art/people.ts';
 import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { fameStrollers } from '../content/fame.ts';
+import { KIOSK_SHOPS } from '../content/extras.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { bandWaiting } from '../sim/band.ts';
-import { FIRST_REQUESTS, gradeOfProduct, inStock, PATIENCE, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
+import { FIRST_REQUESTS, gradeOfProduct, inStock, patience, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { visitorsFor } from '../sim/visitors.ts';
 
@@ -43,12 +44,12 @@ const BROWSERS = 3;
 const BROWSE = [6, 20] as const, STARE = 5;
 const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-/** The two ends of the street, just out of sight: past the garage, and past the empty lot, or the last tree when there is no lot left. */
-export const ends = (shops: number): [number, number] => [-136, shops < DEPARTMENTS.length || NEXT_LOT ? (shops + 1) * LOT + 24 : shops * LOT + 34];
+/** The two ends of the street, just out of sight: past the garage and the kiosk, and past the empty lot, or the last tree when there is no lot left. */
+export const ends = (shops: number): [number, number] => [shops < KIOSK_SHOPS ? -136 : -236, shops < DEPARTMENTS.length || NEXT_LOT ? (shops + 1) * LOT + 24 : shops * LOT + 34];
 /** Chance that the next person to walk in is one of the regulars, if none is around. */
 const REGULAR = .12;
 /** How many people are strolling by at any time. */
-const strollers = (shops: number, level: number) => 3 + shops * 2 + fameStrollers(level);
+const strollers = (shops: number, level: number) => 3 + shops * 2 + (shops < KIOSK_SHOPS ? 0 : 1) + fameStrollers(level);
 
 /**
  * Everyone walks in from one end of the street and out at the other. When a place at a shop is free,
@@ -110,7 +111,7 @@ export class Crowd {
     // a regular goes first, or they would hardly ever be seen at the counter
     const a = near(a => !!a.regular && asks(a)) ?? near(a => !a.regular);
     if (!a) return; // nobody is close enough yet, so look again next moment
-    this.send(a, dept, x, wantsRepair ? 'fix' : 'help', PATIENCE); if (wantsRepair) { a.broken = pickBroken(s, dept, Math.random); a.grade = gradeOfProduct(s, a.broken); this.brokenAt = null; }
+    this.send(a, dept, x, wantsRepair ? 'fix' : 'help', patience(s)); if (wantsRepair) { a.broken = pickBroken(s, dept, Math.random); a.grade = gradeOfProduct(s, a.broken); this.brokenAt = null; }
     this.lastDept = dept; this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * between(.6, 1.4);
   }
 
@@ -123,7 +124,7 @@ export class Crowd {
     // visitors make an entrance from the left end rather than being picked from the crowd
     this.stroll(s.depts.length, dept ? Math.max(lo, dept * LOT - 150) : lo, 1);
     const a = this.actors.at(-1)!;
-    a.look = VISITORS[id].look; a.visitor = id; a.speed = 34; this.send(a, dept, VISITOR_X, 'visitor', PATIENCE);
+    a.look = VISITORS[id].look; a.visitor = id; a.speed = 34; this.send(a, dept, VISITOR_X, 'visitor', patience(s));
     this.lastVisitor = id; this.invited = null; this.visitorIn = VISITOR_EVERY * between(.7, 1.3);
   }
 

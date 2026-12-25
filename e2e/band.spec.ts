@@ -15,7 +15,7 @@ test('from a strange noise to the Band tab', async ({ page }) => {
   await expect(page.locator('#goal')).toContainText('Find out what that noise is');
   await page.locator('#goal').click();
   await page.waitForTimeout(1200);
-  await tapStreet(page, -50, 20, -112);
+  await tapStreet(page, -50, 20, -1);
   await expect(page.getByRole('heading', { name: 'Caught jamming!' })).toBeVisible();
   const name = page.getByLabel('Name the band'), welcome = page.getByRole('button', { name: 'Welcome to the garage' }), first = await name.inputValue();
   await page.getByRole('button', { name: 'Random' }).click();
@@ -79,7 +79,7 @@ test('a show finishes while the game is closed, and the star over the garage can
   await page.mouse.move(150, 200);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(-400, 0);
   await page.waitForTimeout(300);
-  await tapStreet(page, -58, 114, -112);
+  await tapStreet(page, -58, 114, -1);
   await expect(page.locator('#sheet')).toContainText('+$131');
   await expect(page.locator('.fresh')).toContainText('Backyard party');
   await expect(page.locator('.rush')).toContainText('x1.5');

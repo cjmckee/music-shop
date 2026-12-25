@@ -62,13 +62,13 @@ This is our version of Tiny Tower's elevator.
 2. Tapping the customer slides up a tray with three choices. The player taps the one that fits. (A tray, not the shelves themselves, so nobody has to swipe along the street to find an item.)
 3. **Right:** they pay 20% more than the normal price and give 3 fame. **Wrong:** no sale, a funny line, and the right answer is shown. Nothing leaves the shelf, and they leave frustrated.
 
-Upgrades can later raise the bonus. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
+Snacks from the kiosk raise the bonus. Because a wrong pick costs the sale, **each clue must point clearly at one item**.
 
 A request takes about three seconds, and a new one appears roughly every 18 seconds at a single shop with every spot free. 
 
 **Everyone leaves eventually.** Nobody can stand in the shop for good:
 
-- Someone who wants help waits 60 seconds. Their bubble turns yellow, then red. After that they leave with an angry face.
+- Someone who wants help waits 60 seconds, or longer with benches from the kiosk. Their bubble turns yellow, then red. After that they leave with an angry face.
 - Browsers buy something or wander off after 6 to 20 seconds. If every shelf in the shop is empty they stare for about 5 seconds, then leave with an empty-shelf icon. The angry face is only for customers who were not helped.
 - An angry customer costs nothing. It is a hint to restock or help sooner.
 - Everyone walks in from one end of the street and out at the other. Some only stroll past. When a place at a shop is free, someone already walking towards it takes it.
@@ -265,7 +265,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Staff, second vans and garage gear are built, the rest is next*
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *All but the signed instruments are built*
 - Stage 2 venues, one musician with each shop. *Built*
 - Lineup bonuses
 - The audition minigame is dropped: there are no candidates to choose between any more

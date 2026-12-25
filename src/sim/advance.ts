@@ -1,3 +1,5 @@
+import { LAMP_HOURS } from '../content/extras.ts';
+import { OPEN_HOURS } from '../content/fame.ts';
 import { shelve, work } from './staff.ts';
 import { saleRate, unitPrice } from './rules.ts';
 import { deptDef, type State } from './state.ts';
@@ -8,7 +10,9 @@ export type SimEvent =
   | { type: 'show' | 'song' };
 
 /** Sales stop after this long away. Deliveries and everything the band is doing always finish. */
-export const OFFLINE_CAP = 4 * 3600;
+export const OFFLINE_CAP = OPEN_HOURS * 3600;
+/** Street lamps keep the shops open for longer. */
+export const openFor = (s: State) => OFFLINE_CAP + LAMP_HOURS * 3600 * s.kiosk.lamps;
 const STEP = 1;
 
 /** Sales come at uneven moments, up to about 1.7 times the average gap, but average out exactly. Repeatable, so tests are too. */
@@ -68,18 +72,18 @@ export function advance(s: State, seconds: number, held: string | null = null, s
   return events;
 }
 
-export interface AwayReport { seconds: number; capped: boolean; units: number; cash: number; crates: number; /** Orders the staff of each shop placed by themselves. */ restocked: number[] }
+export interface AwayReport { seconds: number; capped: boolean; /** Hours the shops stayed open, at most. */ hours: number; units: number; cash: number; crates: number; /** Orders the staff of each shop placed by themselves. */ restocked: number[] }
 
 /** Catch up after time away. A clock that moved backwards counts as no time at all. */
 export function catchUp(s: State, now: number, held: string | null = null): AwayReport {
-  const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, OFFLINE_CAP);
+  const seconds = Math.max(0, (now - s.seen) / 1000), counted = Math.min(seconds, openFor(s));
   s.seen = now;
   // everyone starts afresh each time the player leaves
   const trained = s.depts.map(d => d.staff ?? 0), solo = [...trained], events = advance(s, counted, held, solo);
   if (seconds > counted) { s.depts.forEach((_, i) => { deliver(s, i, seconds - counted, events); shelve(s, i); }); runBand(s, seconds - counted, events); }
   const sales = events.filter(e => e.type == 'sale');
   return {
-    seconds, capped: seconds > counted, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),
+    seconds, capped: seconds > counted, hours: openFor(s) / 3600, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),
     crates: s.depts.reduce((n, d) => n + d.shelves.filter(x => x.crate > 0).length, 0),
     restocked: trained.map((n, i) => n - solo[i]!),
   };

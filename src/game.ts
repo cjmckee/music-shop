@@ -6,7 +6,7 @@ import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
 import { STAFF } from './content/staff.ts';
 import { CAST, FOUNDERS, MEMBERS } from './content/band.ts';
-import type { GearId } from './content/extras.ts';
+import type { GearId, KioskId } from './content/extras.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
@@ -94,6 +94,7 @@ export const game = {
   improve(dept: number, shelf: number) { if (!act.improve(state, dept, shelf)) return; sfx.fanfare(); changed(); const d = state.depts[dept]!, g = GRADES[d.shelves[shelf]!.grade]!; toast(`${g.name} quality! ${g.blurb}`); },
   hire(dept: number) { if (!hire(state, dept)) return; sfx.fanfare(); changed(); toast(`${STAFF[dept]!.name} is awake.`); },
   train(dept: number) { if (train(state, dept)) { sfx.good(); changed(); } },
+  buyKiosk(id: KioskId) { if (act.buyKiosk(state, id)) { sfx.good(); changed(); } },
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {
@@ -133,7 +134,7 @@ export const game = {
     }
     if (band.bandWaiting(state)) return scene.glide(-1);
     const v = currentGoal(state); if (!v) return;
-    if (!v.done) { toast(v.goal.hint); if (v.goal.test.kind == 'department') scene.glide(state.depts.length); return; }
+    if (!v.done) { toast(v.goal.hint); if (v.goal.test.kind == 'department') scene.glide(state.depts.length); if (v.goal.test.kind == 'kiosk') scene.glide(-1); return; }
     claimGoal(state); earned(v.goal);
   },
   tapGarage() {

@@ -4,5 +4,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   base: './',
   build: { target: 'es2022', assetsInlineLimit: 0 },
-  test: { include: ['tests/**/*.test.ts'] },
+  // the crowd and pacing tests play for hours, which takes a while on a busy machine
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
 });

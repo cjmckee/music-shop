@@ -1,9 +1,9 @@
 import { DEPARTMENTS } from '../content/departments.ts';
-import type { GearId } from '../content/extras.ts';
+import { NO_KIOSK, type GearId, type KioskId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface ShelfState {
   open: boolean;
@@ -77,6 +77,8 @@ export interface State {
   boost: number;
   /** Null until they are caught in the garage. */
   band: BandState | null;
+  /** Levels of what was bought at the kiosk. */
+  kiosk: Record<KioskId, number>;
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
@@ -93,7 +95,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

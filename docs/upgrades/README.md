@@ -188,8 +188,8 @@ In this order. The game must be playable and all tests green after each step.
 | 1. Staff | Built |
 | 2. Second van | Built |
 | 3. Garage gear | Built |
-| 4. Kiosk | Next |
-| 5. Signed instruments | |
+| 4. Kiosk | Built |
+| 5. Signed instruments | Next |
 
 **Staff:** who they are is in `src/content/staff.ts`, the rules are in `src/sim/staff.ts`, and the panel is `Staff` in `src/ui/sheets.tsx`.
 
@@ -199,13 +199,17 @@ In this order. The game must be playable and all tests green after each step.
 | Nothing in the away report | Everybody who restocked is shown with the number of crates | So training can be seen to work |
 | A second order next to the first | A list of orders, one for each van | Nothing can forget to look at the second one |
 | The garage opens by tapping the amps or posters | Also with a gold button next to Sound | Nobody would guess that a wall can be tapped |
+| Lamps and benches at the kiosk | Also along the street: each level puts them at one more shop | Every shop, so it shows at every shop |
+| People stroll past the garage | They walk on past the kiosk too, with one more on the street | Otherwise they vanish in front of it |
 | Version 8 for everything | A new save version with every step that adds a goal | A playtest save made between two steps must carry over too |
 
 **Garage gear:** what it does and costs is in `src/content/extras.ts`, the rules are in `src/sim/band.ts`, and the drawing is in `src/scene/garage.ts`. Each level adds an amp, a poster, or a stretch of bus outside the window. The bus also drives on the street.
 
+**The kiosk:** also in `src/content/extras.ts`, and drawn in `src/scene/street.ts`. Tapping its goal takes the player there.
+
 Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
 
-With the first three steps, every player is within 10% of the table above. `tests/pace.test.ts` holds all four to it.
+With the first four steps, every player is within 13% of the table above. `tests/pace.test.ts` holds all four to it.
 
 ## Handoff
 

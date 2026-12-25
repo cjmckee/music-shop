@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sfx, wake } from '../audio/sound.ts';
-import { HELP_FAME, HELP_PRICE } from '../content/fame.ts';
+import { KIOSK } from '../content/extras.ts';
+import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES } from '../content/grades.ts';
@@ -15,12 +16,12 @@ import { nextDepartment } from '../sim/actions.ts';
 import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
-import { comingTo, deliveryTime, gradeCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title } from './bits.tsx';
+import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -87,6 +88,8 @@ function Staff({ dept }: { dept: number }) {
   </>;
 }
 
+export const KioskSheet = () => <><Title>The kiosk</Title><h3>Every shop</h3><Extras all={KIOSK} level={id => state.kiosk[id]} cost={id => kioskCost(state, id)} buy={id => game.buyKiosk(id)} /></>;
+
 export function BuildSheet() {
   const d = nextDepartment(state);
   if (!d) return null;
@@ -107,7 +110,7 @@ export function RequestSheet({ actor, request }: { actor: Actor; request: Reques
       const joke = NOT_FOR_SALE.find(j => j.id == id), mood = !picked ? '' : id == picked ? right ? 'good' : 'bad' : id == request.wanted ? 'was' : 'off';
       return <button key={id} data-item={id} class={'pick ' + mood} disabled={!!picked} onClick={() => { setPaid(game.answer(actor, request, id)); setPicked(id); }}><Pic id={id} grade={gradeOfProduct(state, id)} size={72} />{joke?.name ?? PRODUCTS[id]!.name}<small>{joke ? 'Not for sale' : money(unitPrice(PRODUCTS[id]!, gradeOfProduct(state, id)))}</small></button>;
     })}</div>
-    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <><span class="tip">+{money(paid)}<i aria-hidden="true">+{Math.round(HELP_PRICE * 100 - 100)}%</i></span> <FameGain n={HELP_FAME} /></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
+    {picked && <div class="ask end" role="status"><div><div class={right ? 'pay' : 'pay no'}>{right ? <><span class="tip">+{money(paid)}<i aria-hidden="true">+{Math.round(helpPrice(state) * 100 - 100)}%</i></span> <FameGain n={HELP_FAME} /></> : 'No sale'}</div>{reply}</div><button ref={next} class="btn" onClick={() => open(null)}>{right ? 'Next!' : 'Oh well'}</button></div>}
   </>;
 }
 
@@ -132,7 +135,7 @@ export function AwaySheet({ report: r }: { report: AwayReport }) {
   const line = useMemo(() => pick(AWAY), []);
   return <><Title>While you were away</Title><div class="ask"><Pic id="coin" size={72} /><div class="say">{r.units ? `${r.units} instrument${r.units > 1 ? 's' : ''} found a new home.` : 'The shelves were empty.'}{r.cash > 0 && <div class="pay">+{money(r.cash)}</div>}</div></div>
     {r.restocked.some(n => n) && <div class="crew">{r.restocked.map((n, i) => n > 0 && <span key={i} role="img" aria-label={`${STAFF[i]!.name} restocked ${n} times`}><Face look={{ ...STAFF[i]!.look, apron: deptDef(state.depts[i]!).colors.trim }} alt="" size={2} /><Pic id="crate" size={24} />{n}</span>)}</div>}
-    <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's' : ''} to unpack. ` : ''}{r.capped ? 'The cat closed up after 4 hours.' : line}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
+    <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's' : ''} to unpack. ` : ''}{r.capped ? `The cat closed up after ${r.hours} hours.` : line}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
 }
 
 export function SettingsSheet() {

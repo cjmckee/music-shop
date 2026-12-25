@@ -6,9 +6,10 @@ import { CAST } from '../src/content/band.ts';
 import { SHOPS } from '../src/content/shops.ts';
 import { hasArt, hasFinishes } from '../src/art/sprites.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
+import { KIOSK } from '../src/content/extras.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
-import { buyVan, help, improve, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
+import { buyKiosk, buyVan, help, improve, order, repair, unlock, unpack, upgrade } from '../src/sim/actions.ts';
 import * as actions from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp, OFFLINE_CAP } from '../src/sim/advance.ts';
@@ -164,6 +165,23 @@ describe('time away', () => {
     const limit = OFFLINE_CAP / 8 * 2; const r = catchUp(s, 24 * HOUR * 1000); expect(r.capped).toBe(true); expect(r.units).toBeLessThan(limit); expect(s.depts[0]!.shelves[0]!.crate).toBe(10);
   });
   it('gives nothing when the clock is turned back', () => { const s = newGame(1e9); order(s, 0, 0); const r = catchUp(s, 1000); expect([r.units, r.seconds]).toEqual([0, 0]); expect(s.depts[0]!.orders[0]!.left).toBe(15); });
+});
+
+describe('the kiosk', () => {
+  const start = () => { const s = rich(); openDepartment(s); s.cash = 1e9; return s; };
+  it('comes with the second shop, costs more each time and stops at the last level', () => {
+    expect(buyKiosk(rich(), 'snacks')).toBe(false); const s = start(), prices = KIOSK.map(({ id }) => { const paid: number[] = []; for (let i = 0; i < 7; i++) { const cash = s.cash; if (buyKiosk(s, id)) paid.push(cash - s.cash); } return paid; });
+    expect(prices).toEqual([[5000, 18000, 61000, 210000, 750000], [8000, 28000, 98000, 340000, 1200000], [15000, 53000, 180000, 640000]]); s.cash = 0; const before = JSON.stringify(s); expect(buyKiosk(s, 'lamps')).toBe(false); expect(JSON.stringify(s)).toBe(before);
+  });
+  it('snacks bring a bigger tip for the right instrument, in every shop, and for nothing else', () => {
+    const s = start(); for (let i = 0; i < 5; i++) buyKiosk(s, 'snacks'); expect([help(s, 'ukulele', 'ukulele'), help(s, 'tambourine', 'tambourine'), help(s, 'ukulele', 'cat')]).toEqual([Math.round(18 * 1.7), Math.round(26 * 1.7), 0]);
+    expect(repair(s, 0, 'ukulele', true)).toBe(18); const sale = advance(s, 20).find(e => e.type == 'sale'); expect(sale).toMatchObject({ cash: sale!.dept ? 26 : 18 });
+  });
+  it('street lamps keep the shops open two hours longer each, and the report knows', () => {
+    const sold = (lamps: number) => { const s = start(); s.depts.forEach(d => { d.shelves[0]!.stock = 1e6; }); for (let i = 0; i < lamps; i++) buyKiosk(s, 'lamps'); const r = catchUp(s, 24 * HOUR * 1000); expect([r.capped, r.hours]).toEqual([true, 4 + 2 * lamps]); return r.units; };
+    expect(sold(4) / sold(0)).toBeGreaterThan(2.9); expect(catchUp(start(), 5 * HOUR * 1000).capped).toBe(true);
+  });
+  it('brings nothing by itself', () => { const run = (buy: boolean) => { const s = start(); if (buy) KIOSK.forEach(x => buyKiosk(s, x.id)); const { cash, fame } = s; advance(s, 1800); return [s.cash - cash, s.fame - fame]; }; expect(run(true)).toEqual(run(false)); });
 });
 
 describe('goals', () => {

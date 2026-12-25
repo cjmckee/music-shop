@@ -1,6 +1,6 @@
 import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
-import { GEAR, type Extra } from '../content/extras.ts';
+import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE } from '../content/grades.ts';
@@ -40,6 +40,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   8: old => ({ ...old, v: 9, depts: old.depts.map((d: any) => { const { order, ...rest } = d ?? {}; return { ...rest, orders: order ? [order] : [], vans: 1 }; }), goal: later(old.goal, 30) }),
   // 10: gear for the garage, and a goal to buy some in the eighth place of the band's list
   9: old => ({ ...old, v: 10, band: old.band && { ...old.band, gear: {}, goal: old.band.goal >= 7 ? old.band.goal + 1 : old.band.goal } }),
+  // 11: the kiosk, and a goal to buy something there in twenty-first place
+  10: old => ({ ...old, v: 11, kiosk: {}, goal: later(old.goal, 20) }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -90,7 +92,7 @@ export function parseSave(raw: unknown): State | null {
   // departments are kept in street order, so entry i must be department i
   if (d.depts.length > DEPARTMENTS.length || d.depts.some((x: any, i: number) => x?.id != DEPARTMENTS[i]!.id || !Array.isArray(x.shelves))) return null;
   const s: State = {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), kiosk: levels(KIOSK, d.kiosk), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {
