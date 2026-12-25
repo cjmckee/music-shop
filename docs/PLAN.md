@@ -92,7 +92,7 @@ Special visitors walk in with a gold star about every six minutes, from Fame Lev
 
 ### Quality and rarity
 
-- **Bulk stock** has a quality grade per product: Student, Standard, Pro, Custom. *Built.* Each grade looks different on the shelf: a new color, then pearl and gold, then midnight purple with gold stars. Band members will play better with better grades.
+- **Bulk stock** has a quality grade per product: Student, Standard, Pro, Custom, and Signed for the favorite of each shop's musician. *Built.* Each grade looks different on the shelf: a new color, then pearl and gold, then midnight purple with gold stars. Band members will play better with better grades.
 - **Rare finds** (M4) are single items with a rarity (Common to Legendary), a condition and a silly backstory. The player can sell one, display it for a shop bonus, or give it to a band member.
 - Supply grows in stages: supplier orders, then repairing junk finds, then crafting custom instruments.
 - A **collection book** records every instrument found.
@@ -265,7 +265,7 @@ Each one ends with something playable and a check-in before the next.
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
-- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *All but the signed instruments are built*
+- Staff, second vans, signed instruments, garage gear and a kiosk: [docs/upgrades/README.md](upgrades/README.md). *Built*
 - Stage 2 venues, one musician with each shop. *Built*
 - Lineup bonuses
 - The audition minigame is dropped: there are no candidates to choose between any more

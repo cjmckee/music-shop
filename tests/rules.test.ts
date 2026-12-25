@@ -104,7 +104,7 @@ describe('quality', () => {
     cash = s.cash; const e = advance(s, 9); expect(s.cash).toBe(cash + 36); expect(e[0]).toMatchObject({ type: 'sale', cash: 36 });
   });
   it('stops at Custom, costs more each time, and needs the product unlocked', () => {
-    const s = rich(), costs = GRADES.map(() => { const c = gradeCost(s.depts[0]!, 0); improve(s, 0, 0); return c; });
+    const s = rich(), costs = GRADES.slice(0, MAX_GRADE + 1).map(() => { const c = gradeCost(s.depts[0]!, 0); improve(s, 0, 0); return c; });
     expect(costs.at(-1)).toBeNull(); expect(costs.slice(0, -1)).toEqual([...costs.slice(0, -1)].sort((a, b) => a! - b!)); expect(s.depts[0]!.shelves[0]!.grade).toBe(MAX_GRADE);
     expect(improve(s, 0, 1)).toBe(false); expect(improve(newGame(0), 0, 2)).toBe(false);
   });

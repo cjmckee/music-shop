@@ -2,7 +2,7 @@ import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { BAD_REPAIR, HELP_FAME } from '../content/fame.ts';
 import type { KioskId } from '../content/extras.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, quote, secondVanCost, signCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
 import { welcome } from './roster.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
@@ -72,6 +72,14 @@ export function buyKiosk(s: State, id: KioskId): boolean {
 /** Raises a product's quality. Stock already on the shelf or on its way improves too. */
 export function improve(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf], cost = sh?.open ? gradeCost(d!, shelf) : null;
+  if (!sh || cost == null || !pay(s, cost)) return false;
+  sh.grade++;
+  return true;
+}
+
+/** The musician puts their name on every one of them. It sells for more, and gives 1 more Sound on stage. */
+export function sign(s: State, dept: number, shelf: number): boolean {
+  const sh = s.depts[dept]?.shelves[shelf], cost = sh ? signCost(s, dept, shelf) : null;
   if (!sh || cost == null || !pay(s, cost)) return false;
   sh.grade++;
   return true;

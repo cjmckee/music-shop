@@ -5,7 +5,7 @@ import { KIOSK } from '../content/extras.ts';
 import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
-import { GRADES } from '../content/grades.ts';
+import { GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, MAX_VANS, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { MAX_TRAINING, STAFF } from '../content/staff.ts';
@@ -16,7 +16,7 @@ import { nextDepartment } from '../sim/actions.ts';
 import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, quote, secondVanCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
@@ -58,9 +58,12 @@ function Upgrades({ dept }: { dept: number }) {
   return <>
     <h3>Quality</h3>
     {def.products.map((p, i) => {
-      const { open, grade } = d.shelves[i]!, cost = gradeCost(d, i), next = GRADES[grade + 1];
+      const { open, grade } = d.shelves[i]!, who = signer(state, dept, i), cost = who ? signCost(state, dept, i) : gradeCost(d, i), next = cost == null ? null : GRADES[grade + 1]!;
       if (!open) return null;
-      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, grade + 1))} /><Pips level={grade} of={3} /></div>
+      // the last step belongs to the musician of this shop
+      if (who) return <div class="row" key={p.id}><Pic id={p.id} grade={SIGNED} /><div><h3>Signed by {MEMBERS[who]!.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, SIGNED))} /><Pips level={grade} of={SIGNED} /></div>
+        {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Get the ${p.name} signed, ${money(cost)}`} onClick={() => game.sign(dept, i)}>Sign</Act>}</div>;
+      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, grade + 1))} /><Pips level={grade} of={MAX_GRADE} /></div>
         {cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
     })}
     <h3>This shop</h3>

@@ -79,7 +79,7 @@ test('a show finishes while the game is closed, and the star over the garage can
   await page.mouse.move(150, 200);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(-400, 0);
   await page.waitForTimeout(300);
-  await tapStreet(page, -58, 114, -1);
+  await tapStreet(page, -58, 114, 'left');
   await expect(page.locator('#sheet')).toContainText('+$131');
   await expect(page.locator('.fresh')).toContainText('Backyard party');
   await expect(page.locator('.rush')).toContainText('x1.5');

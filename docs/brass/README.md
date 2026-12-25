@@ -96,7 +96,7 @@ The first one would show from about 45 minutes, when the current goals run out, 
 
 ## What the robots say
 
-Minutes played, the middle of nine runs with everything built. `tests/balance.test.ts` holds them to this within 20%.
+Minutes played, the middle of nine runs with everything built. These are from when Brass was built. The newest are in [docs/SHOPS.md](../SHOPS.md).
 
 | Player | Band arrives | Coffee shop | Brass | Trombone | Tuba | Corner bar | Music club |
 |---|---|---|---|---|---|---|---|

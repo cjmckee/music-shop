@@ -1,6 +1,6 @@
-# Staff and upgrades: plan
+# Staff and upgrades
 
-**Status: being built, one step at a time.** [What is built](#what-is-built) says how far it is and what was done differently. This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is in `prototype.diff`, for reference only: see [Handoff](#handoff).
+**Status: built.** [What is built](#what-is-built) says where everything is and what was done differently. The pictures are the mockups it was built from, and the game is the real version. This is the staff part of milestone M3 in [the main plan](../PLAN.md), plus more things worth buying. The numbers come from a prototype played by the balance robots. The prototype is in `prototype.diff`, for reference only: see [the rules](#the-rules-and-the-prototype).
 
 To open the pictures, run `npm run dev` and visit `/docs/upgrades/screens.html#asleep`. The names are `asleep`, `hire`, `train`, `shop`, `garage`, `kiosk` and `snacks`.
 
@@ -183,14 +183,7 @@ In this order. The game must be playable and all tests green after each step.
 
 ## What is built
 
-| Step | Status |
-|---|---|
-| 1. Staff | Built |
-| 2. Second van | Built |
-| 3. Garage gear | Built |
-| 4. Kiosk | Built |
-| 5. Signed instruments | Next |
-
+All five steps.
 **Staff:** who they are is in `src/content/staff.ts`, the rules are in `src/sim/staff.ts`, and the panel is `Staff` in `src/ui/sheets.tsx`.
 
 | Planned | Built | Why |
@@ -201,19 +194,34 @@ In this order. The game must be playable and all tests green after each step.
 | The garage opens by tapping the amps or posters | Also with a gold button next to Sound | Nobody would guess that a wall can be tapped |
 | Lamps and benches at the kiosk | Also along the street: each level puts them at one more shop | Every shop, so it shows at every shop |
 | People stroll past the garage | They walk on past the kiosk too, with one more on the street | Otherwise they vanish in front of it |
-| Version 8 for everything | A new save version with every step that adds a goal | A playtest save made between two steps must carry over too |
+| Version 8 for everything | A new save version with every step, 8 to 12 | A playtest save made between two steps must carry over too |
 
 **Garage gear:** what it does and costs is in `src/content/extras.ts`, the rules are in `src/sim/band.ts`, and the drawing is in `src/scene/garage.ts`. Each level adds an amp, a poster, or a stretch of bus outside the window. The bus also drives on the street.
 
 **The kiosk:** also in `src/content/extras.ts`, and drawn in `src/scene/street.ts`. Tapping its goal takes the player there.
 
+**Signed instruments:** a fifth grade in `src/content/grades.ts`, the rules are `signer` and `signCost` in `src/sim/rules.ts`, and the finishes are `SIGNED_PAINT` in `src/art/sprites.ts`. Each is painted in the colors of whoever signed it.
+
 Every row in a shop's upgrades now shows today's number and the next one, not only what a level adds.
 
-With the first four steps, every player is within 13% of the table above. `tests/pace.test.ts` holds all four to it.
+**The robots, in minutes played,** the middle of five runs with everything built. Every number is within 5% of the table above, and `tests/pace.test.ts` holds all four players to it within 20%.
 
-## Handoff
+| Player | Woodwind | Orchestra | Concert hall | Everything bought | Restock taps a minute |
+|---|---|---|---|---|---|
+| Plays constantly, helps | 147 | 449 | 384 | 625 | 0.5 |
+| Plays constantly, never helps | 222 | 662 | 552 | 936 | 0.4 |
+| 10 minutes, then 3 every 45 | 64 | 145 | 136 | 202 | 1.8 |
+| 10 minutes, then 8 three times a day | 98 | 258 | 234 | 370 | 1.1 |
 
-For whoever builds this. Read "House rules", "Keep it wordless", "Checks" and "Easy to get wrong" in [the band's plan](../band/README.md) first. They apply here too.
+**Watch these in playtests:**
+
+- Do benches feel worth buying? The robots cannot tell, because they never keep anyone waiting.
+- Is it clear that a musician signs their favorite only at skill 5? The row simply appears once they can.
+- Players who were already past Brass do not get the goal to wake somebody up, only the snoring.
+
+## The rules and the prototype
+
+For whoever changes this. Read "House rules", "Keep it wordless", "Checks" and "Easy to get wrong" in [the band's plan](../band/README.md) first. They apply here too.
 
 ### The exact rules
 
@@ -237,18 +245,10 @@ These are what the numbers above were measured with. `tidy` rounds to two digits
 | Street lamps | `OFFLINE_CAP` + 2 hours x level |
 | Signed instrument | A fifth grade worth 6, for the shop's musician's favorite only, once it is Custom and they have skill 5. `tidy(gradeCost x 27)`. On stage it counts as grade 4, so 1 more Sound |
 
-### Found in the code
-
-- `SPOTS_FOR_SALE`, `GRADES` and `MAX_GRADE` are used by saves and goals. A fifth grade must not make *Maxed* wrong for the other 16 products, and `parseSave` limits grades for shelves and for members.
-- `isBroke`, `visitorsFor`, `rushDelivery`, the *Skip waits* button and the roadie's panel all look at `d.order` alone. Each needs the second one.
-- `AwaySheet` says "after 4 hours", and `crates` in the away report is 0 where staff unpacked.
-- The street canvas has a keyboard button for everything on it, in `.keys` in `App.tsx`. The clerks and the kiosk need one, and so do the amps and posters in the garage.
-- `bounds` in `street.ts` starts at the garage. The kiosk needs about 72 more to its left.
-
 ### The pictures and the prototype
 
 - `screens.ts` draws the pictures, and is a good starting point: move the little pictures into `src/art/sprites.ts`.
-- `prototype.diff` is a rough version of the rules and robots, never meant to ship. It exists so the numbers can be repeated. In a **copy** of the project from this commit:
+- `prototype.diff` is a rough version of the rules and robots, never meant to ship. It exists so the numbers can be repeated. In a **copy** of the project from commit a1765d3:
 
 ```
 git apply docs/upgrades/prototype.diff
@@ -260,4 +260,4 @@ npx vite-node tools/var.ts 0 on today          # the same player without any of 
 npx vite-node tools/prices.ts                  # every price
 ```
 
-`MAXL=0` stops constant players from buying training, which does nothing for them. The real robots need the same rule, and the fourth player should join `BOTS`.
+`MAXL=0` stops constant players from buying training, which does nothing for them. The real robots, in `tools/bots.ts`, follow the same rule.

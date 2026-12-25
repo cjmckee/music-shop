@@ -36,6 +36,9 @@ export const CAST: Member[] = [
 ];
 export const MEMBERS: Record<string, Member> = Object.fromEntries(CAST.map(m => [m.id, m]));
 
+/** The one product each shop's musician can sign. */
+export const isFavorite = (product: string) => CAST.some(m => m.plays == product);
+
 /** Dot and Moe always come first. They turn up as customers from this Fame Level. */
 export const FOUNDERS = ['dot', 'moe'], REGULARS_LEVEL = 3;
 export const BIG_CROWD = 50;

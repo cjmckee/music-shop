@@ -30,7 +30,7 @@ The shop costs $90,000 and its upgrades start at $6,000. Good holes sing a note 
 
 Its musician is Wim. Seven goals follow the Brass ones.
 
-**When the robots get there, in minutes played.** `tests/balance.test.ts` holds them to this within 20%.
+**When the robots got there, in minutes played, when it was built.** The newest times are in the last section.
 
 | Player | Brass | Woodwind | Saxophone | All eight shops bought |
 |---|---|---|---|---|
@@ -48,20 +48,20 @@ Products, clues, repairs, musicians and goals are in `src/content/shops/`. Each 
 
 | Shop | Cost | Fame Level | Plays constantly, helps | Never helps | 10 minutes, then 3 every 45 | Helps, but ignores the band |
 |---|---|---|---|---|---|---|
-| Percussion | $3,200 | 4 | 22 | 45 | 20 | 22 |
-| Brass | $25,000 | 8 | 68 | 118 | 46 | 76 |
-| Woodwind | $90,000 | 12 | 128 | 192 | 71 | 191 |
-| Keys | $220,000 | 15 | 196 | 286 | 106 | 403 |
-| Electronic | $450,000 | 18 | 273 | 397 | 130 | 952 |
-| Folk | $900,000 | 21 | 373 | 531 | 159 | 2,279 |
-| Orchestra | $1,900,000 | 24 | 451 | 656 | 181 | 5,745 |
-| Everything bought | | | 606 | 908 | 229 | 5,747 |
+| Percussion | $3,200 | 4 | 22 | 45 | 19 | 23 |
+| Brass | $25,000 | 8 | 76 | 127 | 52 | 81 |
+| Woodwind | $90,000 | 12 | 147 | 222 | 64 | 180 |
+| Keys | $220,000 | 15 | 221 | 322 | 88 | 334 |
+| Electronic | $450,000 | 18 | 287 | 410 | 112 | 738 |
+| Folk | $900,000 | 21 | 379 | 552 | 136 | 1,635 |
+| Orchestra | $1,900,000 | 24 | 449 | 662 | 145 | 3,732 |
+| Everything bought | | | 625 | 936 | 202 | 3,734 |
 
-With a band, the level comes up to about 25 minutes before the cash, so neither is a long wait by itself. Without one, fame is a wall from Keys on. `tests/balance.test.ts` holds the game to this within 20%, up to Keys. `npx vite-node tools/pace.ts 0` prints when each level is reached and when each shop opens, for one kind of player.
+With a band, the level comes up to about 25 minutes before the cash, so neither is a long wait by itself. Without one, fame is a wall from Keys on. This includes everything in [docs/upgrades/README.md](upgrades/README.md). `tests/balance.test.ts` and `tests/pace.test.ts` hold the game to it within 20%. `npx vite-node tools/pace.ts 0` prints when each level is reached and when each shop opens, for one kind of player.
 
 **More fame brings more people.** Each Fame Level brings 4% more customers who want help, and every two levels put one more person on the street, on top of the 5% faster sales.
 
-**Eight venues for eight shops.** The town hall, county fair and concert hall follow the music club, at 240, 362 and 435 minutes for a constant player. Setlist slots four and five cost $150,000 and $600,000, and a sixth stage spot costs $800,000 at Fame Level 18. The best possible band reaches Sound 141, and the concert hall asks 138 for 5 stars.
+**Eight venues for eight shops.** The town hall, county fair and concert hall follow the music club, at 235, 288 and 384 minutes for a constant player. Setlist slots four and five cost $150,000 and $600,000, and a sixth stage spot costs $800,000 at Fame Level 18. The best possible band reaches Sound 141, or more with amps and signed instruments, and the concert hall asks 138 for 5 stars.
 
 **Fame Level 4 now takes 250 fame, not 340,** because the first fame goal was the slowest stretch of the first half hour.
 

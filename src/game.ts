@@ -1,7 +1,7 @@
 import { sfx } from './audio/sound.ts';
 import { NEXT_LOT } from './content/departments.ts';
 import { FAME_LEVELS } from './content/fame.ts';
-import { GRADES } from './content/grades.ts';
+import { GRADES, SIGNED } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
 import { STAFF } from './content/staff.ts';
@@ -95,6 +95,7 @@ export const game = {
   hire(dept: number) { if (!hire(state, dept)) return; sfx.fanfare(); changed(); toast(`${STAFF[dept]!.name} is awake.`); },
   train(dept: number) { if (train(state, dept)) { sfx.good(); changed(); } },
   buyKiosk(id: KioskId) { if (act.buyKiosk(state, id)) { sfx.good(); changed(); } },
+  sign(dept: number, shelf: number) { if (!act.sign(state, dept, shelf)) return; sfx.show(5); changed(); toast(GRADES[SIGNED]!.blurb); },
   build() { if (!act.openDepartment(state)) return; open(null); sfx.thud(); scene.startBuilding(state.depts.length - 1); changed(); },
 
   serve(actor: Actor) {

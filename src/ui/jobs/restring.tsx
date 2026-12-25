@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { SHOP_ART } from '../../art/shops.ts';
+import { paintOf } from '../../art/sprites.ts';
 import { tone } from '../../audio/sound.ts';
 import { gradeOfProduct } from '../../sim/requests.ts';
 import { state } from '../../store.ts';
@@ -16,7 +16,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Drag the loose end down to its own pin, or tap the peg and then a pin. Any other pin holds it too, but crooked. */
 export function Restring({ product, over, done }: Job) {
   const harp = product == 'harp', pinY = (i: number) => harp ? 186 - i * 15 : 182;
-  const grade = gradeOfProduct(state, product), paint = useMemo(() => { const f = SHOP_ART.orchestra!.finishes[product]!; return grade ? f.to[grade - 1]! : f.from; }, []);
+  const grade = gradeOfProduct(state, product), paint = useMemo(() => paintOf(product, grade), []);
   const gone = useMemo(() => Math.floor(Math.random() * 4), []), home: Point = [X[gone]!, TOP + 24];
   const [end, setEnd] = useState<Point | null>(null), [held, setHeld] = useState(false), [ready, setReady] = useState(false), [tied, setTied] = useState(-1), [ring, setRing] = useState({ i: -1, t: 0 });
   const stage = useRef<HTMLDivElement>(null), from = useRef<Point | null>(null), moved = useRef(false), ended = useRef(false);

@@ -32,6 +32,8 @@ const V9 = { ...structuredClone(V8), v: 9, depts: V8.depts.map(({ order, ...d })
 const V10 = { ...structuredClone(V9), v: 10, band: { ...structuredClone(V9.band), gear: { bus: 2, amps: 5, posters: 0 } } };
 // the kiosk
 const V11 = { ...structuredClone(V10), v: 11, kiosk: { snacks: 1, benches: 5, lamps: 4 } };
+// the musician of each shop signs their favorite, and nothing else can be that good
+const V12 = { ...structuredClone(V11), v: 12 };
 const SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0 };
 
 /** A shop from an older save, as it is now. */
@@ -39,10 +41,10 @@ const shopNow = <T extends { order?: unknown }>({ order, ...d }: T) => ({ staff:
 const played = () => { const s = newGame(1000); s.cash = 5000; openDepartment(s); order(s, 1, 0); return s; };
 
 describe('saves', () => {
-  it('loads version 11 exactly', () => expect(parseSave(structuredClone(V11))).toEqual(V11));
-  it('upgrades versions 1 to 10, keeping everything', () => {
-    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 11, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = { ...V7.band, gear: NONE }, now7 = { ...V7, v: 11, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
-    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 11, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 11, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 11, kiosk: SHUT });
+  it('loads version 12 exactly', () => expect(parseSave(structuredClone(V12))).toEqual(V12));
+  it('upgrades versions 1 to 11, keeping everything', () => {
+    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 12, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = { ...V7.band, gear: NONE }, now7 = { ...V7, v: 12, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
+    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 12, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 12, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 12, kiosk: SHUT }); expect(parseSave(structuredClone(V11))).toEqual(V12);
     expect(parseSave(structuredClone(V7))).toEqual(now7);
     const tuned = structuredClone(V4); tuned.stats.tuned = 3; tuned.depts.push({ ...structuredClone(V4.depts[0]!), id: 'percussion', order: null as never }); expect(parseSave(tuned)!.depts.map(d => d.fixed)).toEqual([3, 0]);
     expect(parseSave(structuredClone(V6))).toEqual(now7); expect(parseSave(structuredClone(V5))).toEqual(now7); expect(parseSave({ ...structuredClone(V5), band: null })!.band).toBeNull(); expect(parseSave(structuredClone(V4))).toEqual({ ...fixed(V4), cash: V7.cash, band: band7 }); expect(parseSave(structuredClone(V3))).toEqual({ ...fixed(V3), band: null });
@@ -55,6 +57,7 @@ describe('saves', () => {
     expect([5, 6, 12, 17, 18].map(i => at(V1, i))).toEqual(['Upgrade the Strings shop', 'Sell 25 instruments', 'Open the Percussion shop', 'Buy 12 upgrades', 'Raise 3 instruments to Pro']);
     expect([6, 12, 13, 19].map(i => at(V2, i))).toEqual(['Raise an instrument to Standard', 'Help 10 customers', 'Open the Percussion shop', 'Raise 3 instruments to Pro']);
     expect([25, 26, 57, 58, 60, 61].map(i => at(V7 as never, i))).toEqual(['Open the Brass shop', 'Repair something in 3 shops', 'Repair something in 8 shops', 'Start selling cellos', 'Raise the concert harp to Custom', undefined]);
+    expect([41, 42, 64, 65].map(i => at(V11 as never, i))).toEqual(['Raise 12 instruments to Custom', 'Open the Keys shop', 'Raise the concert harp to Custom', undefined]);
     expect([19, 20, 63, 64].map(i => at(V10 as never, i))).toEqual(['Buy 12 upgrades', 'Raise 3 instruments to Pro', 'Raise the concert harp to Custom', undefined]);
     expect([26, 29, 30, 62, 63].map(i => at(V8 as never, i))).toEqual(['Wake somebody up', 'Start selling tubas', 'Raise 6 instruments to Custom', 'Raise the concert harp to Custom', undefined]);
   });
@@ -81,6 +84,10 @@ describe('saves', () => {
   it('never lets two deliveries go to one shelf, or more than there are vans', () => {
     const o = (shelf: number) => ({ shelf, units: 5, total: 20, left: 3 }), load = (vans: number, ...orders: unknown[]) => { const s = parseSave({ ...structuredClone(V9), depts: [{ ...structuredClone(V9.depts[0]!), vans, orders }] })!; return [s.depts[0]!.vans, ...s.depts[0]!.orders.map(o => o.shelf)]; };
     expect([load(2, o(1), o(1), null, o(9), o(0), o(2)), load(1, o(2), o(0)), load(9), load(0, 'x')]).toEqual([[2, 1, 0], [1, 2], [2], [1]]);
+  });
+  it('keeps a signature only where there can be one', () => {
+    const s = parseSave({ ...structuredClone(V12), depts: [{ ...structuredClone(V12.depts[0]!), shelves: V12.depts[0]!.shelves.map(x => ({ ...x, grade: 4 })) }], band: { ...structuredClone(V12.band), members: [{ id: 'dot', product: 'ukulele', grade: 4 }, { id: 'moe', product: 'drums', grade: 4 }] } })!;
+    expect([s.depts[0]!.shelves.map(x => x.grade), s.band!.members.map(m => m.grade)]).toEqual([[4, 3, 3], [4, 3]]); expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
   it('refuses codes that are cut short, changed or not ours', () => { const c = toCode(played()); for (const bad of [c.slice(0, -5), c.replace(/.$/, 'x'), '', 'hello', 'MUSICSHOP.1.abc']) expect(fromCode(bad)).toBeNull(); });
   it('refuses data it cannot understand', () => { for (const bad of [null, 5, {}, [], { v: 99, depts: [{}] }, { ...V1, depts: [] }, { ...V1, depts: [{ id: 'kazoo', shelves: [] }] }]) expect(parseSave(bad)).toBeNull(); });

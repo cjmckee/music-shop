@@ -1,9 +1,10 @@
-import type { Product } from '../content/departments.ts';
+import { CAST, MAX_SKILL } from '../content/band.ts';
+import { DEPARTMENTS, type Product } from '../content/departments.ts';
 import { KIOSK, KIOSK_GROWTH, KIOSK_SHOPS, SNACK_TIP, type Extra, type KioskId } from '../content/extras.ts';
 import { FAME_SPEED, HELP_PRICE } from '../content/fame.ts';
 import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
-import { GRADE_GROWTH, GRADES, MAX_GRADE } from '../content/grades.ts';
+import { GRADE_GROWTH, GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { COST_GROWTH, MAX_UPGRADE, MAX_VANS, SECOND_VAN, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { deptDef, fameLevel, type DeptState, type State } from './state.ts';
 
@@ -37,6 +38,12 @@ export function upgradeCost(d: DeptState, id: UpgradeId): number | null {
   if (level >= MAX_UPGRADE) return null;
   return tidy(deptDef(d).upgradeBase * UPGRADES.find(u => u.id == id)!.cost * COST_GROWTH ** level);
 }
+/** Who can sign this, or has: the shop's own musician, for their favorite, once it is Custom and they are as good as they get. */
+export function signer(s: State, dept: number, shelf: number): string | null {
+  const m = s.band?.members.find(m => m.id == CAST[dept]?.id), { grade } = s.depts[dept]!.shelves[shelf]!;
+  return CAST[dept]?.plays == DEPARTMENTS[dept]!.products[shelf]!.id && (grade == SIGNED || (grade == MAX_GRADE && !!m && m.skill >= MAX_SKILL)) ? CAST[dept]!.id : null;
+}
+export const signCost = (s: State, dept: number, shelf: number): number | null => signer(s, dept, shelf) && s.depts[dept]!.shelves[shelf]!.grade < SIGNED ? tidy(DEPARTMENTS[dept]!.products[shelf]!.gradeCost * GRADE_GROWTH ** MAX_GRADE) : null;
 /** Null until the van is as fast as it gets, and once there are two. */
 export const secondVanCost = (s: State, dept: number): number | null => { const d = s.depts[dept]!; return d.upgrades.van < MAX_UPGRADE || d.vans >= MAX_VANS ? null : SECOND_VAN[dept]!; };
 export function gradeCost(d: DeptState, shelf: number): number | null {

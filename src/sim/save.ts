@@ -1,9 +1,9 @@
-import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS } from '../content/band.ts';
+import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
-import { MAX_GRADE } from '../content/grades.ts';
+import { MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { canPlay, cleanName, sortSongs } from './band.ts';
@@ -42,6 +42,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   9: old => ({ ...old, v: 10, band: old.band && { ...old.band, gear: {}, goal: old.band.goal >= 7 ? old.band.goal + 1 : old.band.goal } }),
   // 11: the kiosk, and a goal to buy something there in twenty-first place
   10: old => ({ ...old, v: 11, kiosk: {}, goal: later(old.goal, 20) }),
+  // 12: signed instruments, and a goal to get one in forty-third place
+  11: old => ({ ...old, v: 12, goal: later(old.goal, 42) }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -57,6 +59,7 @@ const timer = (t: any) => { const total = num(t.total, 1); return { total, left:
 const list = (v: unknown): any[] => Array.isArray(v) ? v : [];
 const unique = (v: unknown, known: object): string[] => [...new Set(list(v).filter(x => typeof x == 'string' && Object.hasOwn(known, x)))];
 
+const best = (product: string) => isFavorite(product) ? SIGNED : MAX_GRADE;
 const levels = <Id extends string>(all: Extra<Id>[], v: any) => Object.fromEntries(all.map(x => [x.id, whole(v?.[x.id], 0, x.levels)])) as Record<Id, number>;
 
 /** Every field is checked, and the stage is never too full. Null if nobody in it is known. */
@@ -65,8 +68,8 @@ function parseBand(b: any): BandState | null {
   const spots = whole(b.spots, FIRST_SPOTS, MAX_SPOTS), members: BandMember[] = [];
   for (const m of list(b.members)) {
     if (typeof m?.id != 'string' || !Object.hasOwn(MEMBERS, m.id) || members.some(x => x.id == m.id)) continue;
-    const def = MEMBERS[m.id]!, on = !!m.stage && members.filter(x => x.stage).length < spots;
-    members.push({ id: m.id, skill: whole(m.skill, def.skill, MAX_SKILL), practice: num(m.practice), product: canPlay(m.id, m.product) ? m.product : def.plays, grade: whole(m.grade, 0, MAX_GRADE), stage: on });
+    const def = MEMBERS[m.id]!, product = canPlay(m.id, m.product) ? m.product : def.plays, on = !!m.stage && members.filter(x => x.stage).length < spots;
+    members.push({ id: m.id, skill: whole(m.skill, def.skill, MAX_SKILL), practice: num(m.practice), product, grade: whole(m.grade, 0, best(product)), stage: on });
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
@@ -97,7 +100,7 @@ export function parseSave(raw: unknown): State | null {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {
         id: x.id, fixed: whole(x.fixed), staff: x.staff == null ? null : whole(x.staff, 0, MAX_TRAINING), upgrades: { van: Math.floor(num(x.upgrades?.van, 0, MAX_UPGRADE)), shelves: Math.floor(num(x.upgrades?.shelves, 0, MAX_UPGRADE)), window: Math.floor(num(x.upgrades?.window, 0, MAX_UPGRADE)) },
-        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: Math.floor(num(x.shelves[j]?.grade, 0, MAX_GRADE)) })),
+        shelves: products.map((p, j) => ({ open: p.unlock == 0 || !!x.shelves[j]?.open, stock: Math.floor(num(x.shelves[j]?.stock)), crate: Math.floor(num(x.shelves[j]?.crate)), progress: num(x.shelves[j]?.progress, -1, 1), grade: whole(x.shelves[j]?.grade, 0, best(p.id)) })),
         vans, orders: going.map(o => ({ shelf: o.shelf, units: whole(o.units, 1), ...timer(o) })),
       };
     }),

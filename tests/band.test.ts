@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SONGS } from '../src/content/band.ts';
-import { hasArt } from '../src/art/sprites.ts';
+import { canBeSigned, hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { GEAR } from '../src/content/extras.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { BAND_GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
-import { order, unlock } from '../src/sim/actions.ts';
+import { GRADES, SIGNED } from '../src/content/grades.ts';
+import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
   bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
-import { saleRate } from '../src/sim/rules.ts';
+import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
 import { deptDef, newGame, type State } from '../src/sim/state.ts';
 
 const MIN = 60, low = () => 0;
@@ -153,6 +154,21 @@ describe('players from later shops', () => {
   it('make 5 stars possible at every venue, but at the last one only with a full stage', () => {
     const s = start(9), b = s.band, best = (n: number, v = VENUES.at(-1)!) => { b.members = CAST.map(m => ({ id: m.id, skill: MAX_SKILL, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `${i}`, stars: 5 })); b.slots = MAX_SLOTS; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, v)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
     expect(best(4)).toBeLessThan(4); for (const v of VENUES) expect(best(MAX_SPOTS, v), v.id).toBe(5);
+  });
+});
+
+describe('signed instruments', () => {
+  const ready = () => { const s = start(); for (let i = 0; i < 3; i++) for (const j of [0, 1]) improve(s, 0, j); member(s, 'dot').skill = MAX_SKILL; return s; };
+  it('take a Custom favorite and its own musician at skill 5, once', () => {
+    const s = ready(); member(s, 'dot').skill = 4; expect([signer(s, 0, 0), sign(s, 0, 0)]).toEqual([null, false]); member(s, 'dot').skill = 5; s.depts[0]!.shelves[0]!.grade = 2; expect(sign(s, 0, 0)).toBe(false); s.depts[0]!.shelves[0]!.grade = 3;
+    // not the other two, and not in another shop
+    expect([sign(s, 0, 1), sign(s, 1, 1), sign(s, 5, 0)]).toEqual([false, false, false]); s.cash = 3199; expect(sign(s, 0, 0)).toBe(false); s.cash = 3200; expect([sign(s, 0, 0), s.cash, sign(s, 0, 0), improve(s, 0, 0)]).toEqual([true, 0, false, false]);
+    expect([s.depts[0]!.shelves[0]!.grade, signer(s, 0, 0), signCost(s, 0, 0), unitPrice(PRODUCTS.ukulele!, SIGNED)]).toEqual([SIGNED, 'dot', null, 108]);
+  });
+  it('give 1 more Sound on stage', () => { const s = ready(); give(s, 'dot', 'ukulele'); const before = sound(s.band); sign(s, 0, 0); expect(sound(s.band)).toBe(before); expect(give(s, 'dot', 'ukulele')).toBe(true); expect(member(s, 'dot').grade).toBe(4); s.band.songs = []; const now = sound(s.band); member(s, 'dot').grade = 3; expect(now - sound(s.band)).toBe(1); });
+  it('cost what the plan says, and each has a finish of its own', () => {
+    const s = start(); while (openDepartment(s)) { /* the whole street */ } s.band.members.forEach(m => { m.skill = MAX_SKILL; }); s.depts.forEach(d => d.shelves.forEach(x => { x.grade = 3; }));
+    expect(s.depts.flatMap((d, i) => d.shelves.flatMap((_, j) => signCost(s, i, j) ?? []))).toEqual([3200, 41000, 430000, 65000, 2200000, 1200000, 7600000, 14000000]); for (const m of CAST) expect(canBeSigned(m.plays), m.plays).toBe(true); expect(GRADES).toHaveLength(SIGNED + 1);
   });
 });
 

@@ -56,7 +56,7 @@ export const GOALS: Goal[] = [
   { text: 'Buy 12 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 12 }, cash: 1500, fame: 30 },
   { text: 'Buy something at the kiosk', hint: 'It is on the other side of the garage.', test: { kind: 'kiosk' }, cash: 2000, fame: 30 },
   { text: 'Raise 3 instruments to Pro', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 2, n: 3 }, cash: 2500, fame: 40 },
-  { text: 'Offer a Custom instrument', hint: 'Custom is the best quality there is. Klaus is waiting.', test: { kind: 'grade', grade: 3, n: 1 }, cash: 4000, fame: 50 },
+  { text: 'Offer a Custom instrument', hint: 'Custom is the best quality money can buy. Klaus is waiting.', test: { kind: 'grade', grade: 3, n: 1 }, cash: 4000, fame: 50 },
   { text: 'Repair 5 things', hint: 'Look for customers holding something broken.', test: { kind: 'count', stat: 'tuned', n: 5 }, cash: 1000, fame: 40 },
   { text: 'Help 25 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 25 }, cash: 1500, fame: 40 },
   { text: 'Buy 24 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 24 }, cash: 2000, fame: 50 },

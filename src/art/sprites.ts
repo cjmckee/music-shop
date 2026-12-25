@@ -1,4 +1,5 @@
 import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, NIGHT, NIGHT_DARK, PEARL, PEARL_DARK, sprite, type Pen } from './draw.ts';
+import { SIGNED } from '../content/grades.ts';
 import { SHOP_ART, type Finish } from './shops.ts';
 
 // Every product needs an entry here with the same id. All are 24 x 24.
@@ -101,11 +102,21 @@ const FINISH: Record<string, Finish> = {
   ...Object.assign({}, ...Object.values(SHOP_ART).map(a => a.finishes)),
 };
 export const hasFinishes = (id: string) => FINISH[id]?.to.length == 3;
+/** Each musician's favorite once it is signed, in their own colors. In the order of the first list of its finish. */
+const SIGNED_PAINT: Record<string, string[]> = {
+  ukulele: ['#ff6f91', '#d1416a', '#ffd0dc', GOLD], bongos: ['#58b75a', '#337a40', '#a6e06a', '#6fa83e'], tuba: ['#3aa7f0', '#2270b8', GOLD_LIGHT], recorder: [GOLD, GOLD_DARK, '#38c7c0', GOLD_LIGHT],
+  grand: ['#a81c38', '#e8344e', '#ff9aa8', GOLD], synth: ['#3aa7f0', '#bfeaff', '#f4f1ff'], bagpipes: ['#e2603b', '#3a9455', GOLD_LIGHT, '#6b4030', '#fff1d0'], harp: ['#ff9ec4', '#d9608f', '#fff'],
+};
+export const canBeSigned = (id: string) => SIGNED_PAINT[id]?.length == FINISH[id]!.from.length;
+/** The colors that take the place of a product's own at this grade. */
+export const paintOf = (id: string, grade: number): string[] => { const f = FINISH[id]!; return !grade ? f.from : grade == SIGNED ? SIGNED_PAINT[id]! : f.to[grade - 1]!; };
+/** A gold star in the corner, and a scribble in white. */
+const signature = (p: Pen, [x, y]: [number, number]) => { for (const [i, up] of [0, 1, 0, 1, 1].entries()) p.r(x - 2 + i, y - up, 1, 1, '#fff'); [[3, 1], [3, 1], [0, 7], [1, 5], [2, 3], [1, 5], [1, 2], [4, 2]].forEach(([a = 0, w = 0], i) => p.r(16 + a, (i < 7 ? 15 + i : 21), w, 1, GOLD)); };
 
 function repaint(p: Pen, id: string, grade: number): Pen {
   const f = FINISH[id];
   if (!f || !grade) return p;
-  const c = (color: string) => f.to[grade - 1]![f.from.indexOf(color)] ?? color;
+  const paint = paintOf(id, grade), c = (color: string) => paint[f.from.indexOf(color)] ?? color;
   return { r: (x, y, w, h, k) => p.r(x, y, w, h, c(k)), e: (x, y, rx, ry, k) => p.e(x, y, rx, ry, c(k)), l: (x0, y0, x1, y1, t, k) => p.l(x0, y0, x1, y1, t, c(k)) };
 }
 
@@ -114,7 +125,7 @@ export function art(id: string, grade = 0): HTMLCanvasElement {
   const key = id + grade; let c = cache.get(key);
   if (!c) {
     const draw = ART[id as SpriteId] ?? LATER[id]; if (!draw) throw new Error(`No sprite called ${id}`);
-    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); }));
+    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); if (grade == SIGNED) signature(p, FINISH[id]!.stars[0]!); }));
   }
   return c;
 }

@@ -35,13 +35,13 @@ export async function start(page: Page, change?: (s: State) => void) {
   await page.waitForTimeout(300);
 }
 
-/** Tap the street in the game's own pixels. Assumes the camera rests on this lot. -1 is the garage and the kiosk. */
-export async function tapStreet(page: Page, x: number, aboveGround: number, lot = 0) {
-  const [px, py] = await page.locator('#street').evaluate((c: HTMLCanvasElement, [x, up, lot]) => {
+/** Tap the street in the game's own pixels. Assumes the camera rests on this lot. -1 is the garage and the kiosk, and 'left' as far as it goes that way. */
+export async function tapStreet(page: Page, x: number, aboveGround: number, lot: number | 'left' = 0) {
+  const [px, py] = await page.locator('#street').evaluate((c: HTMLCanvasElement, [x, up, lot]: [number, number, number | 'left']) => {
     const scale = Math.max(1, Math.floor(c.width / 178)), k = c.width / c.clientWidth / scale;
     const w = Math.ceil(c.width / scale), h = Math.ceil(c.height / scale), r = c.getBoundingClientRect();
-    return [r.left + (x! - (lot! * 170 + (160 - w) / 2)) / k, r.top + (h - 46 - up!) / k];
-  }, [x, aboveGround, lot]);
+    return [r.left + (x - (lot == 'left' ? -212 : lot * 170 + (160 - w) / 2)) / k, r.top + (h - 46 - up) / k];
+  }, [x, aboveGround, lot] as [number, number, number | 'left']);
   await page.touchscreen.tap(px!, py!);
 }
 

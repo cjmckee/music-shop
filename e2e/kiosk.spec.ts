@@ -1,8 +1,9 @@
+import { PRODUCTS } from '../src/content/departments.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { expect, press, saved, start, street, tapStreet, test } from './play.ts';
 
 test('the kiosk is found past the garage, and works for every shop', async ({ page }) => {
-  await start(page, s => { street(s); s.depts.splice(2); s.goal.index = GOALS.findIndex(g => g.text == 'Buy something at the kiosk'); });
+  await start(page, s => { street(s); s.fame = 0; s.depts.splice(2); s.goal.index = GOALS.findIndex(g => g.text == 'Buy something at the kiosk'); });
   await page.locator('#goal').click(); await page.waitForTimeout(1500);
   await tapStreet(page, -144, 40, -1);
   await expect(page.getByRole('heading', { name: 'Every shop' })).toBeVisible();
@@ -14,6 +15,9 @@ test('the kiosk is found past the garage, and works for every shop', async ({ pa
   await page.keyboard.press('Escape'); await page.locator('#goal.done').click(); await expect(page.locator('#goal')).toContainText('Raise 3 instruments to Pro');
   // the tip shows when it is earned
   await expect(async () => { await press(page, 'Help a customer'); await expect(page.locator('.pick').first()).toBeVisible({ timeout: 300 }); }).toPass({ timeout: 30_000 });
+  const clue = (await page.locator('.say').innerText()).trim(), wanted = Object.values(PRODUCTS).find(p => p.clues.includes(clue))!;
+  await page.locator(`[data-item=${wanted.id}]`).click();
+  await expect(page.locator('.pay')).toContainText(`+$${Math.round(wanted.sell * 1.3)}+30%`);
 });
 
 test('there is no kiosk on opening day, and lamps keep the shops open for longer', async ({ page }) => {
