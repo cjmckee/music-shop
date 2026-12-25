@@ -5,7 +5,7 @@ import { fameStrollers } from '../content/fame.ts';
 import { KIOSK_SHOPS } from '../content/extras.ts';
 import { FIRST_VISITOR, VISITOR_EVERY, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { bandWaiting } from '../sim/band.ts';
-import { FIRST_REQUESTS, gradeOfProduct, inStock, patience, pickBroken, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
+import { FIRST_REQUESTS, gradeOfProduct, inStock, patience, pickBroken, REPAIR_CHANCE, REQUEST_EVERY, requestSpeed, type Request } from '../sim/requests.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { visitorsFor } from '../sim/visitors.ts';
 
@@ -103,7 +103,7 @@ export class Crowd {
   private fillSpots(dt: number, s: State) {
     const free = s.depts.map((_, i) => this.freeSpots(i)), empty = free.reduce((n, f) => n + f.length, 0);
     if ((this.askIn -= dt * requestSpeed(s.depts.length, empty, fameLevel(s.fame))) > 0 || !empty) return;
-    const forced = this.brokenAt, wantsRepair = forced != null || fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'fix' && a.mode != 'out') && Math.random() < .2;
+    const forced = this.brokenAt, wantsRepair = forced != null || fameLevel(s.fame) > 1 && this.asked >= FIRST_REQUESTS.length && !this.actors.some(a => a.kind == 'fix' && a.mode != 'out') && Math.random() < REPAIR_CHANCE;
     const open = free.map((_, i) => i).filter(i => free[i]!.length && (wantsRepair || inStock(s, i).length)), other = open.filter(i => i != this.lastDept), from = other.length ? other : open;
     const dept = forced ?? from[Math.floor(Math.random() * from.length)];
     if (dept == null || !free[dept]?.length) return;

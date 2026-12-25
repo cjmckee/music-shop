@@ -7,7 +7,7 @@ import { buyKiosk, buyVan, help, improve, nextDepartment, openDepartment, order,
 import { claimBandGoal, claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
-import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
+import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REPAIR_CHANCE, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
 import { comingTo, gradeCost, kioskCost, kioskOpen, orderSize, quote, secondVanCost, signCost, unitCost, unitPrice, upgradeCost, vanFree } from '../src/sim/rules.ts';
 import { UPGRADES } from '../src/content/upgrades.ts';
 import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
@@ -81,7 +81,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (bot.helps && (nextAsk -= LOOK) <= 0) {
       nextAsk = FIRST_REQUESTS[++asked] ?? REQUEST_EVERY / requestSpeed(s.depts.length, s.depts.length * SPOTS - 1, fameLevel(s.fame)) + 4; // one spot is usually busy, plus the time to walk up
       const here = inStock(s, Math.floor(rnd() * s.depts.length)), wanted = pickWanted(here.length ? here : inStock(s), rnd), good = rnd() < bot.accuracy;
-      if (fameLevel(s.fame) > 1 && rnd() < 0.2) { const at = Math.floor(rnd() * s.depts.length); repair(s, at, pickBroken(s, at, rnd), good); } else if (wanted) help(s, wanted, good ? wanted : 'cat');
+      if (fameLevel(s.fame) > 1 && rnd() < REPAIR_CHANCE) { const at = Math.floor(rnd() * s.depts.length); repair(s, at, pickBroken(s, at, rnd), good); } else if (wanted) help(s, wanted, good ? wanted : 'cat');
     }
     if (bot.helps && fameLevel(s.fame) > 1 && (nextVisitor -= LOOK) <= 0) {
       const options = visitorsFor(s), v = options[Math.floor(rnd() * options.length)], offers = teacherOffers(s);

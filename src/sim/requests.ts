@@ -10,6 +10,8 @@ import { deptDef, type State } from './state.ts';
  */
 export const REQUEST_EVERY = 18;
 export const FIRST_REQUESTS = [2.5, 9, 14];
+/** Chance that a customer brings a repair instead of a question, from fame level 2. */
+export const REPAIR_CHANCE = .3;
 /** Seconds before someone gives up waiting. */
 export const patience = (s: State) => PATIENCE + BENCH_WAIT * s.kiosk.benches;
 /** Waiting spots in front of each shop. */
