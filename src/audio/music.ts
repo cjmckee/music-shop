@@ -6,6 +6,8 @@ import { wake } from './sound.ts';
 
 /** How loud the music is under the sound effects, 0 to 1. */
 const MUSIC_LEVEL = .2;
+/** The share of that left while the player has to listen to something else, and the seconds to get there. */
+const HUSHED = .2, HUSH_FADE = .4;
 /** Seconds: one song fading into the next at its end, and any change the player asks for. */
 const FADE = 3, QUICK_FADE = .35;
 /** The next song starts loading this many seconds before it is needed. */
@@ -24,7 +26,7 @@ export function shuffled(count: number, last = -1, random = Math.random): number
 /** An audio element with its fade. track: -1 while it holds no song. free: the browser has let it play. leaving: the timer that stops it after fading out. */
 interface Deck { el: HTMLAudioElement; gain: GainNode; track: number; free: boolean; leaving: number; fadeIn: number; from: number; to: number; at: number; length: number }
 
-let audio: AudioContext, decks: Deck[] = [], on = true, broken = false, redraw = () => {};
+let audio: AudioContext, out: GainNode | undefined, hushed = false, decks: Deck[] = [], on = true, broken = false, redraw = () => {};
 /** cur: the deck being heard. now: the song playing, or about to. Both are places in a list, and -1 is no song. */
 let cur = 0, now = -1, queue: number[] = [], past: number[] = [];
 /** Songs that would not load since the last one that did. */
@@ -32,6 +34,7 @@ const failed = new Set<number>();
 /** The player picked another song, which starts once the old one is quiet. */
 let due = false, dueTimer = 0;
 
+const level = () => MUSIC_LEVEL * (hushed ? HUSHED : 1);
 const active = () => on && !document.hidden;
 
 /** Goes from however loud it is right now. Worked out here because browsers disagree about reading a gain during a fade. */
@@ -96,7 +99,7 @@ function newDeck(out: AudioNode): Deck {
 export function wakeMusic() {
   if (broken || !active()) return;
   if (!decks.length) try {
-    audio = wake()!; const out = audio.createGain(); out.gain.value = MUSIC_LEVEL; out.connect(audio.destination); decks = [newDeck(out), newDeck(out)];
+    audio = wake()!; out = audio.createGain(); out.gain.value = level(); out.connect(audio.destination); decks = [newDeck(out), newDeck(out)];
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(dueTimer); dueTimer = 0; decks.forEach(halt); } else { failed.clear(); ensure(); } });
     // iPhones: keep to the silent switch, and leave the player's own music or podcast playing
     const session = (navigator as { audioSession?: { type: string } }).audioSession; if (session) session.type = 'ambient';
@@ -104,6 +107,9 @@ export function wakeMusic() {
   ensure();
   const spare = decks[1 - cur]!; if (!spare.free && !spare.leaving) { spare.track = -1; spare.el.src = SILENCE; spare.el.play().then(() => { spare.free = true; }, () => {}); }
 }
+
+/** Turns the music down for a moment, whichever song is on. */
+export function hush(v: boolean) { if (v == hushed) return; hushed = v; out?.gain.setTargetAtTime(level(), audio.currentTime, HUSH_FADE / 3); }
 
 /** Follows the setting. Turning it on resumes the same song, but the first time ever needs wakeMusic. */
 export function setMusic(v: boolean) {

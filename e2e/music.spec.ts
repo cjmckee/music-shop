@@ -1,18 +1,19 @@
 import type { Page } from '@playwright/test';
 import { CREDIT, TRACKS } from '../src/content/music.ts';
-import { expect, start, test } from './play.ts';
+import { formBand } from '../src/sim/band.ts';
+import { broken, expect, repairs, start, street, test } from './play.ts';
 
 // The songs are chosen elsewhere, so nothing here knows a title or a length.
 
 type Deck = HTMLAudioElement & { out?: GainNode };
-declare global { interface Window { decks: Deck[] } }
+declare global { interface Window { decks: Deck[]; master?: GainNode } }
 
 /** Keeps hold of the game's audio elements and the gain that fades each one. */
 test.beforeEach(({ page }) => page.addInitScript(() => {
   window.decks = []; const Real = window.Audio;
   window.Audio = function (src?: string) { const a = new Real(src); window.decks.push(a); return a; } as unknown as typeof Audio;
   const connect = AudioNode.prototype.connect as (...a: unknown[]) => AudioNode;
-  AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) { if (this instanceof MediaElementAudioSourceNode) (this.mediaElement as Deck).out = a[0] as GainNode; return connect.apply(this, a); } as typeof AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) { if (this instanceof MediaElementAudioSourceNode) (this.mediaElement as Deck).out = a[0] as GainNode; else if (window.decks.some(d => d.out == this)) window.master = a[0] as GainNode; return connect.apply(this, a); } as typeof AudioNode.prototype.connect;
 }));
 
 /** Songs that are running, with how far along they are and how loud, 0 to 1. */
@@ -86,6 +87,20 @@ test('a hidden page is quiet, and carries on from the same place', async ({ page
   await hide(page, false); await expect.poll(async () => (await playing(page))[0]?.file).toBe(fileOf(song));
   // hidden in the middle of a fade: only the new song comes back
   await expect.poll(async () => (await playing(page)).length).toBe(2); await hide(page, true); expect(await playing(page)).toEqual([]); await hide(page, false); await settled(page);
+});
+
+/** How loud all the music is, next to the sound effects. */
+const level = (page: Page) => page.evaluate(() => window.master!.gain.value);
+test('the music makes room for a repair, and comes back however it ends', async ({ page }) => {
+  await start(page, repairs); await settings(page); await settled(page); const full = await level(page); await page.keyboard.press('Escape');
+  await broken(page, 'Strings', 'Tune it up'); await expect.poll(() => level(page)).toBeLessThan(full * .25); expect(await playing(page)).toHaveLength(1);
+  await page.keyboard.press('Escape'); await expect.poll(() => level(page)).toBeGreaterThan(full * .95);
+});
+test('the music makes room for songwriting, and comes back after it', async ({ page }) => {
+  await start(page, s => { street(s); s.fame = 760; s.goal.index = 18; formBand(s, 'The Loose Strings'); s.band!.writing = { total: 480, left: 0 }; });
+  await settings(page); await settled(page); const full = await level(page); await page.keyboard.press('Escape');
+  await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Band' }).click(); await page.getByRole('button', { name: 'Finish the song' }).click(); await expect.poll(() => level(page)).toBeLessThan(full * .25);
+  await page.getByRole('button', { name: 'Let the band do it' }).click(); await expect.poll(() => level(page)).toBeGreaterThan(full * .95);
 });
 
 test('songs that will not load are passed over', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'preact/hooks';
-import { onMusicChange, setMusic } from './audio/music.ts';
+import { hush, onMusicChange, setMusic } from './audio/music.ts';
 import { setSound } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
@@ -78,7 +78,8 @@ export function replaceState(s: State) { state = s; save(); notify(); }
 /** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
 export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }
 
-export function open(sheet: Sheet | null) { ui.sheet = sheet; if (sheet) ui.toast = ''; notify(); }
+/** Songwriting and repairs are played by ear, so the music makes room for them. */
+export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind == 'jam' || sheet?.kind == 'fix'); if (sheet) ui.toast = ''; notify(); }
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
