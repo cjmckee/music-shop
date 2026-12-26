@@ -77,13 +77,18 @@ export const GOALS: Goal[] = [
   { text: 'Buy 30 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 30 }, cash: 8000, fame: 100 },
   { text: 'Raise the tuba to Pro', hint: 'Tap a shelf in Brass, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'tuba', grade: 2 }, cash: 10000, fame: 150 },
   ...SHOPS.flatMap(s => s.goals),
-  { text: 'Find something at the flea market', hint: FLYER, test: { kind: 'finds', n: 1 }, cash: 2000000, fame: 15000 },
-  { text: 'Put a find in a shop window', hint: 'Open the Book, then tap something you found.', test: { kind: 'onShow' }, cash: 2000000, fame: 15000 },
-  { text: 'Find 12 things for the Book', hint: FLYER, test: { kind: 'finds', n: 12 }, cash: 5000000, fame: 30000 },
-  { text: `Find all ${FINDS.length} things for the Book`, hint: FLYER, test: { kind: 'finds', n: FINDS.length }, cash: 20000000, fame: 100000 },
 ];
 
 /** The noise in the garage takes over the shop's goal bar until the band has a name. Paid at once. */
+// The Book has a goal of its own, next to those of the shop and the band, because finds start long before the shop's list ends.
+// Each pays about half of one dig at the table it takes to get there. Saves remember these by position too.
+export const BOOK_GOALS: Goal[] = [
+  { text: 'Find something at the flea market', hint: FLYER, test: { kind: 'finds', n: 1 }, cash: 25000, fame: 500 },
+  { text: 'Put a find in a shop window', hint: 'Tap something you found.', test: { kind: 'onShow' }, cash: 25000, fame: 500 },
+  { text: 'Find 12 things for the Book', hint: FLYER, test: { kind: 'finds', n: 12 }, cash: 500000, fame: 6000 },
+  { text: `Find all ${FINDS.length} things for the Book`, hint: FLYER, test: { kind: 'finds', n: FINDS.length }, cash: 10000000, fame: 60000 },
+];
+
 export const NOISE_GOAL = { text: 'Find out what that noise is', cash: 500, fame: 20 };
 
 // The band has a list of its own, so nobody has to finish the shop's goals first. Work already done always counts,

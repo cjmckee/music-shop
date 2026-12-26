@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CAST, isFavorite } from '../src/content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { FIND, FINDS, FOUND, RARITIES, SIZE, TABLES } from '../src/content/finds.ts';
-import { GOALS } from '../src/content/goals.ts';
+import { BOOK_GOALS, GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { advance } from '../src/sim/advance.ts';
 import { arrange, choices, collectShow, formBand, give, lineup, memberSound, play } from '../src/sim/band.ts';
 import { canPlace, clue, dig, flyer, inTown, inWindow, leftOn, marketKnown, newDig, payTable, place, whereIs, type Dig } from '../src/sim/finds.ts';
-import { claimGoal, currentGoal } from '../src/sim/goals.ts';
+import { bookGoal, claimBookGoal, currentGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
 import { parseSave } from '../src/sim/save.ts';
 import { newGame, type State } from '../src/sim/state.ts';
@@ -80,10 +80,14 @@ describe('digging', () => {
 describe('saves and goals', () => {
   it('keeps every find and where it is', () => { const s = start(); own(s, 'tuba', 'harp', 'trumpet'); place(s, 'tuba', 'band'); place(s, 'harp', 'window'); s.finds.market = 'estate'; expect(again(s)).toEqual(s); });
   it('repairs what cannot be', () => {
-    const s = start(); own(s, 'tuba', 'harp', 'violin'); place(s, 'tuba', 'band'); const raw = structuredClone(s) as any; raw.finds.owned.push('kazoo', 'tuba', 7); raw.finds.windows = ['tuba', 'sax', 'harp', 'violin']; raw.finds.market = 'garden'; expect(again(raw)!.finds).toEqual({ owned: ['tuba', 'harp', 'violin'], windows: ['harp'], market: null, paid: false });
+    const s = start(); own(s, 'tuba', 'harp', 'violin'); place(s, 'tuba', 'band'); const raw = structuredClone(s) as any; raw.finds.owned.push('kazoo', 'tuba', 7); raw.finds.windows = ['tuba', 'sax', 'harp', 'violin']; raw.finds.market = 'garden'; expect(again(raw)!.finds).toEqual({ owned: ['tuba', 'harp', 'violin'], windows: ['harp'], market: null, paid: false, goal: 0 });
     // a find they never had, or no idea what they had before
     raw.finds.owned = ['harp']; expect(again(raw)!.band!.members.find(m => m.id == 'gus')).toMatchObject({ product: 'tuba', grade: 0 }); const lost = structuredClone(s) as any; delete lost.band.members.find((m: any) => m.id == 'gus').spare; expect(again(lost)!.band!.members.find(m => m.id == 'gus')).toMatchObject({ grade: FOUND, spare: { product: 'tuba', grade: 0 } });
-    const none = structuredClone(s) as any; none.finds = 'none'; expect(again(none)!.finds).toEqual({ owned: [], windows: [], market: null, paid: false });
+    const none = structuredClone(s) as any; none.finds = 'none'; expect(again(none)!.finds).toEqual({ owned: [], windows: [], market: null, paid: false, goal: 0 });
   });
-  it('has goals at the end of the list, for work already done too', () => { const s = start(); s.goal.index = GOALS.findIndex(g => g.test.kind == 'finds'); expect(GOALS.length - s.goal.index).toBe(4); expect(currentGoal(s)!.done).toBe(false); own(s, ...FINDS.map(f => f.product)); expect(claimGoal(s)).toBeTruthy(); expect(currentGoal(s)!.done).toBe(false); place(s, 'tuba', 'window'); for (let i = 0; i < 3; i++) expect(claimGoal(s)).toBeTruthy(); expect(currentGoal(s)).toBeNull(); });
+  it('has goals of its own, which leave those of the shop alone and count work already done', () => {
+    const s = start(), { goal } = structuredClone(s); expect(bookGoal(s)!.done).toBe(false); expect(claimBookGoal(s)).toBeNull(); own(s, 'tuba'); expect(claimBookGoal(s)!.cash).toBe(25000); expect(claimBookGoal(s)).toBeNull(); place(s, 'tuba', 'window'); expect(claimBookGoal(s)).toBeTruthy(); expect(bookGoal(s)).toMatchObject({ have: 1, need: 12 });
+    own(s, ...FINDS.map(f => f.product).filter(p => p != 'tuba')); expect([claimBookGoal(s), claimBookGoal(s)].every(Boolean)).toBe(true); expect(bookGoal(s)).toBeNull(); expect(s.goal).toEqual(goal); expect(currentGoal(s)).toBeTruthy();
+  });
+  it('never pays for a dig', () => { expect(GOALS.some(g => g.test.kind == 'finds' || g.test.kind == 'onShow')).toBe(false); const cheapest = [TABLES[0]!, TABLES[0]!, TABLES[1]!, TABLES[2]!]; BOOK_GOALS.forEach((g, i) => expect(g.cash).toBeLessThanOrEqual(cheapest[i]!.price / 2)); });
 });

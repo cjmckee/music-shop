@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FAME_LEVELS } from '../content/fame.ts';
 import { sfx } from '../audio/sound.ts';
-import { game } from '../game.ts';
+import { game, goalHere } from '../game.ts';
 import { MEMBERS } from '../content/band.ts';
 import { RUSH_SPEED, VENUES } from '../content/venues.ts';
-import { NOISE_GOAL } from '../content/goals.ts';
 import { inTown } from '../sim/finds.ts';
 import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
@@ -12,9 +11,9 @@ import { marketCalls } from '../scene/street.ts';
 import { BookPanel, DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
-import { bandWaiting, nextSpot, onStage } from '../sim/band.ts';
+import { nextSpot, onStage } from '../sim/band.ts';
 import { staffOffered } from '../sim/staff.ts';
-import { bandGoal, currentGoal } from '../sim/goals.ts';
+import { bandGoal, bookGoal } from '../sim/goals.ts';
 import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
@@ -42,9 +41,9 @@ function Hud() {
     <button id="settings" aria-label="Settings" onClick={() => open({ kind: 'settings' })}><Pic id="gear" size={28} /></button></header>;
 }
 
-/** One goal at a time: the shop's, the band's on its own tab, or the noise in the garage until someone looks. When the shop runs out of goals, the band's show there too. */
+/** One goal at a time, whichever belongs here. */
 function GoalBar() {
-  const noise = bandWaiting(state) && { goal: NOISE_GOAL, done: false, have: 0, need: 1 }, own = bandGoal(state), v = (onBand() ? null : noise || currentGoal(state)) ?? (own && { ...own, have: 0, need: 1 });
+  const v = goalHere();
   // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
   if (!v) return null;
   return <button id="goal" class={v.done ? 'done' : ''} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><b>{v.goal.text}</b><span>{v.done ? 'Claim ' + money(v.goal.cash) : v.need > 1 ? `${v.have} of ${v.need}` : money(v.goal.cash)}</span></button>;
@@ -52,7 +51,7 @@ function GoalBar() {
 
 /** Something about the band is ready to be collected. */
 const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
-const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'shop' && marketCalls(state));
+const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'book' ? !!bookGoal(state)?.done : marketCalls(state));
   return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=" is ready" />}</button>; })}</nav>;
 
 function Content({ s }: { s: Sheet }) {

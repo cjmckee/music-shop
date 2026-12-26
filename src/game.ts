@@ -9,7 +9,7 @@ import { CAST, FOUNDERS, MEMBERS } from './content/band.ts';
 import type { GearId, KioskId } from './content/extras.ts';
 import { JUNK } from './art/finds.ts';
 import { SIZE, type Find } from './content/finds.ts';
-import { NOISE_GOAL } from './content/goals.ts';
+import { NOISE_GOAL, type BandGoal, type Goal } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
 import type { Scene } from './scene/scene.ts';
@@ -17,12 +17,12 @@ import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import * as band from './sim/band.ts';
 import * as finds from './sim/finds.ts';
-import { bandGoal, claimBandGoal, claimGoal, currentGoal } from './sim/goals.ts';
+import { bandGoal, bookGoal, claimBandGoal, claimBookGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
 import { hire, train } from './sim/staff.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { notify, onBand, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
+import { hasBook, notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
@@ -76,6 +76,15 @@ function retune(change: () => boolean, sound = sfx.strum, show = true): boolean 
 }
 
 function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(String(fame), innerWidth / 2, innerHeight - 90, true), 180); changed(); }
+
+export interface Aim { of: 'noise' | 'shop' | 'band' | 'book'; goal: Pick<Goal | BandGoal, 'text' | 'cash'>; done: boolean; have: number; need: number }
+/** The one goal to show. The band and the Book have their own on their tabs. The street shows the noise in the garage until someone looks, then the shop's, and when those run out whatever the others have. */
+export function goalHere(): Aim | null {
+  const shop = currentGoal(state), own = bandGoal(state), found = hasBook() ? bookGoal(state) : null, ofBand: Aim | null = own && { of: 'band', ...own, have: 0, need: 1 }, ofBook: Aim | null = found && { of: 'book', ...found };
+  if (onBand()) return ofBand; if (onBook()) return ofBook;
+  if (band.bandWaiting(state)) return { of: 'noise', goal: NOISE_GOAL, done: false, have: 0, need: 1 };
+  return shop ? { of: 'shop', ...shop } : ofBand ?? ofBook;
+}
 
 export const game = {
   start(s: Scene, inside: Garage) {
@@ -140,19 +149,14 @@ export const game = {
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
   tapGoal() {
-    if (onBand() || (!currentGoal(state) && !band.bandWaiting(state))) {
-      const v = bandGoal(state); if (!v) return;
-      if (!v.done) return onBand() ? toast(v.goal.hint) : show('band');
-      claimBandGoal(state); return earned(v.goal);
-    }
-    if (band.bandWaiting(state)) { show('shop'); return scene.glide(-1); }
-    const v = currentGoal(state); if (!v) return;
-    if (!v.done) {
-      const { kind } = v.goal.test, go = kind == 'department' ? state.depts.length : kind == 'kiosk' ? -1 : kind == 'finds' && finds.inTown(state) ? -2 : null;
-      if (go != null) { show('shop'); scene.glide(go); }
-      return toast(v.goal.hint);
-    }
-    claimGoal(state); earned(v.goal);
+    const at = goalHere()?.of; if (!at) return;
+    if (at == 'noise') return scene.glide(-1);
+    if (at == 'band') { const v = bandGoal(state)!; if (!v.done) return onBand() ? toast(v.goal.hint) : show('band'); claimBandGoal(state); return earned(v.goal); }
+    const v = (at == 'book' ? bookGoal : currentGoal)(state)!, { kind } = v.goal.test;
+    if (v.done) { (at == 'book' ? claimBookGoal : claimGoal)(state); return earned(v.goal); }
+    const go = kind == 'department' ? state.depts.length : kind == 'kiosk' ? -1 : kind == 'finds' && finds.inTown(state) ? -2 : null;
+    if (go != null) { show('shop'); scene.glide(go); }
+    toast(v.goal.hint);
   },
   tapGarage() {
     sfx.tap();

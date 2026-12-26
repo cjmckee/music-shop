@@ -1,12 +1,13 @@
-import { BAND_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
+import { BAND_GOALS, BOOK_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
 import { VENUES } from '../content/venues.ts';
 import { upgradesOwned } from './rules.ts';
 import { deptDef, fameLevel, type State } from './state.ts';
 
 export interface GoalView { goal: Goal; have: number; need: number; done: boolean }
 
-export function currentGoal(s: State): GoalView | null {
-  const goal = GOALS[s.goal.index];
+export const currentGoal = (s: State) => look(s, GOALS[s.goal.index]);
+export const bookGoal = (s: State) => look(s, BOOK_GOALS[s.finds.goal]);
+function look(s: State, goal: Goal | undefined): GoalView | null {
   if (!goal) return null;
   const t = goal.test, view = (have: number, need: number) => ({ goal, have: Math.min(have, need), need, done: have >= need });
   switch (t.kind) {
@@ -30,6 +31,13 @@ export function claimGoal(s: State): Goal | null {
   const v = currentGoal(s);
   if (!v?.done) return null;
   s.cash += v.goal.cash; s.fame += v.goal.fame; s.goal = { index: s.goal.index + 1, base: { ...s.stats } };
+  return v.goal;
+}
+
+export function claimBookGoal(s: State): Goal | null {
+  const v = bookGoal(s);
+  if (!v?.done) return null;
+  s.cash += v.goal.cash; s.fame += v.goal.fame; s.finds.goal++;
   return v.goal;
 }
 

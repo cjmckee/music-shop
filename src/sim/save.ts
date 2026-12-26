@@ -51,7 +51,7 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   // 13: genres, with a goal for the band to find one in sixth place, five in thirteenth, and all of them at the end
   12: old => ({ ...old, v: 13, band: old.band && { ...old.band, genres: [], goal: [5, 12].reduce((n, at) => n >= at ? n + 1 : n, old.band.goal) } }),
   // 14: rare finds
-  13: old => ({ ...old, v: 14, finds: { owned: [], windows: [], market: null, paid: false } }),
+  13: old => ({ ...old, v: 14, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 } }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -98,7 +98,7 @@ function parseBand(b: any, finds: FindsState): BandState | null {
 /** Only finds that are owned can be anywhere, and there is one window for each shop. */
 function parseFinds(f: any): FindsState {
   const market = TABLES.find(t => t.id == f?.market)?.id ?? null, owned = unique(f?.owned, FIND), shop = (p: string) => DEPARTMENTS.findIndex(d => d.products.some(x => x.id == p));
-  return { owned, windows: unique(f?.windows, FIND).filter((p, i, all) => owned.includes(p) && all.findIndex(q => shop(q) == shop(p)) == i), market, paid: !!market && f.paid === true };
+  return { owned, windows: unique(f?.windows, FIND).filter((p, i, all) => owned.includes(p) && all.findIndex(q => shop(q) == shop(p)) == i), market, paid: !!market && f.paid === true, goal: whole(f?.goal) };
 }
 
 /** Made by a newer version of the game than this one, so it must never be written over. More shops than there are here count too: some were once added without raising the version. */

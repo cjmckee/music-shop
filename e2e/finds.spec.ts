@@ -8,7 +8,7 @@ import { expect, saved, start, tapStreet, test } from './play.ts';
 
 /** Everything is open, and the band is good. */
 const late = (s: State) => {
-  s.fame = 1e6; s.cash = 3e7; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.test.kind == 'finds'); s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); s.depts.forEach(d => { d.staff = 0; d.shelves.forEach(x => { x.open = true; x.stock = 200; x.grade = 3; }); });
+  s.fame = 1e6; s.cash = 3e7; s.stats.helped = 40; s.goal.index = GOALS.length - 1; s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); s.depts.forEach(d => { d.staff = 0; d.shelves.forEach(x => { x.open = true; x.stock = 200; x.grade = 3; }); });
   formBand(s, 'Test'); const b = s.band!; b.spots = 6; b.venues = 8; b.stats.shows = 1; b.goal = 99; b.gear.amps = 5; b.slots = 5; b.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5 })); b.members.forEach(m => { m.skill = 5; }); arrange(s, lineup(s, null));
 };
 const tab = (page: Page, name: string) => page.locator('#tabs button', { hasText: name }).click();
@@ -26,7 +26,8 @@ test('a good show brings the flea market, and what is dug up goes into the Book'
   await page.getByRole('button', { name: /^Go to the corner bar/ }).click(); await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: 'Skip waits' }).click();
   await page.getByRole('button', { name: 'They are back!' }).click(); await expect(page.locator('.fresh', { hasText: 'Flea market' })).toContainText('Shoebox'); await page.getByRole('button', { name: 'Unload the van' }).click();
   // a dot leads to the street, and the goal along it
-  await expect(page.locator('#tabs button')).toHaveCount(3); await tab(page, 'Shop'); await page.locator('#goal').click(); await page.waitForTimeout(1200); await tapStreet(page, -330 + 48, 12, 'market');
+  await expect(page.locator('#tabs button')).toHaveCount(3); await expect(page.getByLabel('is ready')).toHaveCount(1);
+  await expect(page.locator('#goal')).toHaveCount(0); await tab(page, 'Book'); await expect(page.locator('#goal')).toContainText('Find something at the flea market'); await page.locator('#goal').click(); await expect(page.locator('#tabs .on')).toHaveText('Shop'); await expect(page.locator('#goal')).toContainText('concert harp'); await page.waitForTimeout(1200); await tapStreet(page, -330 + 48, 12, 'market');
   await expect(page.getByRole('heading', { name: 'Flea market' })).toBeVisible(); await expect(page.locator('.rarity')).toHaveText('Common'); const { cash } = await saved(page);
   await page.getByRole('button', { name: /^Dig/ }).click(); await expect(page.locator('[data-cell]')).toHaveCount(25); await fits(page); expect((await saved(page)).cash).toBeLessThan(cash - 49_000);
   // half way through, the game is closed. The table is paid for
@@ -35,6 +36,9 @@ test('a good show brings the flea market, and what is dug up goes into the Book'
   const s = await saved(page), find = FINDS.find(f => f.product == s.finds.owned[0])!; expect(s.finds).toMatchObject({ market: null, paid: false }); await expect(page.locator('#sheet')).toContainText(find.line);
   await page.locator('[data-place=window]').click(); await expect(page.locator('[data-place=window]')).toHaveAttribute('aria-pressed', 'true'); expect((await saved(page)).finds.windows).toEqual([find.product]);
   await page.getByRole('button', { name: 'Into the Book' }).click(); await expect(page.locator('.book>.top')).toContainText('1 / 24'); await expect(page.locator('.book .locked')).toHaveCount(23);
+  // the Book's goals pay one after the other, and the shop's stays where it was
+  for (const left of ['Put a find in a shop window', 'Find 12 things for the Book']) { await expect(page.locator('#goal')).toContainText('Claim $25'); await page.locator('#goal').click(); await expect(page.locator('#goal')).toContainText(left); }
+  await expect(page.locator('#goal')).toContainText('1 of 12'); expect((await saved(page)).goal.index).toBe(GOALS.length - 1); await tab(page, 'Shop'); await expect(page.locator('#goal')).toContainText('concert harp');
   await page.reload(); await tab(page, 'Book'); await page.locator('[data-find]').click(); await expect(page.getByRole('heading', { name: find.name })).toBeVisible();
 });
 

@@ -42,8 +42,8 @@ const V12 = { ...structuredClone(V11), v: 12 };
 // genres played, and three new goals for the band
 const V13 = { ...structuredClone(V12), v: 13, band: { ...structuredClone(V12.band), genres: ['swamp', 'picnic'] } };
 // rare finds: one in the band, one in a window, and a table in town
-const V14 = { ...structuredClone(V13), v: 14, band: { ...structuredClone(V13.band), members: V13.band.members.map((m, i) => i ? m : { ...m, product: 'ukulele', grade: 5, spare: { product: m.product, grade: m.grade } }) }, finds: { owned: ['tuba', 'ukulele', 'acoustic'], windows: ['tuba'], market: 'clearance', paid: true } };
-const EMPTY = { owned: [], windows: [], market: null, paid: false }, SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0 };
+const V14 = { ...structuredClone(V13), v: 14, band: { ...structuredClone(V13.band), members: V13.band.members.map((m, i) => i ? m : { ...m, product: 'ukulele', grade: 5, spare: { product: m.product, grade: m.grade } }) }, finds: { owned: ['tuba', 'ukulele', 'acoustic'], windows: ['tuba'], market: 'clearance', paid: true, goal: 2 } };
+const EMPTY = { owned: [], windows: [], market: null, paid: false, goal: 0 }, SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0 };
 
 /** A shop from an older save, as it is now. */
 const shopNow = <T extends { order?: unknown }>({ order, ...d }: T) => ({ staff: null as number | null, ...d, vans: 1, orders: order ? [order] : [] });
@@ -68,10 +68,10 @@ describe('saves', () => {
     const at = (old: typeof V1, index: number) => GOALS[parseSave({ ...structuredClone(old), goal: { ...old.goal, index } })!.goal.index]?.text;
     expect([5, 6, 12, 17, 18].map(i => at(V1, i))).toEqual(['Upgrade the Strings shop', 'Sell 25 instruments', 'Open the Percussion shop', 'Buy 12 upgrades', 'Raise 3 instruments to Pro']);
     expect([6, 12, 13, 19].map(i => at(V2, i))).toEqual(['Raise an instrument to Standard', 'Help 10 customers', 'Open the Percussion shop', 'Raise 3 instruments to Pro']);
-    expect([25, 26, 57, 58, 60, 61].map(i => at(V7 as never, i))).toEqual(['Open the Brass shop', 'Repair something in 3 shops', 'Repair something in 8 shops', 'Start selling cellos', 'Raise the concert harp to Custom', 'Find something at the flea market']);
-    expect([41, 42, 64, 65].map(i => at(V11 as never, i))).toEqual(['Raise 12 instruments to Custom', 'Open the Keys shop', 'Raise the concert harp to Custom', 'Find something at the flea market']);
-    expect([19, 20, 63, 64].map(i => at(V10 as never, i))).toEqual(['Buy 12 upgrades', 'Raise 3 instruments to Pro', 'Raise the concert harp to Custom', 'Find something at the flea market']);
-    expect([26, 29, 30, 62, 63].map(i => at(V8 as never, i))).toEqual(['Wake somebody up', 'Start selling tubas', 'Raise 6 instruments to Custom', 'Raise the concert harp to Custom', 'Find something at the flea market']);
+    expect([25, 26, 57, 58, 60, 61].map(i => at(V7 as never, i))).toEqual(['Open the Brass shop', 'Repair something in 3 shops', 'Repair something in 8 shops', 'Start selling cellos', 'Raise the concert harp to Custom', undefined]);
+    expect([41, 42, 64, 65].map(i => at(V11 as never, i))).toEqual(['Raise 12 instruments to Custom', 'Open the Keys shop', 'Raise the concert harp to Custom', undefined]);
+    expect([19, 20, 63, 64].map(i => at(V10 as never, i))).toEqual(['Buy 12 upgrades', 'Raise 3 instruments to Pro', 'Raise the concert harp to Custom', undefined]);
+    expect([26, 29, 30, 62, 63].map(i => at(V8 as never, i))).toEqual(['Wake somebody up', 'Start selling tubas', 'Raise 6 instruments to Custom', 'Raise the concert harp to Custom', undefined]);
   });
   it('keeps the band on the same goal too', () => { const at = (goal: number) => BAND_GOALS[parseSave({ ...structuredClone(V9), band: { ...structuredClone(V9.band), goal } })!.band!.goal]?.text; expect([6, 7, 11, 12].map(at)).toEqual(['Get 4 stars at the coffee shop', 'Find a fourth member', 'Get 4 stars at the county fair', 'Find all 14 genres']);
     const from12 = (goal: number) => BAND_GOALS[parseSave({ ...structuredClone(V12), band: { ...structuredClone(V12.band), goal } })!.band!.goal]?.text; expect([4, 5, 10, 11, 13].map(from12)).toEqual(['Get 4 stars at the backyard party', 'Find a third member', 'Get 4 stars at the music club', 'Get 4 stars at the town hall', 'Find all 14 genres']); });

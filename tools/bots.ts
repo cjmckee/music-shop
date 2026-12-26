@@ -4,7 +4,7 @@ import type { Product } from '../src/content/departments.ts';
 import { deptDef, fameLevel, newGame, type DeptState, type ShelfState, type State } from '../src/sim/state.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import { buyKiosk, buyVan, help, improve, nextDepartment, openDepartment, order, repair, sign, unlock, unpack, upgrade } from '../src/sim/actions.ts';
-import { claimBandGoal, claimGoal } from '../src/sim/goals.ts';
+import { claimBandGoal, claimBookGoal, claimGoal } from '../src/sim/goals.ts';
 import { FIRST_VISITOR, VISITOR_EVERY } from '../src/content/visitors.ts';
 import { rave, rushDelivery, sellShelf, teacherOffers, visitorsFor } from '../src/sim/visitors.ts';
 import { FIRST_REQUESTS, inStock, pickBroken, pickWanted, REPAIR_CHANCE, REQUEST_EVERY, requestSpeed, SPOTS } from '../src/sim/requests.ts';
@@ -38,7 +38,7 @@ function market(s: State, rnd: () => number, next: number, mark: (name: string) 
   const f = dig(s, rnd)!, m = s.band!.members.find(m => m.id == playerOf(f.product).id)!, own = s.finds.owned.length, of = (r: string) => s.finds.owned.filter(p => FIND[p]!.rarity == r).length;
   const louder = band.memberSound({ ...m, product: f.product, grade: FOUND }) > band.memberSound(m), dept = s.depts.findIndex(d => deptDef(d).products.some(p => p.id == f.product));
   if (!(louder && place(s, f.product, 'band')) && (!inWindow(s, dept) || f.rarity != 'common')) place(s, f.product, 'window');
-  mark('First find'); if (of('legendary')) mark('First legendary'); if (of('legendary') == 6) mark('All legendary'); if (own == FINDS.length) mark('Every find');
+  mark('First find'); if (own == 12) mark('12 finds'); if (of('legendary')) mark('First legendary'); if (of('legendary') == 6) mark('All legendary'); if (own == FINDS.length) mark('Every find');
   return true;
 }
 /** Where the best table comes from that still holds something, once there is nothing else to play for. */
@@ -52,7 +52,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   const b = s.band; if (!b) return false;
   const done = band.collectShow(s); if (done?.opened) mark(done.opened.name);
   band.collectSong(s, rnd, helps && rnd() < .8); band.write(s);
-  while (claimBandGoal(s)) { /* as above */ }
+  while (claimBandGoal(s) || claimBookGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
     // the goals suggest a first show before anything else
     if (!b.stats.shows) band.play(s, 'floor'); else {

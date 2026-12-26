@@ -46,7 +46,7 @@ export interface Timer { total: number; left: number }
 export interface BandMember { id: string; skill: number; practice: number; product: string; /** FOUND for a find. */ grade: number; stage: boolean; spare?: { product: string; grade: number } }
 
 /** Rare finds are known by the product they are. A find that is with nobody and in no window is only in the Book. */
-export interface FindsState { /** In the order they were found. */ owned: string[]; /** On show, one for each shop at most. */ windows: string[]; /** The table that is in town. */ market: string | null; /** For that table, by somebody who is still digging. */ paid: boolean }
+export interface FindsState { /** In the order they were found. */ owned: string[]; /** On show, one for each shop at most. */ windows: string[]; /** The table that is in town. */ market: string | null; /** For that table, by somebody who is still digging. */ paid: boolean; /** How far down the Book's own goals. */ goal: number }
 
 export interface BandState {
   name: string;
@@ -102,7 +102,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false }, seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

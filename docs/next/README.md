@@ -102,7 +102,7 @@ Rare finds fix both: something to spend on, and a reason to change the band agai
 - Each table holds one rarity.
 - Players dig until they find it. There is no limit on taps and no way to skip it.
 - Finds cannot be sold, so there is no Collector.
-- The Book is sorted by rarity, not by shop.
+- The Book is sorted by rarity, not by shop, and has goals of its own instead of a place at the end of the shop's list.
 
 ### What step 3 counts on
 
@@ -114,6 +114,7 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ### Still to do
 
+- After it is live: look again at goals. The owner wants players to follow several at once, for example on a page under the Book, and to be freer in what a goal can be.
 - The owner tries it. Only they can judge whether digging is still fun the tenth time.
 - After the release, open the live game with a save from the version before.
 
