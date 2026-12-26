@@ -1,0 +1,46 @@
+#shade{background:#2b214055}
+#tabs{grid-template-columns:repeat(3,1fr)}
+.rarity{display:inline-block;padding:3px 9px 4px;border-radius:7px;background:var(--of);color:#fff;font:400 19px/1 var(--px)}
+/* the flea market: what each table can hold, as a share of a bar */
+.odds{display:flex;gap:2px;height:12px;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--line);margin:5px 0 3px}.odds i{background:var(--of)}
+.holds{font-size:14px;font-weight:800;line-height:1.2}
+#sheet .stall{grid-template-columns:auto minmax(0,1fr) auto}
+/* digging */
+.taps{display:flex;gap:3px;align-items:center}.top:has(.taps) h2{font-size:30px;white-space:nowrap}.taps img.used{filter:grayscale(1);opacity:.3}
+.junk{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:4px solid var(--line);border-radius:12px;overflow:hidden;background:#b8743a}
+.junk button{position:relative;aspect-ratio:1;display:grid;place-items:center;background-size:100% 100%;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #0002}
+.junk img{width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 3px 0 #0004)}
+.junk .lift{position:absolute;animation:lift .45s ease-out forwards;pointer-events:none;z-index:1}@keyframes lift{to{transform:translateY(-90%) rotate(14deg);opacity:0}}
+.junk .hit{background:var(--gold)!important}.junk .hit img{width:96%;height:96%;animation:burst .5s}
+@media(max-height:640px){.junk button{aspect-ratio:1.12}}
+/* a find */
+.prize{display:grid;justify-items:center;gap:8px;padding:12px 0 10px;border-radius:14px;background:repeating-conic-gradient(var(--ray) 0 15deg,var(--tint) 15deg 30deg);--ray:#e2eafb}
+.prize.legendary{--ray:#ffe9b0}
+.homes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.homes .pick b{font-size:22px}.homes .pick small{font-weight:800}.homes .pick{align-content:center;min-height:112px}
+.homes .now small{color:#fff}
+.glass{position:relative;display:grid;place-items:center;width:64px;height:58px;border:3px solid var(--line);border-radius:4px;background:var(--wall)}
+/* the Book */
+#game.on-book{grid-template-rows:auto minmax(0,1fr) auto auto}
+.book{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:10px 12px;background:#6b3820;overflow:auto}
+.book>.top h2{color:#fff1d0}.book>.top span{font:400 26px/1 var(--px);color:var(--gold)}
+.case{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,1fr);gap:8px}
+.shelf{display:grid;grid-template-rows:auto 1fr;border:3px solid var(--line);border-radius:8px;background:#94603f;overflow:hidden}
+.shelf h3{padding:3px 8px 4px;background:var(--trim);color:#fff;font-size:19px;line-height:1}
+.shelf>div{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;border-bottom:7px solid #d9924a}
+.shelf button{position:relative;display:grid;justify-items:center;align-content:end;height:100%;min-height:54px}
+.shelf .locked{filter:brightness(0);opacity:.32}
+.shelf .at{position:absolute;right:0;bottom:36px;width:22px;height:22px;display:grid;place-items:center;border:2px solid var(--line);border-radius:6px;background:#fff;overflow:hidden}
+.shelf .sold>.px:first-child{opacity:.35;filter:grayscale(.6)}
+.shelf u{width:28px;height:4px;border-radius:2px;background:var(--of);margin:1px 0 2px}
+/* playing a find */
+.pick .rarity{font-size:16px;padding:2px 6px 3px}
+.four .pick{position:relative}.four .pick.rare{box-shadow:inset 0 -5px 0 var(--of)}
+/* all of them at once */
+#app.all{display:block;height:auto;background:#fff}body:has(#app.all){overflow:auto;height:auto}html:has(#app.all){height:auto}
+.every{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;max-width:1080px;margin:auto}.every .row{grid-template-columns:auto 1fr;align-items:start;box-shadow:inset 0 0 0 2px #dfe6f7}.every h3{margin:4px 0 2px}.every p{font-size:15px;line-height:1.25}
+@media(max-width:700px){.every{grid-template-columns:1fr}}
+/* the tour: buttons above the phone to go from screen to screen */
+body.tour #app{height:calc(100% - 50px)}
+#tour{display:flex;gap:6px;height:50px;padding:5px 8px;overflow-x:auto;background:var(--ink)}#tour a{flex:none;display:grid;place-items:center;padding:0 12px;border-radius:9px;background:#4a3f6a;color:#fff;font:400 20px/1 var(--px);text-decoration:none}#tour a.on{background:var(--gold);color:var(--ink)}
+body.tour:has(#app.all) #app{height:auto}body.tour:has(#app.all) #tour{position:sticky;top:0;z-index:9}
+@media(max-height:640px){.prize{padding:8px 0;gap:5px}.prize .px{width:84px;height:84px}.homes .pick{min-height:100px}}
