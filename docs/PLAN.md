@@ -217,7 +217,7 @@ Times are minutes of actual play unless noted. The robots never wait more than a
 - **Content lives in data files.** Adding a product, venue, member or upgrade means adding an entry.
 - **Saves have a version number** with migrations, so updates never wipe progress. Turning the device clock back gives zero progress.
 - **Sprites are drawn at a small fixed size** and scaled by whole numbers to stay crisp. Characters combine body, hair, outfit and instrument layers.
-- **Installable** to the home screen and playable offline. Not built yet: add it with the first public release.
+- **Installable** to the home screen and playable offline. Not built yet: it is step 1 in [docs/next/README.md](next/README.md).
 - **Checks:** unit tests for the simulation, a balance script that reports unlock times, and a browser test at phone size.
 
 ```
@@ -263,7 +263,7 @@ Each one ends with something playable and a check-in before the next.
 
 **Done when** a player can go from a new game to a first show, and band fame visibly speeds up the shop.
 
-### M3: room to grow
+### M3: room to grow (done)
 
 - Brass, a repair job for every shop, and the shop earning the money while the band earns the fame: [docs/brass/README.md](brass/README.md). *Built*
 - Woodwind, with a squeak to fix and three more musicians. *Built*
@@ -277,13 +277,12 @@ Each one ends with something playable and a check-in before the next.
 
 - Keys, Electronic, Folk and Orchestra. *Built*
 - Pacing review: cash and a Fame Level for every shop, more customers with fame, three more venues. See [docs/SHOPS.md](SHOPS.md)
-- Rare finds, repairs, collection book, flea market minigame
-- Stage 3 venues and first tours
+- What is left, in order: home screen and offline, rare finds, then city venues and tours. The plan for all three is [docs/next/README.md](next/README.md)
 - Balance and polish for a public release
 
 ### Later
 
-Crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
+A unique result for each genre, crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
 
 ## Shop look: Instrument Street
 
