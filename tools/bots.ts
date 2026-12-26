@@ -15,6 +15,8 @@ import { GEAR, KIOSK } from '../src/content/extras.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
 import { OPENS_NEXT, VENUES } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
+import { FIND, FINDS, FLYER_STARS, FOUND, TABLES } from '../src/content/finds.ts';
+import { dig, inTown, inWindow, leftOn, payTable, place, playerOf } from '../src/sim/finds.ts';
 
 const profit = (d: DeptState, x: { p: Product; sh: ShelfState }) => (unitPrice(x.p, x.sh.grade) - unitCost(x.p, x.sh.grade)) * orderSize(d, x.p);
 
@@ -29,6 +31,18 @@ function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string 
   if (nd && fameLevel(s.fame) >= nd.level) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.name });
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
+
+/** Digs when it is not saving up for something, and puts what it finds where it helps. */
+function market(s: State, rnd: () => number, next: number, mark: (name: string) => void): boolean {
+  const t = inTown(s); if (!t || s.cash < t.price * 1.5 || t.price > next * .3 || !payTable(s)) return false;
+  const f = dig(s, rnd)!, m = s.band!.members.find(m => m.id == playerOf(f.product).id)!, own = s.finds.owned.length, of = (r: string) => s.finds.owned.filter(p => FIND[p]!.rarity == r).length;
+  const louder = band.memberSound({ ...m, product: f.product, grade: FOUND }) > band.memberSound(m), dept = s.depts.findIndex(d => deptDef(d).products.some(p => p.id == f.product));
+  if (!(louder && place(s, f.product, 'band')) && (!inWindow(s, dept) || f.rarity != 'common')) place(s, f.product, 'window');
+  mark('First find'); if (of('legendary')) mark('First legendary'); if (of('legendary') == 6) mark('All legendary'); if (own == FINDS.length) mark('Every find');
+  return true;
+}
+/** Where the best table comes from that still holds something, once there is nothing else to play for. */
+const flyerFrom = (s: State) => inTown(s) ? null : TABLES.toReversed().find(t => leftOn(s, t).length && s.cash > t.price)?.venues[0] ?? null;
 
 /** How many shows were played in each genre, for tools/pace.ts. */
 export const showsBy: Record<string, number> = {};
@@ -47,7 +61,8 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
         const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
         return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && VENUES[b.venues] && stars >= OPENS_NEXT ? 1e9 : 0) }; });
       }).sort((x, y) => y.worth - x.worth);
-      band.arrange(s, plans[0]!.parts); { const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; } band.play(s, plans[0]!.v.id);
+      const from = s.band!.venues == VENUES.length ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? plans[0]!;
+      band.arrange(s, best.parts); { const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; } band.play(s, best.v.id);
     }
   }
   const spot = band.nextSpot(b), wants = [spot && band.wantsSpot(b) && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
@@ -89,6 +104,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
+    if (s.band && market(s, rnd, nextUnlock(s)?.cost ?? Infinity, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);
     const lot = nextDepartment(s); if (lot && fameLevel(s.fame) >= lot.level) mark(lot.name + ' level', t);
     const next = nextUnlock(s);
@@ -104,7 +120,8 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (ups && s.cash > ups.cost * 1.5 && ups.buy()) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.depts.length > 1 && fameLevel(s.fame) >= BAND_LEVEL) mark('Band arrives', t);
     if (!next && !nextDepartment(s) && s.depts.every((d, i) => staffPrice(i) == null && d.vans > 1 && UPGRADES.every(u => upgradeCost(d, u.id) == null) && d.shelves.every((_, j) => gradeCost(d, j) == null && signCost(s, i, j) == null)) && KIOSK.every(x => kioskCost(s, x.id) == null) && (bot.shopOnly || (!!s.band && GEAR.every(x => band.gearCost(s.band!, x.id) == null)))) mark('Shops complete', t);
-    if (marks[until] && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
+    if (until == 'Every find' && marks[until]) break;
+    if (marks[until] && until != 'Every find' && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
   }
   marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
   marks['Restock taps'] = { played: taps / (played / 60), clock: 0, level: 0, cash: 0 };

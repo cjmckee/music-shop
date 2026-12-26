@@ -5,8 +5,11 @@ import { game } from '../game.ts';
 import { MEMBERS } from '../content/band.ts';
 import { RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
+import { inTown } from '../sim/finds.ts';
 import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
+import { marketCalls } from '../scene/street.ts';
+import { BookPanel, DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, nextSpot, onStage } from '../sim/band.ts';
@@ -15,7 +18,7 @@ import { bandGoal, currentGoal } from '../sim/goals.ts';
 import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
-import { onBand, open, show, state, ui, useGame, type Sheet } from '../store.ts';
+import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
 import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, ShowsSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
@@ -49,7 +52,7 @@ function GoalBar() {
 
 /** Something about the band is ready to be collected. */
 const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
-const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note']] as const).map(([id, name, icon]) => { const dot = id == 'band' && ui.tab != id && bandCalls();
+const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'shop' && marketCalls(state));
   return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=" is ready" />}</button>; })}</nav>;
 
 function Content({ s }: { s: Sheet }) {
@@ -71,6 +74,9 @@ function Content({ s }: { s: Sheet }) {
     case 'genres': return <GenresSheet />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
+    case 'market': return <MarketSheet />;
+    case 'dig': return <DigSheet sheet={s} />;
+    case 'find': return <FindSheet find={s.find} fresh={s.fresh} />;
     case 'jam': return <JamSheet />;
     case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;
@@ -115,21 +121,21 @@ export function App() { useGame(); return ui.outdated ? <Outdated /> : <Game />;
 
 let sheetKey = 0, lastSheet: Sheet | null = null;
 function Game() {
-  const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand();
+  const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand(), book = onBook();
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
-    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); } }),
+    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); }, market: () => game.tapMarket() }),
       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
     if (bringShop()) open({ kind: 'bring' });
     keepSave();
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
-    <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
-      {!band && <Pills />}
-      {band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.show || !m.stage).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
+    <div id="scene"><canvas id="street" class={band || book ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
+      {!band && !book && <Pills />}
+      {book ? <BookPanel /> : band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.show || !m.stage).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
         {!state.band!.show && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => game.tapBox()}>Boxes</button>}<button onClick={() => open({ kind: 'gear' })}>Amps and posters</button></nav>
-        : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{kioskOpen(state) && <button onClick={() => open({ kind: 'kiosk' })}>Kiosk</button>}{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
+        : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{kioskOpen(state) && <button onClick={() => open({ kind: 'kiosk' })}>Kiosk</button>}{inTown(state) && <button onClick={() => game.tapMarket()}>Flea market</button>}{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
     {band && <BandPanel />}
     <GoalBar />
     {state.band && <Tabs />}

@@ -1,13 +1,13 @@
 # What comes next: offline, rare finds, tours
 
-**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Steps 2 and 3 are a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
+**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Step 2 is built on a branch and waits for the owner. Step 3 is a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
 
 Three steps, in this order. **Each one is finished, checked by the owner and released before the next one starts.**
 
 | Step | What the player gets | Size | Waiting on the owner |
 |---|---|---|---|
 | [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A try on a real iPhone |
-| [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab, the Collector | Medium | A yes to the [screens and texts](../finds/README.md) |
+| [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab | Medium | A look at the [finished screens](../finds/README.md), and a yes to release |
 | [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | Approval of screens and texts |
 
 The order matters: step 3 needs the extra Sound that rare finds bring.
@@ -96,85 +96,26 @@ If the address changes, **the move button goes out first**: a release at the old
 
 Rare finds fix both: something to spend on, and a reason to change the band again.
 
-### In short
+**Built.** [Rare finds](../finds/README.md) has the rules, every text and the numbers. What the owner changed from the first plan:
 
-1. A **flea market** stall opens on the street.
-2. The player pays for a table and digs through it, or skips the digging. **There is always a find.**
-3. The find goes into the **Book**, and then to one of three places: a musician, a shop window or the Collector.
+- The flea market is not always open. Every show with 4 or 5 stars brings it, and the venue decides which table comes.
+- Each table holds one rarity.
+- Players dig until they find it. There is no limit on taps and no way to skip it.
+- Finds cannot be sold, so there is no Collector.
+- The Book is sorted by rarity, not by shop.
 
-### What a find is
+### What step 3 counts on
 
-One particular instrument with a name and one line of backstory, such as *"The Apology Tuba. Comes with a note. The note is not enough."* It is always one of the 24 instruments in the game, so its shop, its musician and its genres already work.
-
-**24 finds, one for each instrument.** That keeps the writing small: 24 names and 24 lines.
-
-| Rarity | How many | Sound in a musician's hands | In a shop window | Price tag |
-|---|---|---|---|---|
-| Common | 10 | 4, the same as Signed | That shop sells 5% faster | $25,000 |
-| Rare | 8 | 5 | 10% faster | $500,000 |
-| Legendary | 6 | 6 | 15% faster | $10 million |
-
-All proposed. A common one is still useful: only a musician's favorite can be Signed, and other instruments stop at Custom, which is 3. That makes a genre cost less Sound.
-
-**The six legendary ones must be the favorites of Dot, Moe, Gus, Wim, Vee and Seraphina.** Together they make one of the strongest stages, and step 3 counts on it. **Measured,** with everything else at its best:
+The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphina. Together they make one of the strongest stages. **Measured,** with everything else at its best:
 
 | Legendary finds on stage | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
 | Most Sound possible | 165 | 169 | 174 | 178 | 183 | 187 | 192 |
 
-**Changes from the plan:** rarity belongs to the find, and there is no condition and no repairing of finds. They would double the numbers on screen without adding a choice.
+### Still to do
 
-### What to do with one
-
-A find is in **one place at a time**, and can be moved whenever the band is home.
-
-| Place | What it changes | For |
-|---|---|---|
-| A musician | More Sound at every show | The band |
-| A shop window, one for each shop | That shop sells faster | One shop |
-| The Collector | Cash, once. It leaves, and the Book remembers it | |
-
-The **Collector** is a fourth special visitor, who comes only when there is a find that is not in use, and pays three times the price tag. Anything the player is using is never offered.
-
-### The flea market
-
-**Changed with the owner:** it is not always open. Every show with 4 or 5 stars brings a flyer, the venue decides which table comes, and it leaves after one dig. [Rare finds](../finds/README.md#getting-the-market-to-town) has the rules, and they replace the *Opens with* column and the 2 hours below.
-
-Past the kiosk, at the left end. It opens with the fourth shop, Woodwind.
-
-| Table | Price | Can hold | Opens with |
-|---|---|---|---|
-| Shoebox | $50,000 | Common, sometimes rare | Woodwind |
-| Garage clearance | $1 million | Mostly rare | Electronic |
-| Estate sale | $20 million | Rare, often legendary | Orchestra |
-
-- One dig, then the stall needs 2 hours to restock. That is a timer like any other and runs while the player is away.
-- **Never the same find twice** while the player still has it. One that was sold can turn up again.
-- A table with nothing left to find is greyed out.
-- Profit comes only through the Collector. Check that nobody can earn more by digging than by running the shops.
-
-**The minigame:** a table covered in junk, and a few taps to lift things. What lies near the treasure gives it away, for example dust that gets thinner. About 20 to 30 seconds, one thumb, playable with sound off, with a keyboard and with reduced motion. Finding it makes the better rarity of that table more likely. Running out of taps, or skipping, still gives a find.
-
-### The Book
-
-A third tab, which appears with the first find. One shelf for each shop, with three places on it. A find not yet seen is a shadow of its instrument, as in the list of genres, which works well. Tapping one shows its story and where it is.
-
-### In the code
-
-- `src/content/finds.ts`: the finds, rarities, tables and Collector's price. `src/sim/finds.ts`: digging, placing, selling.
-- **Save:** which finds have been seen, which are owned and where each one is, and the stall's timer. Someone holding a find must hand back the shop instrument first and get one back after. `give` in `src/sim/band.ts` puts the old instrument on the shelf, and **a find must never become shelf stock**.
-- `memberSound` adds `grade`, and `parseSave` limits it to Signed. Keep the find separate from the grade, and work out the Sound from it.
-- `lineup` and `partFor`, which set up a genre with one tap, must know about finds.
-- **Art:** the instrument's own sprite in new colors, the way `SIGNED_PAINT` does it, plus one odd detail for the legendary ones.
-- `bounds` in `src/scene/street.ts` sets how far left the street goes.
-- **Goals** for the shop, at the end of the list: find something, put one in a window, find 12, find all 24.
-- **Robots** in `tools/bots.ts` must dig, place finds and sell to the Collector, or the pace tests say nothing about this.
-
-### Done when
-
-- The robots reach Orchestra and the concert hall within 20% of the times in `tests/pace.test.ts`. Finds are for afterwards and should not rush the middle of the game.
-- A player who digs whenever they can needs more than a few days for all 24.
-- Digging is still fun the tenth time. Only the owner can judge that, so ask.
+- The owner tries it. Only they can judge whether digging is still fun the tenth time.
+- After the release, open the live game with a save from the version before.
 
 ## Step 3: city venues and tours
 
@@ -244,7 +185,6 @@ Proposed. The old plan had 30 minutes for the shortest, but that is now shorter 
 
 | Question | Before | Suggested |
 |---|---|---|
-| 24 finds, without conditions or repairs? | Step 2 screens | Yes |
 | Tours of 2, 8 and 24 hours? | Step 3 screens | Yes |
 
 ## After this

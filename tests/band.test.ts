@@ -12,7 +12,7 @@ import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
+  bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, move, onSofa, onStage, openSlot, openSpot, play, reward, sound, starsAt, trade, wantsSpot, write,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
@@ -29,6 +29,9 @@ const start = (level = 5): State & { band: NonNullable<State['band']> } => {
 const until = (s: State, id: string) => { while (!s.band!.members.some(m => m.id == id)) expect(openDepartment(s)).toBe(true); };
 const gig = (s: State, venue = 'floor') => { expect(play(s, venue)).toBe(true); advance(s, 3600); return collectShow(s)!; };
 const member = (s: State, id: string) => s.band!.members.find(m => m.id == id)!;
+
+/** The one from the shelf, whatever its quality. Finds are in finds.test.ts. */
+const give = (s: State, id: string, product: string, held: string | null = null) => hand(s, id, product, choices(s, id, held).find(c => c.product == product)?.grade ?? 0, held);
 
 describe('the beginning', () => {
   it('needs fame level 5 and two shops, then pays for finding the noise', () => {

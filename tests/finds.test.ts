@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CAST, isFavorite } from '../src/content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
-import { FIND, FINDS, FOUND, RARITIES, SIZE, TABLES, TAPS } from '../src/content/finds.ts';
+import { FIND, FINDS, FOUND, RARITIES, SIZE, TABLES } from '../src/content/finds.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { advance } from '../src/sim/advance.ts';
 import { arrange, choices, collectShow, formBand, give, lineup, memberSound, play } from '../src/sim/band.ts';
-import { canPlace, clue, dig, flyer, inTown, inWindow, leftOn, marketKnown, newDig, place, whereIs, type Dig } from '../src/sim/finds.ts';
+import { canPlace, clue, dig, flyer, inTown, inWindow, leftOn, marketKnown, newDig, payTable, place, whereIs, type Dig } from '../src/sim/finds.ts';
 import { claimGoal, currentGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
 import { parseSave } from '../src/sim/save.ts';
@@ -35,13 +35,14 @@ describe('the flea market', () => {
   it('is part of what a show brings', () => { const s = start(); s.band.venues = 8; s.band.gear.amps = 5; arrange(s, lineup(s, null)); play(s, 'coffee'); advance(s, 4000); expect(s.finds.market).toBeNull(); expect(collectShow(s)!.flyer!.id).toBe('shoebox'); expect(s.finds.market).toBe('shoebox'); play(s, 'floor'); advance(s, 4000); expect(collectShow(s)!.flyer).toBeNull(); expect(s.finds.market).toBe('shoebox'); });
   it('waits, and a newer flyer brings its own table', () => { const s = start(); flyer(s, 'concert', 4); advance(s, 1e5); expect(inTown(s)!.id).toBe('estate'); flyer(s, 'bar', 4); expect(inTown(s)!.id).toBe('shoebox'); });
   it('gives one thing for each visit, never the same one twice, until there is nothing left', () => {
-    const s = start(); let n = 0; for (const t of TABLES) { while (flyer(s, t.venues[0]!, 4)) { const d = dig(s, Math.random, false)!; expect(d.find.rarity).toBe(t.rarity); expect(s.finds.market).toBeNull(); expect(dig(s, Math.random, false)).toBeNull(); n++; } expect(leftOn(s, t)).toEqual([]); }
+    const s = start(); let n = 0; for (const t of TABLES) { while (flyer(s, t.venues[0]!, 4)) { expect(payTable(s)).toBe(true); const f = dig(s, Math.random)!; expect(f.rarity).toBe(t.rarity); expect(s.finds.market).toBeNull(); expect(dig(s, Math.random)).toBeNull(); n++; } expect(leftOn(s, t)).toEqual([]); }
     expect(n).toBe(24); expect(new Set(s.finds.owned).size).toBe(24); expect(marketKnown(s)).toBe(true);
   });
-  it('costs what it says, or half for who finds it themselves, and nothing without enough cash', () => {
-    for (const t of TABLES) for (const spotted of [false, true]) { const s = start(); s.finds.market = t.id; s.cash = t.price; expect(dig(s, () => 0, spotted)!.paid).toBe(t.price / (spotted ? 2 : 1)); expect(s.cash).toBe(spotted ? t.price / 2 : 0); }
-    const s = start(); s.finds.market = 'estate'; s.cash = 19_999_999; const before = structuredClone(s); expect(dig(s, () => 0, true)).toBeNull(); expect(s).toEqual(before);
+  it('costs what it says, and nothing without enough cash', () => {
+    for (const t of TABLES) { const s = start(); s.finds.market = t.id; s.cash = t.price; expect(dig(s, () => 0)).toBeNull(); expect(payTable(s)).toBe(true); expect(s.cash).toBe(0); expect(payTable(s)).toBe(false); expect(dig(s, () => 0)).toBeTruthy(); expect(s.finds.paid).toBe(false); }
+    const s = start(); s.finds.market = 'estate'; s.cash = 19_999_999; const before = structuredClone(s); expect(payTable(s)).toBe(false); expect(dig(s, () => 0)).toBeNull(); expect(s).toEqual(before);
   });
+  it('keeps a table that is paid for, whatever else happens', () => { const s = start(); flyer(s, 'bar', 4); payTable(s); expect(flyer(s, 'concert', 5)).toBeNull(); const later = again(s)!; expect(later).toEqual(s); later.cash = 0; expect(dig(later, () => 0)!.rarity).toBe('common'); });
   it('only has things for shops that are open', () => { const s = start(2); expect(TABLES.map(t => leftOn(s, t).map(f => f.product))).toEqual([['acoustic', 'tambourine'], ['electric', 'drums'], ['ukulele', 'bongos']]); own(s, 'acoustic', 'tambourine'); expect(flyer(s, 'bar', 5)).toBeNull(); openDepartment(s); expect(flyer(s, 'bar', 5)!.id).toBe('shoebox'); });
 });
 
@@ -66,24 +67,23 @@ describe('where a find is', () => {
 
 describe('digging', () => {
   it('tells how far away it is', () => { const d: Dig = { at: 12, open: [] }; expect(Array.from({ length: 25 }, (_, i) => clue(d, i)).join('')).toBe('2222221112210122111222222'); expect(clue({ at: 0, open: [] }, 24)).toBe(3); expect(new Set(Array.from({ length: 25 }, (_, i) => newDig(() => i / 25).at)).size).toBe(25); });
-  it('can nearly always be won by following the dust, and rarely without', () => {
-    const cells = Array.from({ length: SIZE * SIZE }, (_, i) => i);
-    const wins = cells.filter(at => { let left = cells; for (let t = 0; t < TAPS; t++) {
+  it('is quick for somebody who follows the dust, wherever the treasure is', () => {
+    const cells = Array.from({ length: SIZE * SIZE }, (_, i) => i), taps = cells.map(at => { let left = cells; for (let n = 1; ; n++) {
       // the tap that leaves the fewest places, whatever it shows
       const worst = (i: number) => { const n = [0, 0, 0, 0]; left.forEach(x => n[clue({ at: x, open: [] }, i)]!++); return Math.max(...n); }, i = left.toSorted((a, b) => worst(a) - worst(b))[0]!;
-      if (i == at) return true; const c = clue({ at, open: [] }, i); left = left.filter(x => clue({ at: x, open: [] }, i) == c);
-    } return false; });
-    expect(wins.length / cells.length).toBeGreaterThan(.85); expect(TAPS / cells.length).toBe(.2);
+      if (i == at) return n; const c = clue({ at, open: [] }, i); left = left.filter(x => clue({ at: x, open: [] }, i) == c);
+    } });
+    expect(Math.max(...taps)).toBeLessThan(8);
   });
 });
 
 describe('saves and goals', () => {
   it('keeps every find and where it is', () => { const s = start(); own(s, 'tuba', 'harp', 'trumpet'); place(s, 'tuba', 'band'); place(s, 'harp', 'window'); s.finds.market = 'estate'; expect(again(s)).toEqual(s); });
   it('repairs what cannot be', () => {
-    const s = start(); own(s, 'tuba', 'harp', 'violin'); place(s, 'tuba', 'band'); const raw = structuredClone(s) as any; raw.finds.owned.push('kazoo', 'tuba', 7); raw.finds.windows = ['tuba', 'sax', 'harp', 'violin']; raw.finds.market = 'garden'; expect(again(raw)!.finds).toEqual({ owned: ['tuba', 'harp', 'violin'], windows: ['harp'], market: null });
+    const s = start(); own(s, 'tuba', 'harp', 'violin'); place(s, 'tuba', 'band'); const raw = structuredClone(s) as any; raw.finds.owned.push('kazoo', 'tuba', 7); raw.finds.windows = ['tuba', 'sax', 'harp', 'violin']; raw.finds.market = 'garden'; expect(again(raw)!.finds).toEqual({ owned: ['tuba', 'harp', 'violin'], windows: ['harp'], market: null, paid: false });
     // a find they never had, or no idea what they had before
     raw.finds.owned = ['harp']; expect(again(raw)!.band!.members.find(m => m.id == 'gus')).toMatchObject({ product: 'tuba', grade: 0 }); const lost = structuredClone(s) as any; delete lost.band.members.find((m: any) => m.id == 'gus').spare; expect(again(lost)!.band!.members.find(m => m.id == 'gus')).toMatchObject({ grade: FOUND, spare: { product: 'tuba', grade: 0 } });
-    const none = structuredClone(s) as any; none.finds = 'none'; expect(again(none)!.finds).toEqual({ owned: [], windows: [], market: null });
+    const none = structuredClone(s) as any; none.finds = 'none'; expect(again(none)!.finds).toEqual({ owned: [], windows: [], market: null, paid: false });
   });
   it('has goals at the end of the list, for work already done too', () => { const s = start(); s.goal.index = GOALS.findIndex(g => g.test.kind == 'finds'); expect(GOALS.length - s.goal.index).toBe(4); expect(currentGoal(s)!.done).toBe(false); own(s, ...FINDS.map(f => f.product)); expect(claimGoal(s)).toBeTruthy(); expect(currentGoal(s)!.done).toBe(false); place(s, 'tuba', 'window'); for (let i = 0; i < 3; i++) expect(claimGoal(s)).toBeTruthy(); expect(currentGoal(s)).toBeNull(); });
 });

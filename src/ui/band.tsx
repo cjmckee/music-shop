@@ -4,11 +4,13 @@ import { portraitUrl } from '../art/player.ts';
 import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
 import { GENRES, genrePay } from '../content/genres.ts';
+import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
 import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
@@ -71,8 +73,8 @@ export function ShowsSheet() {
   return <><Title>Play a show</Title><div class="ladder">{VENUES.map((v, i) => {
     // a few at a time: the newest ones, and what comes next
     if (i < first || i >= first + ROWS) return null;
-    const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues;
-    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><Pic id={v.id} locked={!open} /><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
+    const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues, table = open && tableFrom(state, v.id);
+    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><span class="flyer"><Pic id={v.id} locked={!open} />{table && <Pic id={table.id} size={28} locked={stars < FLYER_STARS} alt={stars < FLYER_STARS ? '' : `Brings the flea market: ${table.name}`} />}</span><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
       {open ? <Act kind="hot" time={showTime(b, v)} disabled={!!b.show} aria-label={`Go to the ${v.name.toLowerCase()}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
         : i == b.venues && <button class="btn act" disabled aria-label={`Opens after ${OPENS_NEXT} stars at the ${VENUES[i - 1]!.name.toLowerCase()}`}><span class="key">{Array.from({ length: OPENS_NEXT }, (_, n) => <Pic key={n} id="star" size={20} />)}</span><small>{VENUES[i - 1]!.name}</small></button>}</div>;
   })}</div></>;
@@ -86,6 +88,7 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
     {r.improved.length > 0 && <div class="row grew">{r.improved.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div>}
     {r.found && <div class="row fresh"><Pic id="record" /><div><h3>{r.found.name}</h3><Bonus share={genrePay(r.found)} /></div><b>New!</b></div>}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
+    {r.flyer && <div class="row fresh"><span class="flyer"><Pic id="flyer" /><Pic id={r.flyer.id} size={28} /></span><div><h3>Flea market</h3><small>{r.flyer.name}</small></div><b>In town!</b></div>}
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }
 
@@ -94,6 +97,8 @@ export function NewSongSheet({ song }: { song: NewSong }) {
     <button class="btn wide" onClick={() => open(null)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
 }
 
+/** An instrument somebody can hold, for screen readers. */
+const nameOf = (c: { product: string; grade: number }) => c.grade == FOUND ? FIND[c.product]!.name : `${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}`;
 const partOf = (m: BandMember) => m.skill < MAX_SKILL ? Math.min(1, m.practice / PRACTICE[m.skill - 1]!) : 0;
 
 export function MemberSheet({ id }: { id: string }) {
@@ -104,8 +109,8 @@ export function MemberSheet({ id }: { id: string }) {
   const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
   return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><div class="stats"><div><b>Skill</b><Pips level={m.skill} of={MAX_SKILL} part={partOf(m)} /></div><div><b>Charm</b><Pips level={def.charm} of={def.charm} /></div></div></div>
     <div class="say small">{def.line} <b>{def.quirkText}.</b></div>
-    <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${GRADES[m.grade]!.name} ${PRODUCTS[m.product]!.name}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
-      {others.map(c => <button key={c.product} data-item={c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
+    <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${nameOf(m)}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
+      {others.map(c => <button key={c.product + c.grade} data-item={c.grade == FOUND ? 'find-' + c.product : c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${nameOf(c)}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product, c.grade)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
     <button class="btn alt wide" disabled={!canChange(b) || stuck} onClick={() => game.move(id)}>{m.stage ? 'Rest on the sofa' : 'Go on stage'}</button></>;
 }
 

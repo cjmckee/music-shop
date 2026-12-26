@@ -41,6 +41,8 @@ export const sfx = {
   tap: () => tone(76, .05), coin: () => run([83, 88], .06, .07), sale: () => run([83, 88], .06, .05),
   good: () => run([72, 76, 79, 84], .07, .12), bad: () => run([64, 60], .12, .12),
   thud: () => tone(38, .15, 'triangle', .2), strum: () => [55, 62, 67, 71, 74].forEach((n, i) => tone(n, .4, 'triangle', .09, i * .03)),
+  /** Something lifted off a table at the flea market: higher the closer it is to the treasure. */
+  lift: (near: number) => tone([0, 81, 72, 62][near]!, .09, 'triangle', .12),
   /** The van leaves, and comes home. */
   honk: () => { for (const at of [0, .16]) { tone(65, .1, 'square', .04, at); tone(69, .1, 'square', .04, at); } },
   show: (stars: number) => { run(stars > 2 ? [67, 72, 76, 79] : [64, 62, 60], .1, .14); clap(stars); },

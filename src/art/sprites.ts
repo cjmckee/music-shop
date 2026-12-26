@@ -128,7 +128,7 @@ export function art(id: string, grade = 0): HTMLCanvasElement {
   const key = id + grade; let c = cache.get(key);
   if (!c) {
     const draw = ART[id as SpriteId] ?? LATER[id]; if (!draw) throw new Error(`No sprite called ${id}`);
-    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); if (grade == SIGNED) signature(p, FINISH[id]!.stars[0]!); if (grade == FOUND) FIND_LOOK[id]!.detail?.(p); }));
+    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); if (grade == SIGNED) signature(p, FINISH[id]!.stars[0]!); if (grade == FOUND) FIND_LOOK[id]!.detail(p); }));
   }
   return c;
 }

@@ -86,14 +86,13 @@ Special visitors walk in with a gold star about every six minutes, from Fame Lev
 | Roadie | Finishes one delivery immediately | Built |
 | Music teacher | Buys a whole shelf of one item at the normal price | Built |
 | Critic | Doubles sales speed for 3 minutes | Built |
-| Collector | Pays triple for a rare find | With rare finds, M4 |
 
 **Proposal for later: street characters.** Funny, recognisable people who walk through without buying, purely for flavor and a fuller street, such as someone chased by their own tuba. Interesting characters could also come as ordinary customers. Add them if the street feels empty or samey.
 
 ### Quality and rarity
 
 - **Bulk stock** has a quality grade per product: Student, Standard, Pro, Custom, and Signed for the favorite of each shop's musician. *Built.* Each grade looks different on the shelf: a new color, then pearl and gold, then midnight purple with gold stars. Band members will play better with better grades.
-- **Rare finds** (M4) are single items with a rarity (Common to Legendary), a condition and a silly backstory. The player can sell one, display it for a shop bonus, or give it to a band member.
+- **Rare finds** (M4) are single items with a rarity (Common to Legendary), and a silly backstory. The player can put one in a shop window for a shop bonus, or give it to a band member. [Rare finds](finds/README.md) has all of them.
 - Supply grows in stages: supplier orders, then repairing junk finds, then crafting custom instruments.
 - A **collection book** records every instrument found.
 
@@ -155,7 +154,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
 | 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | One extra star for hitting 6 notes in 10 |
-| 2 | **Flea market** | Dig through a junk table with limited taps, using clues to spot the treasure | Better chance of a rare find |
+| 2 | **Flea market** | Dig through a junk table, using clues to spot the treasure | A rare find |
 
 Songs are stored as note data from the start, so custom song playback can be added later without redoing them.
 

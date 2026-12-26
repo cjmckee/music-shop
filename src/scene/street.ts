@@ -5,6 +5,7 @@ import { ASLEEP, person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art, grumpy, soldOut } from '../art/sprites.ts';
 import { NEXT_LOT } from '../content/departments.ts';
+import { FOUND, SELLER } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
 import { KEEPER } from '../content/extras.ts';
 import { STAFF } from '../content/staff.ts';
@@ -14,15 +15,17 @@ import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
 import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { comingTo, kioskOpen, orderSize, vanFree } from '../sim/rules.ts';
+import { inTown, inWindow, marketKnown } from '../sim/finds.ts';
 import { asleep, staffOffered } from '../sim/staff.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
 
-export const GARAGE = -112, GROUND = 46;
+/** Left edges of what stands before the first shop. */
+export const GARAGE = -112, STALL = -330, GROUND = 46;
 
 export interface Taps {
   dept(i: number): void; staff(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
-  build(): void; garage(): void; kiosk(): void; glide(dept: number): void;
+  build(): void; garage(): void; kiosk(): void; market(): void; glide(dept: number): void;
 }
 export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
 export interface Frame {
@@ -44,8 +47,8 @@ export const timeOfDay = (hour: number): keyof typeof SKIES => hour >= 7 && hour
 
 /** Is there still something to build at the end of the street? */
 const hasLot = (s: State) => !!(nextDepartment(s) ?? NEXT_LOT);
-/** How far the camera goes. The kiosk stands left of the garage. A finished street ends just past the last tree. */
-export const bounds = (s: State, w: number): [number, number] => [kioskOpen(s) ? GARAGE - 100 : GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
+/** How far the camera goes. The kiosk stands left of the garage, and the flea market left of that. A finished street ends just past the last tree. */
+export const bounds = (s: State, w: number): [number, number] => [marketKnown(s) ? STALL - 22 : kioskOpen(s) ? GARAGE - 100 : GARAGE, Math.max(GARAGE, (s.depts.length + (hasLot(s) ? 1 : 0)) * LOT - w + (hasLot(s) ? 6 : 14))];
 export const lotCamera = (dept: number, w: number) => dept * LOT + (160 - w) / 2;
 
 /** Where the van stops: in front of the shelf it is for. */
@@ -81,7 +84,10 @@ function backdrop(f: Frame, gy: number) {
 /** Something in the garage wants a tap: a strange noise, or a van full of money. */
 const garageCalls = (s: State) => bandWaiting(s) || s.band?.show?.left == 0;
 
-/** Someone or something off screen that needs the player. lot: where to go, -1 for the garage. left: the share of patience that remains, 1 for things that can wait. more: how much else waits on that side. */
+/** A table in town, for somebody who can pay for it. */
+export const marketCalls = (s: State) => { const t = inTown(s); return !!t && (s.finds.paid || s.cash >= t.price); };
+
+/** Someone or something off screen that needs the player. lot: where to go, -1 for the garage, -2 for the flea market. left: the share of patience that remains, 1 for things that can wait. more: how much else waits on that side. */
 export interface Call { lot: number; left: number; more: number }
 /** What to point at on one side of the screen, which shows the street from cam to cam + w. Whoever gives up first goes first, then whatever is nearest. */
 export function callFrom(s: State, crowd: Crowd, side: -1 | 1, cam: number, w: number): Call | null {
@@ -89,17 +95,18 @@ export function callFrom(s: State, crowd: Crowd, side: -1 | 1, cam: number, w: n
   for (const a of crowd.actors) if (a.mode == 'ask' && hidden(a.x)) all.push({ lot: a.dept, x: a.x, seconds: a.limit - a.wait, left: 1 - a.wait / a.limit });
   s.depts.forEach((d, lot) => d.shelves.forEach((sh, j) => { const x = lot * LOT + vanX(j); if (sh.crate && hidden(x)) all.push({ lot, x, seconds: Infinity, left: 1 }); }));
   if (side < 0 && garageCalls(s) && hidden(GARAGE + 64)) all.push({ lot: -1, x: GARAGE + 64, seconds: Infinity, left: 1 });
+  if (side < 0 && marketCalls(s) && hidden(STALL + 48)) all.push({ lot: -2, x: STALL + 48, seconds: Infinity, left: 1 });
   if (!all.length) return null;
   const { lot, left } = all.reduce((a, b) => b.seconds < a.seconds || (b.seconds == a.seconds && (b.x - a.x) * side < 0) ? b : a);
   return { lot, left, more: all.length - 1 };
 }
-/** A bubble at the edge of the screen, pointing off it, with the first thing that shop sells, or a note for the garage. */
+/** A bubble at the edge of the screen, pointing off it, with the first thing that shop sells, a note for the garage, or a flyer for the flea market. */
 function callBubble(f: Frame, side: -1 | 1, { lot, left, more }: Call, y: number) {
-  const { g, w } = f, x = side < 0 ? 7 : w - 35, color = mood(left, lot < 0 ? '#a06bf0' : '#fff');
+  const { g, w } = f, x = side < 0 ? 7 : w - 35, color = mood(left, lot == -1 ? '#a06bf0' : '#fff');
   R(g, x + 1, y, 26, 28, INK); R(g, x, y + 1, 28, 26, INK); R(g, x + 1, y + 1, 26, 26, color);
   // the pointer grows out of the side
   for (let q = 0; q < 6; q++) { const at = side < 0 ? x - q : x + 27 + q; R(g, at, y + 8 + q, 1, 12 - q * 2, INK); if (q < 5) R(g, at, y + 9 + q, 1, 10 - q * 2, color); }
-  g.drawImage(lot < 0 ? art('note') : art(deptDef(f.state.depts[lot]!).products[0]!.id), x + 2, y + 2);
+  g.drawImage(lot < 0 ? art(lot == -1 ? 'note' : 'flyer') : art(deptDef(f.state.depts[lot]!).products[0]!.id), x + 2, y + 2);
   if (more) { const wide = more > 9 ? 20 : 15, at = side < 0 ? x + 32 - wide : x - 4; R(g, at + 1, y + 20, wide - 2, 13, INK); R(g, at, y + 21, wide, 11, INK); text(g, '+' + more, at + wide / 2, y + 27, 13); }
   f.hits.push([side < 0 ? 0 : w - 42, y - 6, 42, 44, () => f.taps.glide(lot)]);
 }
@@ -133,6 +140,24 @@ function kiosk(f: Frame, x: number, gy: number) {
   for (const [a, b] of ([[38, -39], [30, -39], [42, -31], [34, -31], [26, -31]] as const).slice(5 - s.kiosk.snacks)) g.drawImage(art('snacks'), x + a, gy + b, 13, 13);
   Q(6, -19, 52, 5, INK); Q(7, -18, 50, 3, '#f2b872'); Q(0, -58, 64, 15, INK); for (let i = 0; i < 62; i++) { const white = Math.floor(i / 8) % 2; Q(1 + i, -57, 1, white ? 11 : 13, white ? '#fff' : '#ff6a5a'); }
   Q(14, -73, 36, 14, INK); Q(15, -72, 34, 12, GOLD); text(g, 'Kiosk', x + 32, gy - 65.5, 12, INK); f.hits.push([x - 2, gy - 76, 66, 76, () => f.taps.kiosk()]);
+}
+/** Far left: the table that is in town, or else a notice board with what is left of old flyers. */
+function fleaMarket(f: Frame, x: number, gy: number) {
+  const { g, time, still } = f, t = inTown(f.state), Q = (a: number, b: number, w: number, h: number, c: string) => R(g, x + a, gy + b, w, h, c), at = (id: string, a: number, b: number, size = 16) => g.drawImage(art(id), x + a, gy + b, size, size);
+  f.hits.push([x - 4, gy - (t ? 116 : 60), 120, t ? 116 : 60, () => f.taps.market()]);
+  if (!t) {
+    for (const p of [30, 67]) Q(p, -40, 3, 40, INK); Q(27, -43, 46, 29, INK); Q(28, -42, 44, 27, '#c98253'); Q(28, -42, 44, 2, '#e0a055');
+    for (const [a, b, w, h, c] of [[32, 36, 9, 12, '#ffe08a'], [44, 37, 8, 7, '#ffd0dc'], [58, 35, 10, 5, '#a5e2fa'], [46, 26, 9, 7, '#fff1d0'], [60, 26, 8, 8, '#ffe08a']] as const) { Q(a, -b, w, h, c); Q(a + w - 2, h - b - 2, 2, 2, '#c98253'); Q(a + (w >> 1), -b, 1, 1, '#d63d3f'); }
+    return;
+  }
+  // poles, whoever sells it all, and a patched cloth on top
+  for (const p of [2, 91]) Q(p, -62, 3, 62, INK); g.drawImage(person(SELLER), x + 39, gy - 45 + (still ? 0 : Math.floor(time * 1.2) % 2));
+  Q(-4, -72, 104, 17, INK); for (let i = 0; i < 102; i++) { const pale = Math.floor(i / 9) % 2; Q(i - 3, -71, 1, pale ? 13 : 15, pale ? '#fff1d0' : '#38c7c0'); } Q(12, -68, 8, 7, '#ff8fb8'); Q(71, -66, 7, 6, GOLD);
+  Q(17, -88, 62, 15, INK); Q(18, -87, 60, 13, '#a06bf0'); text(g, 'Flea market', x + 48, gy - 80, 13);
+  Q(2, -22, 92, 22, INK); Q(3, -21, 90, 5, '#f2b872'); Q(3, -16, 90, 16, '#d63d3f'); for (let i = 0; i < 90; i += 10) Q(3 + i, -16, 5, 16, '#b8302f');
+  at('teapot', 4, -36); at('clock', 20, -36); at('bear', 60, -37); at('cactus', 76, -37); at('painting', -14, -18, 20); at('shoebox', 92, -17, 20); at('boot', 104, -32);
+  // which table it is
+  const up = -114 + (still ? 0 : Math.round(Math.sin(time * 3) * 1.4)); Q(86, up, 28, 26, INK); Q(87, up + 1, 26, 24, '#fff'); Q(98, up + 26, 4, 3, INK); Q(99, up + 25, 2, 3, '#fff'); at(t.id, 88, up + 1, 24);
 }
 /** One more bench and one more lamp for every level, along the whole street and beside the kiosk. Longer streets repeat them. */
 const hasBench = (s: State, i: number) => i % 5 < s.kiosk.benches, hasLamp = (s: State, i: number) => i % 4 < s.kiosk.lamps;
@@ -180,12 +205,15 @@ export function drawStreet(f: Frame) {
   backdrop({ ...f, cam }, gy);
   if (X(GARAGE + 4) > -112) garage(f, X(GARAGE + 4), gy);
   if (kioskOpen(s) && X(GARAGE) > 0) { const x = X(GARAGE - 64); kiosk(f, x, gy); if (hasBench(s, 0)) g.drawImage(art('benches'), x - 23, gy - 21); if (hasLamp(s, 0)) streetLamp(f, x - 35, gy); }
+  if (marketKnown(s) && X(STALL) > -120) fleaMarket(f, X(STALL), gy);
   s.depts.forEach((d, i) => {
     const def = deptDef(d), x = X(i * LOT), rising = f.fx.building?.dept == i ? f.fx.building.t : 1;
     if (x > w || x < -180) return;
     if (rising < 1) { g.save(); g.beginPath(); g.rect(x, gy - 230, 160, 230); g.clip(); g.drawImage(building(d.id, def.colors), x, gy - 230 + Math.round((1 - rising) * 230)); g.restore(); if (!still) for (let q = 0; q < 9; q++) oval(g, x + Math.random() * 160, gy - Math.random() * 10, 7, 6, '#fff'); return; }
     g.drawImage(building(d.id, def.colors), x, gy - 230); SHOP_ART[d.id]?.live?.(g, x, gy, time, still, timeOfDay(f.hour) == 'night'); hits.push([x, gy - 215, 160, 215, () => taps.dept(i)]);
     const sw = def.name.length * 5.6 + 14; R(g, x + 80 - sw / 2, gy - 67, sw, 15, INK); R(g, x + 81 - sw / 2, gy - 66, sw - 2, 13, def.colors.trim); text(g, def.name, x + 80, gy - 59, 13);
+    // a find on show has a case of its own
+    const find = inWindow(s, i); if (find) { R(g, x + 65, gy - 51, 28, 27, INK); R(g, x + 66, gy - 50, 26, 25, GOLD); R(g, x + 68, gy - 48, 22, 21, '#fff6df'); g.drawImage(art(find.product, FOUND), x + 67, gy - 50); }
     // drawn last, so that the snoring floats in front of the tree
     d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy));
     g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);

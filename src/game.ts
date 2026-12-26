@@ -7,6 +7,8 @@ import type { VisitorId } from './content/visitors.ts';
 import { STAFF } from './content/staff.ts';
 import { CAST, FOUNDERS, MEMBERS } from './content/band.ts';
 import type { GearId, KioskId } from './content/extras.ts';
+import { JUNK } from './art/finds.ts';
+import { SIZE, type Find } from './content/finds.ts';
 import { NOISE_GOAL } from './content/goals.ts';
 import { LOT, type Actor } from './scene/crowd.ts';
 import type { Garage } from './scene/garage.ts';
@@ -14,12 +16,13 @@ import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import * as band from './sim/band.ts';
+import * as finds from './sim/finds.ts';
 import { bandGoal, claimBandGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type State } from './sim/state.ts';
 import { hire, train } from './sim/staff.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { notify, onBand, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
+import { notify, onBand, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
@@ -42,10 +45,10 @@ function react(events: SimEvent[]) {
     if (e.type == 'delivered') {
       // with staff there is nothing to do about it, so it is only heard where it is seen
       const done = state.depts[e.dept]!.staff != null; scene.delivered(e.dept, e.shelf, done);
-      if (!done || (!onBand() && scene.where(e.dept * LOT + 32 + e.shelf * 33))) sfx.thud(); continue;
+      if (!done || (onStreet() && scene.where(e.dept * LOT + 32 + e.shelf * 33))) sfx.thud(); continue;
     }
     if (e.type != 'sale') { e.type == 'show' ? sfx.honk() : sfx.good(); continue; }
-    const a = scene.crowd.sold(state, e.dept, e.shelf), at = !onBand() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
+    const a = scene.crowd.sold(state, e.dept, e.shelf), at = onStreet() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }
   if (events.length) changed();
@@ -85,9 +88,9 @@ export const game = {
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
       // customers wait while the player is busy elsewhere, but the street itself never stops
-      if (scene.update(dt, state, !!ui.sheet || onBand())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
+      if (scene.update(dt, state, !!ui.sheet || !onStreet())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
       if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
-      if (onBand()) garage.draw(state); else scene.draw(dt, state);
+      if (onBand()) garage.draw(state); else if (onStreet()) scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
       if ((sinceSave += dt) > SAVE_EVERY) { sinceSave = 0; save(); }
       requestAnimationFrame(frame);
@@ -142,9 +145,13 @@ export const game = {
       if (!v.done) return onBand() ? toast(v.goal.hint) : show('band');
       claimBandGoal(state); return earned(v.goal);
     }
-    if (band.bandWaiting(state)) return scene.glide(-1);
+    if (band.bandWaiting(state)) { show('shop'); return scene.glide(-1); }
     const v = currentGoal(state); if (!v) return;
-    if (!v.done) { toast(v.goal.hint); if (v.goal.test.kind == 'department') scene.glide(state.depts.length); if (v.goal.test.kind == 'kiosk') scene.glide(-1); return; }
+    if (!v.done) {
+      const { kind } = v.goal.test, go = kind == 'department' ? state.depts.length : kind == 'kiosk' ? -1 : kind == 'finds' && finds.inTown(state) ? -2 : null;
+      if (go != null) { show('shop'); scene.glide(go); }
+      return toast(v.goal.hint);
+    }
     claimGoal(state); earned(v.goal);
   },
   tapGarage() {
@@ -159,7 +166,21 @@ export const game = {
   // the panel opens first, so news of a new fame level shows on top of it
   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
-  give(id: string, product: string) { retune(() => band.give(state, id, product, held())); },
+  give(id: string, product: string, grade: number) { retune(() => band.give(state, id, product, grade, held())); },
+  tapMarket() { sfx.tap(); if (finds.inTown(state)) open({ kind: 'market' }); else toast('The flea market has moved on. A good show brings it back.'); },
+  dig() {
+    const table = finds.inTown(state); if (!table || !(state.finds.paid || finds.payTable(state))) return;
+    // no two alike next to each other
+    let last = ''; const junk = Array.from({ length: SIZE * SIZE }, () => { const all = JUNK.filter(j => j != last); return last = all[Math.floor(Math.random() * all.length)]!; });
+    sfx.coin(); open({ kind: 'dig', table, dig: finds.newDig(Math.random), junk }); changed();
+  },
+  lift(i: number) {
+    const s = ui.sheet; if (s?.kind != 'dig' || s.found || s.dig.open.includes(i)) return;
+    s.dig.open.push(i); if (i != s.dig.at) { sfx.lift(finds.clue(s.dig, i)); return notify(); }
+    const find = finds.dig(state, Math.random); if (!find) return open(null);
+    s.found = find; sfx.fanfare(); changed(); setTimeout(() => { if (ui.sheet == s) open({ kind: 'find', find, fresh: true }); }, 1100);
+  },
+  place(find: Find, to: 'band' | 'window') { if (to == 'band') retune(() => finds.place(state, find.product, to)); else if (finds.place(state, find.product, to)) { sfx.good(); changed(); } },
   /** Everyone a genre needs, with the right instruments. */
   setUp(id: string) { if (retune(() => band.setUp(state, id, held()))) open(null); },
   /** To the sofa or the stage, asking who makes room when there is none. */

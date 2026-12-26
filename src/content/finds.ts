@@ -15,29 +15,29 @@ export interface Find { product: string; rarity: Rarity; name: string; line: str
 // Rules: the legendary ones are favorites, because the venues that come later count on it. Any other favorite has to be
 // rare, because a common one would be no better than a signed one.
 export const FINDS: Find[] = [
-  { product: 'ukulele', rarity: 'legendary', name: 'The Sad Ukulele', line: 'The only one ever made. The factory has apologized.' },
-  { product: 'acoustic', rarity: 'common', name: 'The Campfire Guitar', line: 'Slightly toasted. So was the singer.' },
-  { product: 'electric', rarity: 'rare', name: 'Exhibit B', line: 'Used as evidence eleven times. It won once.' },
-  { product: 'tambourine', rarity: 'common', name: 'The Backup Tambourine', line: 'It is in every photo. Nobody knows whose it was.' },
+  { product: 'ukulele', rarity: 'legendary', name: 'The Sad Ukulele', line: 'The only one ever made. The factory closed to think about it.' },
+  { product: 'acoustic', rarity: 'common', name: 'The Campfire Guitar', line: 'Slightly burnt. So were the marshmallows.' },
+  { product: 'electric', rarity: 'rare', name: 'The Exhibit B Guitar', line: 'Used as evidence eleven times. It won once.' },
+  { product: 'tambourine', rarity: 'common', name: 'The Backup Tambourine', line: 'For when the first tambourine is tired.' },
   { product: 'bongos', rarity: 'legendary', name: 'The Moon Bongos', line: 'Left on the moon by mistake. Somebody went back for them.' },
   { product: 'drums', rarity: 'rare', name: 'The Quiet Drum Kit', line: 'Never played. The neighbors took turns guarding it.' },
   { product: 'trumpet', rarity: 'common', name: 'The 5 AM Trumpet', line: 'Thrown out of a window. Then out of a better window.' },
   { product: 'trombone', rarity: 'rare', name: 'The Elevator Trombone', line: 'Got stuck on the fourth floor. So did everyone else.' },
   { product: 'tuba', rarity: 'legendary', name: 'The Apology Tuba', line: 'Comes with a note. The note is not enough.' },
   { product: 'recorder', rarity: 'legendary', name: 'The First Recorder', line: 'Nine thousand years old. It already knew Hot Cross Buns.' },
-  { product: 'clarinet', rarity: 'common', name: 'The Polite Clarinet', line: 'Squeaks, and then says sorry.' },
+  { product: 'clarinet', rarity: 'common', name: 'The Polite Clarinet', line: 'Waits until you have finished, and then squeaks.' },
   { product: 'sax', rarity: 'rare', name: 'The Midnight Sax', line: 'Only plays in the rain. It brings its own rain.' },
   { product: 'melodica', rarity: 'common', name: 'The Soup Melodica', line: 'Somebody used it as a straw. The soup was tomato.' },
   { product: 'accordion', rarity: 'common', name: 'The Sleepy Accordion', line: 'It snores in G. Please do not wake it before ten.' },
   { product: 'grand', rarity: 'rare', name: 'The Haunted Grand', line: 'Plays by itself at night. It needs lessons.' },
-  { product: 'drummachine', rarity: 'common', name: 'The Late Drum Machine', line: 'Always half a beat behind. It blames the traffic.' },
+  { product: 'drummachine', rarity: 'common', name: 'The Late Drum Machine', line: 'Half a beat behind. It says it is nearly there.' },
   { product: 'synth', rarity: 'legendary', name: 'The One-Button Synth', line: 'Nobody is allowed to press it. Somebody will.' },
   { product: 'decks', rarity: 'rare', name: 'The Wedding Decks', line: 'Forty weddings. Asked to turn it down at thirty-nine.' },
   { product: 'harmonica', rarity: 'common', name: 'The Pocket Harmonica', line: 'Went through the wash six times. Too clean for the blues.' },
   { product: 'banjo', rarity: 'common', name: 'The Goat Banjo', line: 'One careful owner. He was a goat.' },
   { product: 'bagpipes', rarity: 'rare', name: 'The Lake Bagpipes', line: 'Found at the bottom of a lake, where somebody had put them.' },
   { product: 'violin', rarity: 'common', name: 'The Second Violin', line: 'It is fine. It has always been fine. Do not ask about the first.' },
-  { product: 'cello', rarity: 'rare', name: 'The First Class Cello', line: 'Four times around the world. It always gets the window.' },
+  { product: 'cello', rarity: 'rare', name: 'The First Class Cello', line: 'It has its own seat on the plane. It always gets the window.' },
   { product: 'harp', rarity: 'legendary', name: 'The Getaway Harp', line: 'Stolen in 1911, very slowly.' },
 ];
 export const FIND: Record<string, Find> = Object.fromEntries(FINDS.map(f => [f.product, f]));
@@ -52,9 +52,9 @@ export const TABLES: Table[] = [
   { id: 'clearance', name: 'Garage clearance', rarity: 'rare', price: 1_000_000, venues: ['club', 'hall', 'fair'] },
   { id: 'estate', name: 'Estate sale', rarity: 'legendary', price: 20_000_000, venues: ['concert'] },
 ];
+/** Whoever is behind the table. */
+export const SELLER = { skin: '#8f5636', hair: '#d8d4e8', style: 1, top: '#ff8fb8', legs: '#5b3a4a' };
 /** Stars that bring a flyer. */
 export const FLYER_STARS = 4;
-/** Digging: this many taps on a table this many things wide and deep. */
-export const TAPS = 5, SIZE = 5;
-/** What somebody pays who found it themselves, because the seller did not know it was there. */
-export const FOUND_PRICE = .5;
+/** A table is this many things wide and deep. The player digs until they find the one that matters. */
+export const SIZE = 5;

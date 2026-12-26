@@ -3,8 +3,10 @@ import { hush, onMusicChange, setMusic } from './audio/music.ts';
 import { setSound, START_VOLUME } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
+import type { Find, Table } from './content/finds.ts';
 import type { AwayReport } from './sim/advance.ts';
 import type { NewSong, ShowResult } from './sim/band.ts';
+import { marketKnown, type Dig } from './sim/finds.ts';
 import type { Request } from './sim/requests.ts';
 import { isNewer, parseSave } from './sim/save.ts';
 import { newGame, type State } from './sim/state.ts';
@@ -34,6 +36,11 @@ export type Sheet =
   /** Everyone on the sofa, when there are too many to tap. */
   | { kind: 'sofa' }
   | { kind: 'review'; result: ShowResult }
+  | { kind: 'market' }
+  /** junk: what lies on the table. */
+  | { kind: 'dig'; table: Table; dig: Dig; junk: string[]; found?: Find }
+  /** Something from the Book. fresh: it was dug up a moment ago. */
+  | { kind: 'find'; find: Find; fresh?: boolean }
   | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }
@@ -50,7 +57,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
 export const ui = {
-  tab: 'shop' as 'shop' | 'band',
+  tab: 'shop' as 'shop' | 'band' | 'book',
   sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
   /** How loud, 0 to 1. 0 is off. */
   sound: START_VOLUME, music: START_VOLUME,
@@ -98,6 +105,10 @@ export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind =
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
+/** The Book comes with the first flyer. */
+export const hasBook = () => !!state.band && marketKnown(state);
+export const onBook = () => ui.tab == 'book' && hasBook();
+export const onStreet = () => !onBand() && !onBook();
 export function show(tab: typeof ui.tab) { ui.tab = tab; ui.toast = ''; notify(); }
 
 let toastTimer = 0;

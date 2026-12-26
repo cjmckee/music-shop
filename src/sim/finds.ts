@@ -1,6 +1,6 @@
 import { CAST } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
-import { FIND, FINDS, FLYER_STARS, FOUND, FOUND_PRICE, SIZE, TABLES, type Find, type Table } from '../content/finds.ts';
+import { FIND, FINDS, FLYER_STARS, FOUND, SIZE, TABLES, type Find, type Table } from '../content/finds.ts';
 import { pay } from './actions.ts';
 import { canChange, give, putBack } from './band.ts';
 import type { State } from './state.ts';
@@ -13,9 +13,9 @@ const shopOf = (product: string) => DEPARTMENTS.findIndex(d => d.products.some(p
 export const leftOn = (s: State, t: Table): Find[] => FINDS.filter(f => f.rarity == t.rarity && shopOf(f.product) < s.depts.length && !s.finds.owned.includes(f.product));
 /** The table a good show at this venue would bring. */
 export const tableFrom = (s: State, venue: string): Table | null => { const t = TABLES.find(t => t.venues.includes(venue)); return t && leftOn(s, t).length ? t : null; };
-/** Whoever goes to a good show gets a flyer. A newer one brings its own table in place of the one in town. */
+/** Whoever goes to a good show gets a flyer. A newer one brings its own table in place of the one in town, unless that is paid for. */
 export function flyer(s: State, venue: string, stars: number): Table | null {
-  const t = stars >= FLYER_STARS ? tableFrom(s, venue) : null;
+  const t = stars >= FLYER_STARS && !s.finds.paid ? tableFrom(s, venue) : null;
   if (t) s.finds.market = t.id;
   return t;
 }
@@ -23,15 +23,17 @@ export const inTown = (s: State): Table | null => TABLES.find(t => t.id == s.fin
 /** Once the market has been here, its place on the street and the Book stay. */
 export const marketKnown = (s: State) => !!s.finds.market || s.finds.owned.length > 0;
 
-export const digPrice = (t: Table, spotted: boolean) => t.price * (spotted ? FOUND_PRICE : 1);
-export interface Dug { find: Find; paid: number; /** They found it themselves. */ spotted: boolean }
-/** There is always a find. Paid at the end, so nobody pays for a table they did not finish. Then the market leaves. */
-export function dig(s: State, rnd: () => number, spotted: boolean): Dug | null {
-  const t = inTown(s); if (!t || s.cash < t.price) return null;
-  const all = leftOn(s, t), find = all[Math.floor(rnd() * all.length)], paid = digPrice(t, spotted);
-  if (!find || !pay(s, paid)) return null;
-  s.finds.owned.push(find.product); s.finds.market = null;
-  return { find, paid, spotted };
+/** Paid before the digging starts. The table then waits until something is found, even if the game is closed. */
+export function payTable(s: State): boolean {
+  const t = inTown(s); if (!t || s.finds.paid || !leftOn(s, t).length || !pay(s, t.price)) return false;
+  return s.finds.paid = true;
+}
+/** What the player digs up. Then the market leaves. */
+export function dig(s: State, rnd: () => number): Find | null {
+  const t = inTown(s); if (!t || !s.finds.paid) return null;
+  const all = leftOn(s, t), find = all[Math.floor(rnd() * all.length)]; if (!find) return null;
+  s.finds.owned.push(find.product); s.finds.market = null; s.finds.paid = false;
+  return find;
 }
 
 // ---- Where a find is ----
