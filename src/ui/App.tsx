@@ -8,18 +8,19 @@ import { inTown } from '../sim/finds.ts';
 import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { marketCalls } from '../scene/street.ts';
-import { BookPanel, DigSheet, FindSheet, MarketSheet } from './finds.tsx';
+import { AskedSheet, bookCalls, BookPanel, NoteSheet } from './board.tsx';
+import { DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { nextSpot, onStage } from '../sim/band.ts';
 import { staffOffered } from '../sim/staff.ts';
-import { bandGoal, bookGoal } from '../sim/goals.ts';
+import { bandGoal } from '../sim/goals.ts';
 import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
 import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, ShowsSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
-import { Fame, Pic } from './bits.tsx';
+import { Fame, Gets, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
@@ -46,12 +47,12 @@ function GoalBar() {
   const v = goalHere();
   // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
   if (!v) return null;
-  return <button id="goal" class={v.done ? 'done' : ''} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><b>{v.goal.text}</b><span>{v.done ? 'Claim ' + money(v.goal.cash) : v.need > 1 ? `${v.have} of ${v.need}` : money(v.goal.cash)}</span></button>;
+  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done && <u>Claim</u>}</button>;
 }
 
 /** Something about the band is ready to be collected. */
 const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
-const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'book' ? !!bookGoal(state)?.done : marketCalls(state));
+const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'book' ? bookCalls() : marketCalls(state));
   return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=" is ready" />}</button>; })}</nav>;
 
 function Content({ s }: { s: Sheet }) {
@@ -76,6 +77,8 @@ function Content({ s }: { s: Sheet }) {
     case 'market': return <MarketSheet />;
     case 'dig': return <DigSheet sheet={s} />;
     case 'find': return <FindSheet find={s.find} fresh={s.fresh} />;
+    case 'note': return <NoteSheet note={s.note} />;
+    case 'asked': return <AskedSheet actor={s.actor} id={s.id} />;
     case 'jam': return <JamSheet />;
     case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;

@@ -1,10 +1,10 @@
 # Goals page
 
-**Status: proposal, waiting for the owner. Nothing here is in the game.** The screens are in [screens.ts](screens.ts), and every text is in [goals.ts](goals.ts). Run `npm run dev` and open `/docs/goals/screens.html`.
+**Status: built on the branch, waits for its release.** The texts are in `src/content/asks.ts`, the rules in `src/sim/board.ts` and the screens in `src/ui/board.tsx`.
 
-Decided by the owner: the guided goals stay as they are, side goals refill when done, requests wait for the player, both pay cash and fame, and the page lives in the Book tab. A new side goal takes three hours, and the texts stay.
+Decided by the owner: the guided goals stay as they are, side goals refill when done, requests wait for the player, both pay cash and fame, and the page lives in the Book tab. A new side goal takes three hours, and the texts stay. Every goal shows what it pays and how far along it is in one format.
 
-![Before a find](early.png) ![The goals page](full.png) ![The collection](finds.png) ![A request](request.png)
+![Before a find](early.png) ![The goals page](full.png) ![The collection](finds.png) ![Somebody with a request](street.png) ![A request](request.png)
 
 ## Three sorts of goals
 
@@ -23,6 +23,11 @@ Decided by the owner: the guided goals stay as they are, side goals refill when 
 - Side goals only ask for what this player can do now: shops, venues, musicians and instruments they have. Never the same kind twice at once.
 - The bar above the tabs keeps showing the guided goal. A dot on the Book tab, and on Goals in the switcher, says when something can be claimed.
 
+- **One format for every goal,** on the page and in the bar above the tabs: its name, then cash and fame, then a bar with *2 of 14* when there is something to count. When it is done, *Claim* takes the place of the bar.
+- Kinds take turns: never the one that was just there, and always at least one for the shops and one for the band.
+- Nothing is asked for twice at once, also not by a side goal and a request.
+- Whoever has a request stands in front of the Percussion shop until there is an answer, also after the game was closed. The first comes half an hour after the page opens, and the next 20 hours after a request is done or turned down. Everybody comes once before anybody comes again.
+
 ## Pay
 
 | Shops open | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -32,15 +37,15 @@ Decided by the owner: the guided goals stay as they are, side goals refill when 
 
 Fame is a tenth of a show with 4 stars at the best venue that is open, and three times that for a request.
 
-**Measured** with one robot of each kind that finishes every side goal at once, which is more than a person can do. Requests were not part of it.
+**Measured** with one robot of each kind playing the real rules. It takes on every request, and picks the show that finishes a goal.
 
-| | Orchestra opens, today | With side goals | All shops complete, today | With side goals |
-|---|---|---|---|---|
-| Plays constantly | 6.4 h | 6.6 h | 9.8 h | 9.7 h |
-| 3 minutes every 45 | Day 1.6 | Day 1.6 | Day 2.6 | Day 2.5 |
-| 8 minutes, three times a day | Day 10 | Day 8.5 | Day 15 | Day 14 |
+| | Orchestra opens, before | With the goals page | All shops complete, before | With the goals page | Goals paid |
+|---|---|---|---|---|---|
+| Plays constantly | 6.4 h | 6.5 h | 9.8 h | 9.7 h | 10 |
+| 3 minutes every 45 | Day 1.6 | Day 1.6 | Day 2.6 | Day 2.5 | 23 |
+| 8 minutes, three times a day | Day 10 | Day 8.5 | Day 15 | Day 14 | 34 |
 
-The last player gains the most, because goals fill the board between visits. Check this again with several robots when the rules are real.
+The last player gains the most, because goals fill the board between visits.
 
 Tried first and dropped: paying for minutes of sales. Ten minutes brought the last player to the end on day 6.
 

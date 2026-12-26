@@ -8,6 +8,7 @@ import { fromCode, isNewer, parseSave, toCode } from '../src/sim/save.ts';
 import { newGame, SAVE_VERSION } from '../src/sim/state.ts';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GEAR, KIOSK } from '../src/content/extras.ts';
+import { KINDS, REQUESTS } from '../src/content/asks.ts';
 import { GENRES } from '../src/content/genres.ts';
 import { VENUES } from '../src/content/venues.ts';
 
@@ -43,6 +44,9 @@ const V12 = { ...structuredClone(V11), v: 12 };
 const V13 = { ...structuredClone(V12), v: 13, band: { ...structuredClone(V12.band), genres: ['swamp', 'picnic'] } };
 // rare finds: one in the band, one in a window, and a table in town
 const V14 = { ...structuredClone(V13), v: 14, band: { ...structuredClone(V13.band), members: V13.band.members.map((m, i) => i ? m : { ...m, product: 'ukulele', grade: 5, spare: { product: m.product, grade: m.grade } }) }, finds: { owned: ['tuba', 'ukulele', 'acoustic'], windows: ['tuba'], market: 'clearance', paid: true, goal: 2 } };
+// the goals page: a goal half done, an empty place, a request to do and somebody who was here before
+const V15 = { ...structuredClone(V14), v: 15, board: { notes: [{ kind: 'sell', of: 'ukulele', have: 12 }, { left: 4000.5, was: 'song' }, { kind: 'few', of: '', have: 1 }], request: { kind: null, of: 'foghorn', have: 2 }, caller: null, next: 500, met: ['train', 'foghorn'] } };
+const BOARD = { notes: [{ left: 0, was: null }, { left: 0, was: null }, { left: 0, was: null }], request: null, caller: null, next: 1800, met: [] };
 const EMPTY = { owned: [], windows: [], market: null, paid: false, goal: 0 }, SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0 };
 
 /** A shop from an older save, as it is now. */
@@ -50,13 +54,14 @@ const shopNow = <T extends { order?: unknown }>({ order, ...d }: T) => ({ staff:
 const played = () => { const s = newGame(1000); s.cash = 5000; openDepartment(s); order(s, 1, 0); return s; };
 
 describe('saves', () => {
-  it('loads version 14 exactly', () => expect(parseSave(structuredClone(V14))).toEqual(V14));
-  it('upgrades versions 1 to 13, keeping everything', () => {
+  it('loads version 15 exactly', () => expect(parseSave(structuredClone(V15))).toEqual(V15));
+  it('upgrades versions 1 to 14, keeping everything', () => {
     // no genre has been played, and the band is one goal further down the list
     const tuneless = <B extends { goal: number }>(band: B) => ({ ...band, genres: [], goal: band.goal + 1 });
-    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 14, finds: EMPTY, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = tuneless({ ...V7.band, gear: NONE }), now7 = { ...V7, v: 14, finds: EMPTY, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
-    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 14, finds: EMPTY, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 14, finds: EMPTY, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 14, finds: EMPTY, kiosk: SHUT, band: tuneless(V10.band) }); expect(parseSave(structuredClone(V11))).toEqual({ ...V11, v: 14, finds: EMPTY, band: tuneless(V11.band) }); expect(parseSave(structuredClone(V12))).toEqual({ ...V12, v: 14, finds: EMPTY, band: tuneless(V12.band) });
-    expect(parseSave(structuredClone(V13))).toEqual({ ...V13, v: 14, finds: EMPTY });
+    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 15, board: BOARD, finds: EMPTY, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = tuneless({ ...V7.band, gear: NONE }), now7 = { ...V7, v: 15, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
+    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 15, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 15, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 15, board: BOARD, finds: EMPTY, kiosk: SHUT, band: tuneless(V10.band) }); expect(parseSave(structuredClone(V11))).toEqual({ ...V11, v: 15, board: BOARD, finds: EMPTY, band: tuneless(V11.band) }); expect(parseSave(structuredClone(V12))).toEqual({ ...V12, v: 15, board: BOARD, finds: EMPTY, band: tuneless(V12.band) });
+    expect(parseSave(structuredClone(V14))).toEqual({ ...V14, v: 15, board: BOARD });
+    expect(parseSave(structuredClone(V13))).toEqual({ ...V13, v: 15, board: BOARD, finds: EMPTY });
     expect(parseSave(structuredClone(V7))).toEqual(now7);
     const tuned = structuredClone(V4); tuned.stats.tuned = 3; tuned.depts.push({ ...structuredClone(V4.depts[0]!), id: 'percussion', order: null as never }); expect(parseSave(tuned)!.depts.map(d => d.fixed)).toEqual([3, 0]);
     expect(parseSave(structuredClone(V6))).toEqual(now7); expect(parseSave(structuredClone(V5))).toEqual(now7); expect(parseSave({ ...structuredClone(V5), band: null })!.band).toBeNull(); expect(parseSave(structuredClone(V4))).toEqual({ ...fixed(V4), cash: V7.cash, band: band7 }); expect(parseSave(structuredClone(V3))).toEqual({ ...fixed(V3), band: null });
@@ -103,6 +108,12 @@ describe('saves', () => {
     const s = parseSave({ ...structuredClone(V12), depts: [{ ...structuredClone(V12.depts[0]!), shelves: V12.depts[0]!.shelves.map(x => ({ ...x, grade: 4 })) }], band: { ...structuredClone(V12.band), members: [{ id: 'dot', product: 'ukulele', grade: 4 }, { id: 'moe', product: 'drums', grade: 4 }] } })!;
     expect([s.depts[0]!.shelves.map(x => x.grade), s.band!.members.map(m => m.grade)]).toEqual([[4, 3, 3], [4, 3]]); expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
+  it('leaves an empty place for a note it cannot read', () => {
+    const load = (board: unknown) => parseSave({ ...structuredClone(V15), board })!.board, notes = (...notes: unknown[]) => load({ ...V15.board, notes }).notes;
+    expect(notes({ kind: 'sell', of: 'kazoo', have: 1 }, { kind: 'juggle', of: '', have: 0 }, { kind: 'constructor', of: '' })).toEqual(BOARD.notes);
+    expect(notes({ kind: 'sell', of: 'ukulele', have: 9999 }, { left: 1e9, was: 5 }, null)).toEqual([{ kind: 'sell', of: 'ukulele', have: 30 }, { left: 10800, was: null }, { left: 0, was: null }]);
+    expect(load({ request: { of: 'moon' }, caller: 'toString', next: -5, met: ['train', 'train', 'x'] })).toEqual({ ...BOARD, next: 0, met: ['train'] }); for (const bad of [null, 5, 'x', []]) expect(load(bad).notes).toEqual(BOARD.notes);
+  });
   it('knows a save from a newer version, which must be left alone', () => {
     const s = played(), more = { ...s, depts: [...DEPARTMENTS.map(d => ({ id: d.id, shelves: [] })), { id: 'kazoo', shelves: [] }] };
     expect([{ ...s, v: SAVE_VERSION + 1 }, { v: SAVE_VERSION + 1 }, more].map(isNewer)).toEqual([true, true, true]);
@@ -111,7 +122,7 @@ describe('saves', () => {
   });
   it('has a new version whenever a save can hold something new', () => {
     // changed one of these? Raise SAVE_VERSION as well, or an old copy of the game throws away what it does not know
-    expect([SAVE_VERSION, DEPARTMENTS.length, DEPARTMENTS.flatMap(d => d.products).length, CAST.length, VENUES.length, GENRES.length, GEAR.length, KIOSK.length, FINDS.length, TABLES.length]).toEqual([14, 8, 24, 8, 8, 14, 3, 3, 24, 3]);
+    expect([SAVE_VERSION, DEPARTMENTS.length, DEPARTMENTS.flatMap(d => d.products).length, CAST.length, VENUES.length, GENRES.length, GEAR.length, KIOSK.length, FINDS.length, TABLES.length, Object.keys(KINDS).length, Object.keys(REQUESTS).length]).toEqual([15, 8, 24, 8, 8, 14, 3, 3, 24, 3, 11, 8]);
   });
   it('refuses codes that are cut short, changed or not ours', () => { const c = toCode(played()); for (const bad of [c.slice(0, -5), c.replace(/.$/, 'x'), '', 'hello', 'MUSICSHOP.1.abc']) expect(fromCode(bad)).toBeNull(); });
   it('refuses data it cannot understand', () => { for (const bad of [null, 5, {}, [], { v: 99, depts: [{}] }, { ...V1, depts: [] }, { ...V1, depts: [{ id: 'kazoo', shelves: [] }] }]) expect(parseSave(bad)).toBeNull(); });

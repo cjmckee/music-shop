@@ -2,8 +2,9 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { NO_KIOSK, type GearId, type KioskId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
+import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface ShelfState {
   open: boolean;
@@ -48,6 +49,12 @@ export interface BandMember { id: string; skill: number; practice: number; produ
 /** Rare finds are known by the product they are. A find that is with nobody and in no window is only in the Book. */
 export interface FindsState { /** In the order they were found. */ owned: string[]; /** On show, one for each shop at most. */ windows: string[]; /** The table that is in town. */ market: string | null; /** For that table, by somebody who is still digging. */ paid: boolean; /** How far down the Book's own goals. */ goal: number }
 
+/** Something somebody asks for. kind: null for a request, which is known by its id. of: what the game filled in. have: how far along it is. */
+export interface Note { kind: string | null; of: string; have: number }
+/** An empty place on the board. left: seconds until the next note. was: the kind that hung there. */
+export interface Gap { left: number; was: string | null }
+export interface BoardState { notes: (Note | Gap)[]; request: Note | null; /** The request of whoever is waiting on the street for an answer. */ caller: string | null; /** Seconds until somebody comes with one. */ next: number; /** Requests that have been here, so that the others come first. */ met: string[] }
+
 export interface BandState {
   name: string;
   /** In order: on the rug from left to right, or on the sofa. */
@@ -86,6 +93,7 @@ export interface State {
   /** Levels of what was bought at the kiosk. */
   kiosk: Record<KioskId, number>;
   finds: FindsState;
+  board: BoardState;
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
@@ -102,7 +110,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, board: newBoard(), seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

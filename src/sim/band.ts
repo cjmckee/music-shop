@@ -9,6 +9,7 @@ import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
+import { tell } from './board.ts';
 import { flyer } from './finds.ts';
 import { extraCost } from './rules.ts';
 import { arrive, welcome } from './roster.ts';
@@ -97,6 +98,7 @@ export function collectShow(s: State): ShowResult | null {
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
   s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; if (found) b.genres.push(found.id);
+  tell(s, { on: 'show', venue: venue.id, stars, genre: genre?.id ?? null, stage: on });
   return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found, flyer: flyer(s, venue.id, stars) };
 }
 
@@ -128,7 +130,7 @@ export function collectSong(s: State, rnd: () => number, played: boolean): NewSo
   if (!b?.writing || b.writing.left > 0) return null;
   const names = SONGS.filter(n => !b.songs.some(x => x.name == n)), song = { name: names[Math.floor(rnd() * names.length)]!, stars: songStars(b, played) };
   // on a tie the newer one goes first, so new songs get heard
-  b.songs = sortSongs([song, ...b.songs]); b.writing = null; b.stats.songs++;
+  b.songs = sortSongs([song, ...b.songs]); b.writing = null; b.stats.songs++; tell(s, { on: 'song', stars: song.stars });
   return { ...song, made: setlist(b).includes(song) };
 }
 

@@ -62,10 +62,15 @@ small{font-size:14px;color:var(--soft)}
 #scene canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .keys button{position:absolute;left:8px;top:8px;padding:10px;background:#fff;border-radius:8px;opacity:0;pointer-events:none}
 .keys button:focus-visible{opacity:1}
-#goal{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 12px;background:#3d3160;color:#fff;text-align:left;border-top:3px solid var(--line);line-height:1.2}
-#goal span{font-size:15px;color:#7ff0b0;white-space:nowrap}
-#goal.done{background:var(--go);animation:nudge 1s infinite}
-#goal.done span{padding:6px 10px;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:800}
+/* every goal looks the same: its name, then what it pays and how far along it is */
+.guide{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:52px;padding:5px 11px;background:#3d3160;color:#fff;text-align:left;line-height:1.2}
+.guide>span>b{display:block}
+.gets{display:flex;align-items:center;gap:9px;min-height:19px;font-size:15px;line-height:1.2;white-space:nowrap}.gets .cash{color:var(--cash)}.gets .fame{color:var(--fame)}.gets .time svg{flex:none}
+.gets .meter{flex:1;margin:0 0 0 4px}.gets .meter b{font-size:14px}
+.guide .cash{color:#7ff0b0}.guide .fame{color:#d3b5ff}.guide .meter span{background:#2b2140}.guide .meter i{background:#7ff0b0}
+#goal{min-height:58px;border-top:3px solid var(--line)}
+.guide.done{background:var(--go);animation:nudge 1s infinite}.guide.done .cash,.guide.done .fame{color:#fff}
+.guide u,.pinned u{padding:7px 12px;border:2px solid var(--line);border-radius:9px;background:var(--gold);color:var(--ink);font:400 23px/1 var(--px);text-decoration:none}
 #shade{position:absolute;inset:0;z-index:2;background:#2b214088}
 #sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-top:4px solid var(--line);border-radius:18px 18px 0 0;padding:16px 14px 18px;display:grid;gap:12px;outline:0;animation:up .18s ease-out}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -209,7 +214,18 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .glass{display:grid;place-items:center;width:58px;height:58px;border:3px solid var(--line);border-radius:4px;background:#fff6df;box-shadow:inset 0 0 0 3px var(--gold)}
 /* the Book */
 .book{position:absolute;inset:0;display:grid;grid-template-rows:auto;align-content:start;gap:8px;padding:9px 12px;background:#6b3820;overflow:auto}
-.book>.top h2{color:#fff1d0}.book>.top span{font:400 26px/1 var(--px);color:var(--gold)}
+/* its goals hang on a cork board, and the switcher is in the same place on every page */
+.book.cork{grid-auto-rows:max-content;background:#c98a53 radial-gradient(#b87540 1.5px,#0000 2px) 0 0/13px 13px}
+.pages{border:3px solid var(--line)}.pages button{position:relative}.pages i{position:absolute;right:8px;top:7px;width:12px;height:12px;border-radius:6px;background:var(--hot);border:2px solid var(--line)}
+.guides{border:3px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line);display:grid;gap:2px}
+.pinned{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;min-height:70px;padding:10px 9px 7px;background:#fffaf0;border:3px solid var(--line);border-radius:4px;box-shadow:0 4px 0 #0003;text-align:left}
+.pinned:before{content:'';position:absolute;left:50%;top:-6px;width:13px;height:13px;margin-left:-6px;border:3px solid var(--line);border-radius:9px;background:var(--hot)}
+.pinned h3{font-size:22px;line-height:1.02;margin-bottom:3px}.pinned .to{border-width:7px 0 7px 9px;margin:0 3px;border-left-color:var(--soft)}
+.pinned .meter span{background:#dcd3c0}
+.pinned.request{background:#ffe08a}.pinned.request:before{background:#a06bf0}.pinned.done{background:#c9f5d9}
+.wait{display:flex;align-items:center;justify-content:center;gap:7px;min-height:56px;border:3px dashed #7a4a28;border-radius:4px;color:#4a2a14;font:400 24px/1 var(--px)}
+#sheet .wants{grid-template-columns:auto minmax(0,1fr)}
+.takes{display:flex;justify-content:center;gap:10px}.takes span{display:grid;place-items:center;width:62px;height:62px;border:3px solid var(--line);border-radius:12px;background:var(--tint)}.takes .on{background:#c9f5d9}
 .shelf{border:3px solid var(--line);border-radius:8px;background:#e6c79c;overflow:hidden}
 .shelf>.top{padding:3px 9px 4px;background:var(--of);color:#fff}.shelf h3,.shelf .top span{font:400 21px/1 var(--px)}
 .shelf>div:last-child{display:grid;grid-template-columns:repeat(6,1fr);--row:74px;grid-auto-rows:var(--row);background:repeating-linear-gradient(#e6c79c 0 calc(var(--row) - 5px),#b8743a 0 var(--row))}
@@ -217,4 +233,4 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .shelf button>.px{width:54px;height:54px}
 .shelf button:focus-visible{outline-offset:-3px}
 .shelf i{position:absolute;right:1px;bottom:1px;width:22px;height:22px;display:grid;place-items:center;border:2px solid var(--line);border-radius:6px;background:#fff}
-@media(max-height:640px){.junk button{aspect-ratio:1.12}.prize{padding:8px 0;gap:5px}.prize .px{width:84px;height:84px}.homes .pick{min-height:100px}.book{gap:5px;padding:6px 10px}.book h2{font-size:26px}.shelf>.top{padding-block:1px 2px}.shelf>div:last-child{--row:52px}.shelf button>.px{width:42px;height:42px}}
+@media(max-height:640px){.junk button{aspect-ratio:1.12}.prize{padding:8px 0;gap:5px}.prize .px{width:84px;height:84px}.homes .pick{min-height:100px}.book{gap:5px;padding:6px 10px}.book h2{font-size:26px}.pages{padding:2px}.pages button{min-height:38px}.pinned{min-height:62px;padding:9px 8px 5px}.book.cork{gap:7px}.wait{min-height:48px}.shelf>.top{padding-block:1px 2px}.shelf>div:last-child{--row:52px}.shelf button>.px{width:42px;height:42px}}

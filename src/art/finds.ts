@@ -56,6 +56,8 @@ export const FIND_LOOK: Record<string, { paint: string[]; detail: (p: Pen) => vo
 
 /** Things on the tables, the tables themselves, and the Book. */
 export const MARKET_ART: Record<string, (p: Pen) => void> = {
+  /** A request, on paper with a pin. */
+  paper: p => { p.r(4, 4, 16, 18, '#fffaf0'); p.r(4, 19, 16, 3, '#e0d2b4'); p.r(7, 10, 10, 2, '#8d88a5'); p.r(7, 14, 7, 2, '#8d88a5'); p.e(12, 5, 3, 3, '#ff6a5a'); p.r(11, 3, 1, 1, '#fff'); },
   boot: p => { p.r(7, 3, 8, 12, '#8a4b2a'); p.r(7, 3, 8, 2, '#c9803f'); p.e(14, 17, 7, 4, '#8a4b2a'); p.r(6, 20, 16, 2, '#3b2a2a'); for (const y of [7, 10, 13]) p.r(12, y, 4, 1, '#fff1d0'); },
   teapot: p => { p.e(11, 14, 7, 6.5, '#7dd3f8'); p.l(18, 14, 22, 9, 2, '#7dd3f8'); p.r(1, 11, 2, 6, '#5a9fd8'); p.r(2, 10, 3, 2, '#5a9fd8'); p.r(2, 16, 3, 2, '#5a9fd8'); p.r(6, 7, 10, 2, '#5a9fd8'); p.r(10, 4, 3, 3, '#ff8fb8'); p.e(11, 14, 2.4, 2.4, '#ff8fb8'); p.r(7, 11, 1, 4, '#fff'); },
   clock: p => { p.e(12, 13, 8.5, 8.5, '#ff6a5a'); p.e(12, 13, 6.4, 6.4, '#fff'); p.r(12, 9, 1, 5, INK); p.r(12, 13, 4, 1, INK); p.e(6, 4, 2.6, 2.2, '#ffc53d'); p.e(18, 4, 2.6, 2.2, '#ffc53d'); p.r(5, 21, 3, 2, '#5f5578'); p.r(16, 21, 3, 2, '#5f5578'); },

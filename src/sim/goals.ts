@@ -41,16 +41,16 @@ export function claimBookGoal(s: State): Goal | null {
   return v.goal;
 }
 
-export function bandGoal(s: State): { goal: BandGoal; done: boolean } | null {
+export function bandGoal(s: State): { goal: BandGoal; have: number; need: number; done: boolean } | null {
   const b = s.band, goal = b && BAND_GOALS[b.goal];
   if (!b || !goal) return null;
-  const t = goal.test;
+  const t = goal.test, view = (have: number, need = 1) => ({ goal, have: Math.min(have, need), need, done: have >= need });
   switch (t.kind) {
-    case 'count': return { goal, done: b.stats[t.stat] > 0 };
-    case 'venue': return { goal, done: b.venues > VENUES.findIndex(v => v.id == t.id) + 1 };
-    case 'gear': return { goal, done: Object.values(b.gear).some(n => n > 0) };
-    case 'genres': return { goal, done: b.genres.length >= t.n };
-    case 'members': return { goal, done: b.members.length >= t.n };
+    case 'count': return view(b.stats[t.stat]);
+    case 'venue': return view(b.venues > VENUES.findIndex(v => v.id == t.id) + 1 ? 1 : 0);
+    case 'gear': return view(Object.values(b.gear).some(n => n > 0) ? 1 : 0);
+    case 'genres': return view(b.genres.length, t.n);
+    case 'members': return view(b.members.length, t.n);
   }
 }
 

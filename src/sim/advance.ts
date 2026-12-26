@@ -1,5 +1,6 @@
 import { LAMP_HOURS } from '../content/extras.ts';
 import { OPEN_HOURS } from '../content/fame.ts';
+import { runBoard, tell } from './board.ts';
 import { shelve, work } from './staff.ts';
 import { saleRate, unitPrice } from './rules.ts';
 import { deptDef, type State } from './state.ts';
@@ -31,7 +32,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null, sol
       if (units <= 0) return;
       sh.progress = spare > units ? sh.progress - units + jitter(s.stats.sold, j) : 0;
       const cash = units * unitPrice(p, sh.grade);
-      sh.stock -= units; s.cash += cash; s.fame += units; s.stats.sold += units; s.stats.earned += cash;
+      sh.stock -= units; s.cash += cash; s.fame += units; s.stats.sold += units; s.stats.earned += cash; tell(s, { on: 'sold', product: p.id, n: units });
       events.push({ type: 'sale', dept: i, shelf: j, units, cash });
     });
     deliver(s, i, dt, events);
@@ -40,7 +41,7 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null, sol
   s.boost = Math.max(0, s.boost - dt);
   const b = s.band;
   if (b?.rush && (b.rush.left -= dt) <= 1e-9) b.rush = null;
-  runBand(s, dt, events);
+  runBand(s, dt, events); runBoard(s, dt);
 }
 
 /** Shows and songs. A finished one stays at 0 until the player collects it. */
@@ -80,7 +81,7 @@ export function catchUp(s: State, now: number, held: string | null = null): Away
   s.seen = now;
   // everyone starts afresh each time the player leaves
   const trained = s.depts.map(d => d.staff ?? 0), solo = [...trained], events = advance(s, counted, held, solo);
-  if (seconds > counted) { s.depts.forEach((_, i) => { deliver(s, i, seconds - counted, events); shelve(s, i); }); runBand(s, seconds - counted, events); }
+  if (seconds > counted) { s.depts.forEach((_, i) => { deliver(s, i, seconds - counted, events); shelve(s, i); }); runBand(s, seconds - counted, events); runBoard(s, seconds - counted); }
   const sales = events.filter(e => e.type == 'sale');
   return {
     seconds, capped: seconds > counted, hours: openFor(s) / 3600, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),

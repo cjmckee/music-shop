@@ -1,4 +1,5 @@
 import { randomLook, type Look } from '../art/people.ts';
+import { REQUESTS } from '../content/asks.ts';
 import { FOUNDERS, MEMBERS, REGULARS_LEVEL } from '../content/band.ts';
 import { DEPARTMENTS, NEXT_LOT } from '../content/departments.ts';
 import { fameStrollers } from '../content/fame.ts';
@@ -13,6 +14,8 @@ import { visitorsFor } from '../sim/visitors.ts';
 export const LOT = 170;
 /** Where people wait for help in front of a shop, evenly spaced in the gaps beside the shelves, and where a special visitor stands. */
 export const SPOT_X = [82, 49, 115], VISITOR_X = 14;
+/** The shop where somebody with a request stands: the second, near the garage. */
+export const ASKER_SHOP = 1;
 /** Where people browse: at a shelf or the counter, between the waiting spots so they never seem to take one. */
 export const BROWSE_X = [32, 65, 98, 134];
 
@@ -32,6 +35,8 @@ export interface Actor {
   broken: string | null;
   /** What they want, once asked. Kept so closing the panel does not change it. */
   request: Request | null;
+  /** Brings this request, and waits for as long as it takes. */
+  asker: string | null;
   /** Dot or Moe, before the band exists. They only care about their favorite. */
   regular: string | null;
 }
@@ -72,7 +77,7 @@ export class Crowd {
     const [lo, hi] = ends(shops);
     this.actors.push({
       look: regular ? MEMBERS[regular]!.look : randomLook(), x: x ?? (dir > 0 ? lo : hi), dir, speed: between(19, 32), lane: Math.floor(Math.random() * 4), step: Math.random() * 9,
-      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, broken: null, regular,
+      mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, broken: null, asker: null, regular,
     });
   }
   private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; if (Math.random() < .25) a.dir = a.dir > 0 ? -1 : 1; }
@@ -115,12 +120,20 @@ export class Crowd {
     this.lastDept = dept; this.asked++; this.askIn = FIRST_REQUESTS[this.asked] ?? REQUEST_EVERY * between(.6, 1.4);
   }
 
+  /** Whoever has a request comes back until there is an answer, also after the game was closed. */
+  private bringAsker(s: State) {
+    const id = s.board.caller, here = this.actors.find(a => a.asker && a.mode != 'out'); if (here && here.asker != id) this.leave(here);
+    if (!id || here?.asker == id) return;
+    this.stroll(s.depts.length, ASKER_SHOP * LOT - 150, 1); const a = this.actors.at(-1)!;
+    a.look = REQUESTS[id]!.look; a.asker = id; a.speed = 34; this.send(a, ASKER_SHOP, VISITOR_X, 'visitor', Infinity);
+  }
+
   private bringVisitor(dt: number, s: State) {
     if (this.actors.some(a => a.visitor) || ((this.visitorIn -= dt) > 0 && !this.invited)) return;
     const likely = visitorsFor(s), fresh = likely.filter(v => v != this.lastVisitor), from = fresh.length ? fresh : likely;
     const id = this.invited ?? from[Math.floor(Math.random() * from.length)];
     if (!id || (fameLevel(s.fame) < 2 && !this.invited)) return;
-    const dept = Math.floor(Math.random() * s.depts.length), [lo] = ends(s.depts.length);
+    const free = s.depts.map((_, i) => i).filter(i => !s.board.caller || i != ASKER_SHOP), dept = free[Math.floor(Math.random() * free.length)]!, [lo] = ends(s.depts.length);
     // visitors make an entrance from the left end rather than being picked from the crowd
     this.stroll(s.depts.length, dept ? Math.max(lo, dept * LOT - 150) : lo, 1);
     const a = this.actors.at(-1)!;
@@ -149,6 +162,7 @@ export class Crowd {
       this.stroll(shops, undefined, undefined, known.length && Math.random() < REGULAR ? known[Math.floor(Math.random() * known.length)] : null);
     }
     if (!paused) { this.fillSpots(dt, s); this.bringVisitor(dt, s); }
+    this.bringAsker(s);
     this.bringBrowsers(dt, s);
     for (const a of this.actors) {
       a.step += dt * a.speed * .27;

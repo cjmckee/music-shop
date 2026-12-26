@@ -86,7 +86,7 @@ A find is in one place at a time. It moves whenever the band is home, and a musi
 
 ## Goals
 
-The Book has a goal of its own, shown on its tab the way the Band tab shows the band's. So there are up to three goals at a time: shop, band and Book. A dot on the tab says when one is ready.
+The finds have a goal of their own, on the [goals page](../goals/README.md) in the Book. So there are up to three goals at a time: shop, band and Book. A dot on the tab says when one is ready.
 
 | Goal | Pays |
 |---|---|
@@ -97,7 +97,7 @@ The Book has a goal of its own, shown on its tab the way the Band tab shows the 
 
 **The rule: about half of one dig at the table it takes to get there.** Finds start around the time the Woodwind shop opens, hours before the shop's list of goals ends, so they cannot wait at the end of that list or pay like it.
 
-**Later:** this is the smallest version. The owner wants to look again at following several goals at once, for example with a page of goals under the Book.
+**Since then:** the Book has a [goals page](../goals/README.md) beside the collection.
 
 ## Measured
 

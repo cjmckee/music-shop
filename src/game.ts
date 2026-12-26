@@ -16,27 +16,28 @@ import type { Scene } from './scene/scene.ts';
 import * as act from './sim/actions.ts';
 import { advance, catchUp, type SimEvent } from './sim/advance.ts';
 import * as band from './sim/band.ts';
+import * as board from './sim/board.ts';
 import * as finds from './sim/finds.ts';
 import { bandGoal, bookGoal, claimBandGoal, claimBookGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
-import { deptDef, fameLevel, type State } from './sim/state.ts';
+import { deptDef, fameLevel, type Note, type State } from './sim/state.ts';
 import { hire, train } from './sim/staff.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { hasBook, notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
+import { notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
 
 /** A longer gap than this is time away, not a slow frame. */
 const AWAY_AFTER = 5, REPORT_AFTER = 60, SAVE_EVERY = 5;
-let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = false, newcomer = '';
+let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = 0, newcomer = '';
 const NOBODY = 'Nobody is free. The next shop will bring someone.';
 
 /** Run after anything that changes the game. */
 function changed() {
   const now = fameLevel(state.fame);
   if (now > level) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%`); } level = now;
-  const done = !!currentGoal(state)?.done; if (done && !wasDone) sfx.tap(); wasDone = done;
+  const done = (currentGoal(state)?.done ? 1 : 0) + board.ready(state); if (done > wasDone) sfx.tap(); wasDone = done;
   save(); notify();
 }
 
@@ -77,13 +78,16 @@ function retune(change: () => boolean, sound = sfx.strum, show = true): boolean 
 
 function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); pop('+' + money(cash), innerWidth / 2, innerHeight - 110); setTimeout(() => pop(String(fame), innerWidth / 2, innerHeight - 90, true), 180); changed(); }
 
-export interface Aim { of: 'noise' | 'shop' | 'band' | 'book'; goal: Pick<Goal | BandGoal, 'text' | 'cash'>; done: boolean; have: number; need: number }
-/** The one goal to show. The band and the Book have their own on their tabs. The street shows the noise in the garage until someone looks, then the shop's, and when those run out whatever the others have. */
+export interface Aim { of: 'noise' | 'shop' | 'band' | 'book'; goal: Pick<Goal | BandGoal, 'text' | 'cash' | 'fame'>; done: boolean; have: number; need: number }
+/** The guided goals: one each for the shop, the band and the finds. */
+export function guides(): Aim[] {
+  const shop = currentGoal(state), own = bandGoal(state), found = finds.marketKnown(state) ? bookGoal(state) : null;
+  return [...(shop ? [{ of: 'shop' as const, ...shop }] : []), ...(own ? [{ of: 'band' as const, ...own }] : []), ...(found ? [{ of: 'book' as const, ...found }] : [])];
+}
+/** The one to show in the bar: the noise in the garage until someone looks, then the shop's, and when those run out whatever the others have. The band has its own on its tab, and the Book lists them all. */
 export function goalHere(): Aim | null {
-  const shop = currentGoal(state), own = bandGoal(state), found = hasBook() ? bookGoal(state) : null, ofBand: Aim | null = own && { of: 'band', ...own, have: 0, need: 1 }, ofBook: Aim | null = found && { of: 'book', ...found };
-  if (onBand()) return ofBand; if (onBook()) return ofBook;
-  if (band.bandWaiting(state)) return { of: 'noise', goal: NOISE_GOAL, done: false, have: 0, need: 1 };
-  return shop ? { of: 'shop', ...shop } : ofBand ?? ofBook;
+  if (onBook()) return null; if (onBand()) return guides().find(a => a.of == 'band') ?? null;
+  return band.bandWaiting(state) ? { of: 'noise', goal: NOISE_GOAL, done: false, have: 0, need: 1 } : guides()[0] ?? null;
 }
 
 export const game = {
@@ -121,6 +125,7 @@ export const game = {
 
   serve(actor: Actor) {
     if (actor.mode != 'ask' || ui.sheet) return; sfx.tap();
+    if (actor.asker) return open({ kind: 'asked', actor, id: actor.asker });
     if (actor.kind == 'fix') return open({ kind: 'fix', actor });
     if (actor.visitor) { const o = actor.visitor == 'teacher' ? teacherOffers(state) : []; return open({ kind: 'visitor', actor, id: actor.visitor, offer: o[Math.floor(Math.random() * o.length)] ?? null }); }
     // coming back to someone finds them wanting the same thing, unless it has sold out
@@ -138,7 +143,7 @@ export const game = {
   invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
   /** Playtest only. */
   cheat: {
-    timers() { state.depts.forEach(d => d.orders.forEach(o => { o.left = 0; })); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; open(null); changed(); },
+    timers() { state.depts.forEach(d => d.orders.forEach(o => { o.left = 0; })); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; for (const n of state.board.notes) if (board.isGap(n)) n.left = Math.min(n.left, .1); state.board.next = Math.min(state.board.next, .1); open(null); changed(); },
     cash(n: number) { state.cash += n; changed(); },
     /** As if the game had been closed all this time. */
     away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },
@@ -148,16 +153,24 @@ export const game = {
   /** For the keyboard and screen readers: help whoever has waited longest. */
   serveNext() { const a = scene.crowd.actors.find(a => a.mode == 'ask'); if (a) this.serve(a); else toast('Nobody needs help right now.'); },
 
-  tapGoal() {
-    const at = goalHere()?.of; if (!at) return;
-    if (at == 'noise') return scene.glide(-1);
-    if (at == 'band') { const v = bandGoal(state)!; if (!v.done) return onBand() ? toast(v.goal.hint) : show('band'); claimBandGoal(state); return earned(v.goal); }
+  tapGoal(at = goalHere()?.of) {
+    if (!at) return; if (at == 'noise') return scene.glide(-1);
+    if (at == 'band') { const v = bandGoal(state)!; if (v.done) { claimBandGoal(state); return earned(v.goal); } return onBand() ? toast(v.goal.hint) : show('band'); }
     const v = (at == 'book' ? bookGoal : currentGoal)(state)!, { kind } = v.goal.test;
     if (v.done) { (at == 'book' ? claimBookGoal : claimGoal)(state); return earned(v.goal); }
     const go = kind == 'department' ? state.depts.length : kind == 'kiosk' ? -1 : kind == 'finds' && finds.inTown(state) ? -2 : null;
-    if (go != null) { show('shop'); scene.glide(go); }
+    if (kind == 'onShow') show('book', 'finds'); else if (at == 'shop' || go != null) show('shop'); if (go != null) scene.glide(go);
     toast(v.goal.hint);
   },
+  /** A note on the goals page: the reward if it is done, or else who asked. */
+  tapNote(note: Note) { const paid = board.claimNote(state, note); if (paid) return earned(paid); sfx.tap(); open({ kind: 'note', note }); },
+  /** To where it can be done. */
+  followNote(note: Note) {
+    const t = board.askOf(note)!.test; open(null); if (t.on == 'show' || t.on == 'song') return show('band');
+    show('shop'); scene.glide(state.depts.findIndex(d => t.on == 'sold' ? deptDef(d).products.some(p => p.id == t.product) : d.id == t.shop));
+  },
+  dropNote(note: Note) { if (!board.takeDown(state, note)) return; sfx.lift(3); open(null); changed(); },
+  answerCaller(actor: Actor, yes: boolean) { if (!board.answerCaller(state, yes)) return open(null); yes ? sfx.good() : sfx.tap(); scene.crowd.done(actor, null); open(null); changed(); if (yes) toast('It is on the goals page.'); },
   tapGarage() {
     sfx.tap();
     if (band.bandWaiting(state)) return open({ kind: 'meet' });

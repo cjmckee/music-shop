@@ -3,6 +3,7 @@ import { BAD_REPAIR, HELP_FAME } from '../content/fame.ts';
 import type { KioskId } from '../content/extras.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, orderSize, quote, secondVanCost, signCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
+import { tell } from './board.ts';
 import { welcome } from './roster.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
@@ -92,6 +93,7 @@ export function help(s: State, wanted: string, picked: string): number {
   if (wanted != picked || !sh || sh.stock < 1) { s.stats.missed++; return 0; }
   const price = Math.round(unitPrice(PRODUCTS[wanted]!, sh.grade) * helpPrice(s));
   sh.stock--; s.cash += price; s.fame += HELP_FAME; s.stats.sold++; s.stats.helped++; s.stats.earned += price;
+  tell(s, { on: 'sold', product: wanted, n: 1 }); tell(s, { on: 'helped', shop: s.depts.find(d => deptDef(d).products.some(p => p.id == wanted))!.id });
   return price;
 }
 
@@ -100,6 +102,6 @@ export function repair(s: State, dept: number, product: string, good: boolean): 
   const d = s.depts[dept], i = d ? deptDef(d).products.findIndex(p => p.id == product) : -1;
   if (!d || i < 0) return 0;
   const paid = Math.round(unitPrice(PRODUCTS[product]!, d.shelves[i]!.grade) * (good ? 1 : BAD_REPAIR));
-  s.cash += paid; s.fame += good ? HELP_FAME : 0; d.fixed++; s.stats.tuned++; s.stats.earned += paid;
+  s.cash += paid; s.fame += good ? HELP_FAME : 0; d.fixed++; s.stats.tuned++; s.stats.earned += paid; tell(s, { on: 'repaired', shop: d.id });
   return paid;
 }

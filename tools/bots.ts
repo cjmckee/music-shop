@@ -13,8 +13,10 @@ import { UPGRADES } from '../src/content/upgrades.ts';
 import { hire, staffCost, staffOffered, train } from '../src/sim/staff.ts';
 import { GEAR, KIOSK } from '../src/content/extras.ts';
 import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
-import { OPENS_NEXT, VENUES } from '../src/content/venues.ts';
+import { OPENS_NEXT, VENUES, type Venue } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
+import * as board from '../src/sim/board.ts';
+import { GENRES } from '../src/content/genres.ts';
 import { FIND, FINDS, FLYER_STARS, FOUND, TABLES } from '../src/content/finds.ts';
 import { dig, inTown, inWindow, leftOn, payTable, place, playerOf } from '../src/sim/finds.ts';
 
@@ -44,6 +46,27 @@ function market(s: State, rnd: () => number, next: number, mark: (name: string) 
 /** Where the best table comes from that still holds something, once there is nothing else to play for. */
 const flyerFrom = (s: State) => inTown(s) ? null : TABLES.toReversed().find(t => leftOn(s, t).length && s.cash > t.price)?.venues[0] ?? null;
 
+/** Side goals and requests that were paid out, by shops open, for tools/pace.ts. */
+export const paidNotes: Record<number, number> = {}, kindsPaid: Record<string, number> = {};
+/** Takes on every request, and collects what is done. */
+function claimNotes(s: State): void {
+  board.answerCaller(s, true);
+  for (const n of [s.board.request, ...s.board.notes]) if (n && !board.isGap(n) && board.claimNote(s, n)) { paidNotes[s.depts.length] = (paidNotes[s.depts.length] ?? 0) + 1; const k = n.kind ?? n.of; kindsPaid[k] = (kindsPaid[k] ?? 0) + 1; }
+}
+/** The shortest show that finishes something on the goals page, with the stage for it. */
+function forNote(s: State): { parts: band.Part[]; v: Venue } | null {
+  const b = s.band!, asks = [s.board.request, ...s.board.notes].flatMap(n => { if (!n || board.isGap(n)) return []; const a = board.askOf(n)!; return a.test.on == 'show' && n.have < a.need ? [{ t: a.test, need: board.takes(a) }] : []; });
+  return asks.flatMap(({ t, need }) => {
+    const best = band.lineup(s, t.genre ? GENRES.find(g => g.id == t.genre)! : null); if (!best) return [];
+    const parts = t.genre ? best : need.flatMap(p => band.partFor(s, p) ?? []); if (parts.length < need.length) return [];
+    if (t.who) { const m = b.members.find(m => m.id == t.who)!; parts.push({ id: m.id, product: m.product, grade: m.grade }); }
+    if (!t.genre) for (const p of best) if (parts.length < Math.min(t.most ?? 99, b.spots) && !parts.some(q => q.id == p.id) && p.product != t.without) parts.push(p);
+    const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
+    if (!parts.length || t.find && !parts.some(p => p.grade == FOUND) || t.genre && band.playing(as)?.id != t.genre) return [];
+    return VENUES.slice(0, b.venues).filter(v => (!t.venue || v.id == t.venue) && band.starsAt(as, v) >= (t.stars ?? 1)).slice(0, 1).map(v => ({ parts, v }));
+  }).sort((x, y) => x.v.time - y.v.time)[0] ?? null;
+}
+
 /** How many shows were played in each genre, for tools/pace.ts. */
 export const showsBy: Record<string, number> = {};
 /** Runs the band like a player who looks in on it whenever something is ready. Returns whether it bought something. */
@@ -61,7 +84,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
         const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
         return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && VENUES[b.venues] && stars >= OPENS_NEXT ? 1e9 : 0) }; });
       }).sort((x, y) => y.worth - x.worth);
-      const from = s.band!.venues == VENUES.length ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? plans[0]!;
+      const from = s.band!.venues == VENUES.length ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? (plans[0]!.worth < 1e9 ? forNote(s) : null) ?? plans[0]!;
       band.arrange(s, best.parts); { const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; } band.play(s, best.v.id);
     }
   }
@@ -103,6 +126,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
       if (best && order(s, i, best.j)) taps++;
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
+    if (!bot.shopOnly) claimNotes(s);
     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.band && market(s, rnd, nextUnlock(s)?.cost ?? Infinity, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);

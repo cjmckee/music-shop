@@ -237,8 +237,8 @@ export function drawStreet(f: Frame) {
   const standing = (a: Actor) => a.mode == 'look' || a.mode == 'ask', depth = (a: Actor) => a.mode == 'look' ? 6 : standing(a) ? 9 : 11 + a.lane;
   for (const a of [...crowd.actors].sort((a, b) => depth(a) - depth(b))) { const x = X(a.x); if (x > -20 && x < w + 20) customer(f, a, x, gy + depth(a)); }
   for (const a of crowd.actors) if (a.mode == 'ask') {
-    const x = X(a.x), color = mood(1 - a.wait / a.limit, a.visitor ? '#fff3b8' : a.kind == 'fix' ? '#a06bf0' : '#fff');
-    bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.visitor ? 'star' : a.kind == 'fix' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
+    const x = X(a.x), color = mood(1 - a.wait / a.limit, a.asker ? '#ffe08a' : a.visitor ? '#fff3b8' : a.kind == 'fix' ? '#a06bf0' : '#fff');
+    bubble(g, x, gy - 13 + (still ? 0 : Math.round(Math.sin(time * 5) * 1.4)), a.asker ? 'paper' : a.visitor ? 'star' : a.kind == 'fix' ? 'note' : '?', color); hits.push([x - 16, gy - 39, 32, 54, () => taps.serve(a)]);
   }
   hits.push(...f.crateHits);
   // bubbles that point to whatever is waiting off screen

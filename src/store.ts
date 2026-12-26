@@ -6,10 +6,11 @@ import type { Actor } from './scene/crowd.ts';
 import type { Find, Table } from './content/finds.ts';
 import type { AwayReport } from './sim/advance.ts';
 import type { NewSong, ShowResult } from './sim/band.ts';
+import { boardOpen } from './sim/board.ts';
 import { marketKnown, type Dig } from './sim/finds.ts';
 import type { Request } from './sim/requests.ts';
 import { isNewer, parseSave } from './sim/save.ts';
-import { newGame, type State } from './sim/state.ts';
+import { newGame, type Note, type State } from './sim/state.ts';
 import type { Offer } from './sim/visitors.ts';
 
 // The one place that holds the running game and what the interface is showing.
@@ -41,6 +42,10 @@ export type Sheet =
   | { kind: 'dig'; table: Table; dig: Dig; junk: string[]; found?: Find }
   /** Something from the Book. fresh: it was dug up a moment ago. */
   | { kind: 'find'; find: Find; fresh?: boolean }
+  /** Something on the goals page. */
+  | { kind: 'note'; note: Note }
+  /** Somebody on the street with a request. */
+  | { kind: 'asked'; actor: Actor; id: string }
   | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }
@@ -56,8 +61,11 @@ const SAVE_KEY = 'music-shop-save', SETTINGS_KEY = 'music-shop-settings';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
+/** More pages can join these two in the switcher. */
+export type Page = 'goals' | 'finds';
+
 export const ui = {
-  tab: 'shop' as 'shop' | 'band' | 'book',
+  tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
   sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
   /** How loud, 0 to 1. 0 is off. */
   sound: START_VOLUME, music: START_VOLUME,
@@ -105,11 +113,14 @@ export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind =
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
-/** The Book comes with the first flyer. */
-export const hasBook = () => !!state.band && marketKnown(state);
+/** The Book comes with the goals page, or a flyer before that. */
+export const hasBook = () => !!state.band && (boardOpen(state) || marketKnown(state));
+/** There is nothing to switch to before the first find. */
+export const hasPages = () => state.finds.owned.length > 0;
 export const onBook = () => ui.tab == 'book' && hasBook();
 export const onStreet = () => !onBand() && !onBook();
-export function show(tab: typeof ui.tab) { ui.tab = tab; ui.toast = ''; notify(); }
+/** The Book always opens on the goals. */
+export function show(tab: typeof ui.tab, page: Page = 'goals') { ui.tab = tab; ui.page = page; ui.toast = ''; notify(); }
 
 let toastTimer = 0;
 export function toast(text: string) { ui.toast = text; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { ui.toast = ''; notify(); }, 3200); notify(); }

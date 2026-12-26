@@ -1,3 +1,4 @@
+import { NEXT_REQUEST, REFILL, REQUESTS } from '../content/asks.ts';
 import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
@@ -8,9 +9,10 @@ import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
+import { askOf, newBoard } from './board.ts';
 import { canPlay, cleanName, sortSongs } from './band.ts';
 import { welcome } from './roster.ts';
-import { newGame, SAVE_VERSION, type BandMember, type BandState, type FindsState, type State } from './state.ts';
+import { newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
@@ -52,6 +54,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   12: old => ({ ...old, v: 13, band: old.band && { ...old.band, genres: [], goal: [5, 12].reduce((n, at) => n >= at ? n + 1 : n, old.band.goal) } }),
   // 14: rare finds
   13: old => ({ ...old, v: 14, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 } }),
+  // 15: the goals page
+  14: old => ({ ...old, v: 15, board: null }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -101,6 +105,14 @@ function parseFinds(f: any): FindsState {
   return { owned, windows: unique(f?.windows, FIND).filter((p, i, all) => owned.includes(p) && all.findIndex(q => shop(q) == shop(p)) == i), market, paid: !!market && f.paid === true, goal: whole(f?.goal) };
 }
 
+/** Notes this version cannot read leave an empty place. */
+function parseBoard(b: any): BoardState {
+  const base = newBoard(), kind = (k: unknown) => typeof k == 'string' ? k : null;
+  const note = (n: any, request: boolean): Note | null => { const it = { kind: request ? null : kind(n?.kind), of: String(n?.of ?? ''), have: whole(n?.have) }, ask = !request && it.kind == null ? null : askOf(it); return ask && { ...it, have: Math.min(ask.need, it.have) }; };
+  if (!b || typeof b != 'object') return base;
+  return { notes: base.notes.map((empty, i) => note(b.notes?.[i], false) ?? (b.notes?.[i] ? { left: num(b.notes[i].left, 0, REFILL), was: kind(b.notes[i].was) } : empty)), request: note(b.request, true), caller: unique([b.caller], REQUESTS)[0] ?? null, next: num(b.next, 0, NEXT_REQUEST), met: unique(b.met, REQUESTS) };
+}
+
 /** Made by a newer version of the game than this one, so it must never be written over. More shops than there are here count too: some were once added without raising the version. */
 export function isNewer(raw: unknown): boolean {
   const d = raw as any; if (!d || typeof d != 'object') return false;
@@ -119,7 +131,7 @@ export function parseSave(raw: unknown): State | null {
   // in two places at once: whoever plays it keeps it
   finds.windows = finds.windows.filter(p => !band?.members.some(m => m.grade == FOUND && m.product == p));
   const s: State = {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, board: parseBoard(d.board), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {

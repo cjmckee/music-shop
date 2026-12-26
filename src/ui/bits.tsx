@@ -21,6 +21,9 @@ export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} 
 
 export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
 export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n < 1000 ? n : n / 1000 + 'k'}</span>;
+/** Below the name of every goal: what it pays, then how far along it is when there is something to count. */
+export const Gets = ({ cash, fame, have, need, done }: { cash: number; fame: number; have: number; need: number; done: boolean }) => <span class="gets"><b class="cash">{money(cash)}</b><b class="fame"><Fame n={fame} /></b>
+  {need > 1 && !done && <span class="meter"><span><i style={{ width: have / need * 100 + '%' }} /></span><b>{have} of {need}</b></span>}</span>;
 /** Today's number and the next one. */
 export const Step = ({ now, next, of = '' }: { now: ComponentChildren; next?: ComponentChildren; of?: string }) => <small>{now}{next != null && <><i class="to" role="img" aria-label=" to " />{next}</>}{of && ' ' + of}</small>;
 export const Pips = ({ level, of, part = 0 }: { level: number; of: number; /** Progress towards the next one, 0 to 1. */ part?: number }) => <span class="pips" role="img" aria-label={`Level ${level} of ${of}`}>{Array.from({ length: of }, (_, n) => <u key={n} class={n < level ? 'on' : ''}>{n == level && part > 0 && <s style={{ width: part * 100 + '%' }} />}</u>)}</span>;
