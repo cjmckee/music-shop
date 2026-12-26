@@ -1,13 +1,13 @@
 # What comes next: offline, rare finds, tours
 
-**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Step 2 is built on a branch and waits for the owner. Step 3 is a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
+**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Step 2 is live since December 26, 2026. Step 3 is a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
 
 Three steps, in this order. **Each one is finished, checked by the owner and released before the next one starts.**
 
 | Step | What the player gets | Size | Waiting on the owner |
 |---|---|---|---|
 | [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A try on a real iPhone |
-| [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab | Medium | A look at the [finished screens](../finds/README.md), and a yes to release |
+| [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab | Medium | Whether [digging](../finds/README.md) stays fun |
 | [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | Approval of screens and texts |
 
 The order matters: step 3 needs the extra Sound that rare finds bring.
@@ -114,9 +114,8 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ### Still to do
 
-- After it is live: look again at goals. The owner wants players to follow several at once, for example on a page under the Book, and to be freer in what a goal can be.
-- The owner tries it. Only they can judge whether digging is still fun the tenth time.
-- After the release, open the live game with a save from the version before.
+- Look again at goals. The owner wants players to follow several at once, for example on a page under the Book, and to be freer in what a goal can be.
+- The owner plays it for a while. Only they can judge whether digging is still fun the tenth time.
 
 ## Step 3: city venues and tours
 

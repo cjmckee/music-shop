@@ -1,6 +1,6 @@
 # Rare finds
 
-**Status: built on a branch, waiting for the owner's look at it.** This is step 2 of [what comes next](../next/README.md#step-2-rare-finds). Names, stories, prices and rarities are in `src/content/finds.ts`, the looks in `src/art/finds.ts` and the rules in `src/sim/finds.ts`.
+**Status: live since December 26, 2026.** This is step 2 of [what comes next](../next/README.md#step-2-rare-finds). Names, stories, prices and rarities are in `src/content/finds.ts`, the looks in `src/art/finds.ts` and the rules in `src/sim/finds.ts`.
 
 ## In short
 
