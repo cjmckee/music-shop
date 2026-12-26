@@ -119,7 +119,7 @@ describe('instruments', () => {
     advance(s, 60); expect(give(s, 'dot', 'electric')).toBe(false); collectShow(s); expect(give(s, 'dot', 'electric')).toBe(true);
   });
   it('go back safely when the shop does not sell them yet', () => {
-    const s = newGame(0); s.fame = 740; s.cash = 1e6; openDepartment(s); formBand(s, 'x'); expect(give(s, 'moe', 'tambourine')).toBe(true); const sh = s.depts[1]!.shelves[1]!; expect([sh.open, sh.stock]).toEqual([false, 1]); unlock(s, 1, 1); expect(sh.stock).toBe(4);
+    const s = newGame(0); s.fame = 740; s.cash = 1e6; openDepartment(s); formBand(s, 'x'); expect(give(s, 'moe', 'tambourine')).toBe(true); const sh = s.depts[1]!.shelves[1]!; expect([sh.open, sh.stock]).toEqual([false, 1]); unlock(s, 1, 1); expect(sh.stock).toBe(16);
   });
 });
 

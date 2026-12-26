@@ -2,7 +2,7 @@ import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { BAD_REPAIR, HELP_FAME } from '../content/fame.ts';
 import type { KioskId } from '../content/extras.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, quote, secondVanCost, signCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, kioskOpen, orderSize, quote, secondVanCost, signCost, unitPrice, upgradeCost, vanFree } from './rules.ts';
 import { welcome } from './roster.ts';
 import { deptDef, fameLevel, newDept, type State } from './state.ts';
 
@@ -28,12 +28,13 @@ export function unpack(s: State, dept: number, shelf: number): number {
   return units;
 }
 
-/** Products unlock in order. A new one arrives with three units to get it started. */
+/** Products unlock in order. A new one arrives with a full order, so the shelf does not run empty right away. */
 export function unlock(s: State, dept: number, shelf: number): boolean {
   const d = s.depts[dept], sh = d?.shelves[shelf];
   if (!d || !sh || sh.open || (shelf > 0 && !d.shelves[shelf - 1]!.open)) return false;
-  if (!pay(s, deptDef(d).products[shelf]!.unlock)) return false;
-  sh.open = true; sh.stock += 3;
+  const p = deptDef(d).products[shelf]!;
+  if (!pay(s, p.unlock)) return false;
+  sh.open = true; sh.stock += orderSize(d, p);
   return true;
 }
 

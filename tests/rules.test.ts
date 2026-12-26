@@ -90,6 +90,10 @@ describe('ordering', () => {
     expect([unlock(s, 0, 1), openDepartment(s), upgrade(s, 0, 'window'), order(s, 0, 1)]).toEqual([false, false, false, false]); expect(JSON.stringify(s)).toBe(before);
   });
   it('unlocks products in order', () => { const s = rich(); expect(unlock(s, 0, 2)).toBe(false); expect(unlock(s, 0, 1)).toBe(true); expect(unlock(s, 0, 2)).toBe(true); });
+  it('starts a new product with a full order, bigger deliveries included', () => {
+    const s = rich(); unlock(s, 0, 1); expect(s.depts[0]!.shelves[1]!.stock).toBe(12);
+    upgrade(s, 0, 'shelves'); unlock(s, 0, 2); expect(s.depts[0]!.shelves[2]!.stock).toBe(17);
+  });
   it('applies upgrades and stops at the last level', () => {
     const s = rich(), d = s.depts[0]!, p = deptDef(d).products[0]!; for (let i = 0; i < 5; i++) { upgrade(s, 0, 'van'); upgrade(s, 0, 'shelves'); }
     expect(deliveryTime(d, p)).toBeCloseTo(7.5); expect(orderCost(d, p)).toBe(300); expect(upgradeCost(d, 'van')).toBeNull(); expect(upgrade(s, 0, 'van')).toBe(false);
