@@ -48,14 +48,14 @@ Products, clues, repairs, musicians and goals are in `src/content/shops/`. Each 
 
 | Shop | Cost | Fame Level | Plays constantly, helps | Never helps | 10 minutes, then 3 every 45 | Helps, but ignores the band |
 |---|---|---|---|---|---|---|
-| Percussion | $3,200 | 4 | 22 | 45 | 19 | 23 |
-| Brass | $25,000 | 8 | 76 | 127 | 52 | 81 |
-| Woodwind | $90,000 | 12 | 147 | 222 | 64 | 180 |
-| Keys | $220,000 | 15 | 221 | 322 | 88 | 334 |
-| Electronic | $450,000 | 18 | 287 | 410 | 112 | 738 |
-| Folk | $900,000 | 21 | 379 | 552 | 136 | 1,635 |
-| Orchestra | $1,900,000 | 24 | 449 | 662 | 145 | 3,732 |
-| Everything bought | | | 625 | 936 | 202 | 3,734 |
+| Percussion | $3,200 | 4 | 15 | 25 | 14 | 15 |
+| Brass | $25,000 | 8 | 65 | 105 | 45 | 69 |
+| Woodwind | $90,000 | 12 | 127 | 194 | 58 | 167 |
+| Keys | $220,000 | 15 | 196 | 289 | 76 | 320 |
+| Electronic | $450,000 | 18 | 255 | 378 | 100 | 728 |
+| Folk | $900,000 | 21 | 340 | 517 | 124 | 1,606 |
+| Orchestra | $1,900,000 | 24 | 405 | 602 | 136 | 3,672 |
+| Everything bought | | | 604 | 917 | 190 | 3,673 |
 
 With a band, the level comes up to about 25 minutes before the cash, so neither is a long wait by itself. Without one, fame is a wall from Keys on. This includes everything in [docs/upgrades/README.md](upgrades/README.md). `tests/balance.test.ts` and `tests/pace.test.ts` hold the game to it within 20%. `npx vite-node tools/pace.ts 0` prints when each level is reached and when each shop opens, for one kind of player.
 

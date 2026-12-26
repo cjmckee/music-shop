@@ -200,11 +200,13 @@ Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 9 min | 24 min | **29 min** |
-| Plays constantly, never helps | 17 min | 45 min | **57 min** |
-| 10 minutes, then 3 minutes every 45 | 9 min | 19 min | **26 min** (4.5 h by the clock) |
+| Plays constantly, helps customers | 6 min | 15 min | **23 min** |
+| Plays constantly, never helps | 12 min | 25 min | **44 min** |
+| 10 minutes, then 3 minutes every 45 | 6 min | 14 min | **22 min** (3.8 h by the clock) |
 
-Times are minutes of actual play unless noted. The robots never wait more than about 4 to 7 minutes to buy something new. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 20–50 minutes and the band in 25–60. Constant players should not get the band before about 30 minutes. Players who check in may, because their shop also earns while they are away.
+Every newly unlocked product comes with one full order for free. That makes the first hour faster than it was, on purpose: a new shelf that sold out within minutes felt like it started at 0.
+
+Times are minutes of actual play unless noted. The robots never wait more than about 4 to 7 minutes to buy something new. `tests/balance.test.ts` fails if a change breaks these targets: Percussion in 13–50 minutes and the band in 20–60.
 
 **Watch this:** the wait for the electric guitar is the longest early gap. Check in playtests whether it drags.
 
@@ -250,7 +252,7 @@ Each one ends with something playable and a check-in before the next.
 - First-pass art, basic sounds, saving, export/import
 - Playtest buttons in Settings, included only when built with `VITE_PLAYTEST=1`
 
-**Done when** a new player makes a sale within 30 seconds without instructions, a save survives closing the browser, and the balance script unlocks Percussion within 20–50 minutes of play.
+**Done when** a new player makes a sale within 30 seconds without instructions, a save survives closing the browser, and the balance script unlocks Percussion within 13–50 minutes of play.
 
 ### M2: the band moves in (done)
 
