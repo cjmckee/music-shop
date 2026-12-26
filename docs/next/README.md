@@ -114,7 +114,7 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ### Still to do
 
-- Look again at goals. The owner wants players to follow several at once, for example on a page under the Book, and to be freer in what a goal can be.
+- Look again at goals. The proposal is in [docs/goals](../goals/README.md).
 - The owner plays it for a while. Only they can judge whether digging is still fun the tenth time.
 
 ## Step 3: city venues and tours
