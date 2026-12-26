@@ -34,7 +34,7 @@ Numbers marked **measured** come from the real rules or the robot players. Every
 - The fix only protects from the release that has it. Copies from before still wipe newer saves, so **release step 1 before anything raises `SAVE_VERSION`**.
 - A new version takes over at the next opening, before anything is drawn, also when another tab is still open.
 - The save is asked to be kept from the second visit on, and once a week at most, because Firefox puts the question to the player.
-- Shared links have a picture and a new text, in `index.html`. `npm run icons` draws the picture and the icons.
+- Shared links show a picture and the name, without any text: the owner wants none, so `index.html` has no description either. `npm run icons` draws the picture and the icons.
 - **Still to do after release:** try it on a real Android phone and a real iPhone.
 
 ### Fix this first: an old copy can wipe a newer save

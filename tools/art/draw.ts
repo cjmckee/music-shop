@@ -1,6 +1,6 @@
 import '@fontsource/jersey-10/latin-400.css';
 import { building } from '../../src/art/buildings.ts';
-import { INK } from '../../src/art/draw.ts';
+import { INK, sprite } from '../../src/art/draw.ts';
 import { art } from '../../src/art/sprites.ts';
 import { DEPARTMENTS } from '../../src/content/departments.ts';
 import { Crowd } from '../../src/scene/crowd.ts';
@@ -18,12 +18,20 @@ function canvas(w: number, h: number, scale: number) {
   return { c, g, w: Math.ceil(w / scale), h: Math.ceil(h / scale) };
 }
 
-/** The guitar shop from close by, with the cat in its window. scale: a whole number, to keep the pixels sharp. ground: rows of pavement and road below it. */
+/** Only in the logo: it says that this is a shop. */
+const register = () => sprite(24, 24, p => {
+  // the display, with a dollar sign of 3 x 7
+  p.r(8, 1, 11, 9, '#2a9d97'); p.r(9, 2, 9, 7, '#fff6b0'); for (const [x, y, w] of [[13, 2, 1], [12, 3, 3], [12, 4, 1], [12, 5, 3], [14, 6, 1], [12, 7, 3], [13, 8, 1]] as const) p.r(x, y, w, 1, '#13724a');
+  p.r(5, 10, 15, 7, '#38c7c0'); p.r(5, 10, 15, 1, '#8ff0e8'); for (const y of [12, 14]) for (const x of [7, 10, 13]) p.r(x, y, 2, 1, '#fff'); p.r(16, 12, 3, 3, '#ff6a5a');
+  p.r(3, 17, 19, 5, '#2a9d97'); p.r(4, 18, 17, 3, '#38c7c0'); p.r(10, 19, 5, 1, '#ffc53d');
+});
+
+/** The guitar shop from close by, with a tuba, the cat and the till in its window. scale: a whole number, to keep the pixels sharp. ground: rows of pavement and road below it. */
 function icon(size: number, scale: number, ground: number) {
   const { c, g, w, h } = canvas(size, size, scale), gy = h - ground, x = Math.round((w - 160) / 2), d = DEPARTMENTS[0]!, sky = ['#5cc4f5', '#7dd3f8', '#a2e2fa', '#c8f0fb'];
   sky.forEach((color, i) => { g.fillStyle = color; g.fillRect(0, Math.floor(gy * i / 4), w, Math.ceil(gy / 4) + 1); });
   g.fillStyle = '#4a4468'; g.fillRect(0, gy, w, ground); g.fillStyle = '#c9c3dd'; g.fillRect(0, gy, w, 8); g.fillStyle = '#8d88a5'; g.fillRect(0, gy + 6, w, 2);
-  g.drawImage(building(d.id, d.colors), x, gy - 230); g.drawImage(art('cat'), x + 56, gy - 47, 48, 48);
+  g.drawImage(building(d.id, d.colors), x, gy - 230); for (const [a, at] of [[art('tuba'), 13], [art('cat'), 51], [register(), 95]] as const) g.drawImage(a, x + at, gy - 47, 48, 48);
   return c;
 }
 
