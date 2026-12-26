@@ -114,7 +114,7 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ### Still to do
 
-- Look again at goals: done, and waits for its release. See [docs/goals](../goals/README.md).
+- Look again at goals: done, and live since December 26, 2026. See [docs/goals](../goals/README.md).
 - The owner plays it for a while. Only they can judge whether digging is still fun the tenth time.
 
 ## Step 3: city venues and tours

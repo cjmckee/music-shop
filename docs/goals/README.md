@@ -1,6 +1,6 @@
 # Goals page
 
-**Status: built on the branch, waits for its release.** The texts are in `src/content/asks.ts`, the rules in `src/sim/board.ts` and the screens in `src/ui/board.tsx`.
+**Status: live since December 26, 2026.** The texts are in `src/content/asks.ts`, the rules in `src/sim/board.ts` and the screens in `src/ui/board.tsx`.
 
 Decided by the owner: the guided goals stay as they are, side goals refill when done, requests wait for the player, both pay cash and fame, and the page lives in the Book tab. A new side goal takes three hours, and the texts stay. Every goal shows what it pays and how far along it is in one format.
 
