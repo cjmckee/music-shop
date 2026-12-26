@@ -4,10 +4,12 @@ import {
 import { DEPARTMENTS } from '../content/departments.ts';
 import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
+import { FIND, FOUND, RARITY, type Table } from '../content/finds.ts';
 import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
+import { flyer } from './finds.ts';
 import { extraCost } from './rules.ts';
 import { arrive, welcome } from './roster.ts';
 import { fameLevel, type BandMember, type BandState, type State } from './state.ts';
@@ -40,8 +42,8 @@ export const setlist = (b: BandState) => b.songs.slice(0, b.slots);
 const shopOf = (id: string) => DEPARTMENTS.findIndex(d => d.products.some(p => p.id == MEMBERS[id]!.plays));
 export const canPlay = (id: string, product: string) => DEPARTMENTS[shopOf(id)]!.products.some(p => p.id == product);
 
-/** What one person adds, before the setlist and quirks. */
-export const memberSound = (m: BandMember) => m.skill + m.grade + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
+/** What one person adds, before the setlist and quirks. A find counts by how rare it is. */
+export const memberSound = (m: BandMember) => m.skill + (m.grade == FOUND ? RARITY[FIND[m.product]!.rarity].sound : m.grade) + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
 
 export function sound(b: BandState, crowd = 0): number {
   const on = onStage(b);
@@ -77,7 +79,7 @@ export function play(s: State, venue: string): boolean {
   return true;
 }
 
-export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null }
+export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null }
 
 /** Everything a show brings is given here, so nothing is missed while away. */
 export function collectShow(s: State): ShowResult | null {
@@ -95,7 +97,7 @@ export function collectShow(s: State): ShowResult | null {
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
   s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; if (found) b.genres.push(found.id);
-  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found };
+  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found, flyer: flyer(s, venue.id, stars) };
 }
 
 // ---- Songs ----
@@ -158,20 +160,26 @@ export const canChange = (b: BandState | null): b is BandState => !!b && !b.show
 /** The shelf a product comes from, open or not. */
 const shelfOf = (s: State, id: string, product: string) => { const i = shopOf(id); return s.depts[i]?.shelves[DEPARTMENTS[i]!.products.findIndex(p => p.id == product)]; };
 
-/** What someone could play instead of what they hold: anything in stock at their own shop that differs from it. held: the one a customer is being offered. */
+/** What someone could play instead of what they hold: anything in stock at their own shop that differs from it, the one they put down for a find, and finds of theirs. held: the one a customer is being offered. */
 export function choices(s: State, id: string, held: string | null = null): { product: string; grade: number }[] {
   const m = find(s.band, id), shop = m && s.depts[shopOf(id)];
   if (!m || !shop) return [];
-  return shop.shelves.flatMap((sh, i) => { const product = DEPARTMENTS[shopOf(id)]!.products[i]!.id; return sh.open && sh.stock > (product == held ? 1 : 0) && (product != m.product || sh.grade != m.grade) ? [{ product, grade: sh.grade }] : []; });
+  return shop.shelves.flatMap((sh, i) => { const product = DEPARTMENTS[shopOf(id)]!.products[i]!.id, own = m.spare?.product == product ? m.spare.grade : -1, sold = sh.open && sh.stock > (product == held ? 1 : 0) ? sh.grade : -1, grade = Math.max(own, sold);
+    return [...(grade >= 0 && (product != m.product || grade != m.grade) ? [{ product, grade }] : []), ...(s.finds.owned.includes(product) && (product != m.product || m.grade != FOUND) ? [{ product, grade: FOUND }] : [])]; });
 }
 
-/** Takes one from the shelf, and the old one goes back in its place. */
-export function give(s: State, id: string, product: string, held: string | null = null): boolean {
-  const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product);
+/** They play what they had before the find again. */
+export function putBack(m: BandMember): void { Object.assign(m, m.spare); delete m.spare; }
+
+/** Takes one from the shelf, and the old one goes back in its place. A find is never on a shelf: whoever takes one keeps their own for later. */
+export function give(s: State, id: string, product: string, grade: number, held: string | null = null): boolean {
+  const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product && c.grade == grade);
   if (!canChange(b) || !m || !c) return false;
-  const before = memberSound(m), old = shelfOf(s, id, m.product);
-  shelfOf(s, id, product)!.stock--; if (old) old.stock++;
-  m.product = product; m.grade = c.grade; if (memberSound(m) > before) b.stats.gifts++;
+  const before = memberSound(m);
+  if (grade == FOUND) { m.spare ??= { product: m.product, grade: m.grade }; s.finds.windows = s.finds.windows.filter(p => p != product); m.product = product; m.grade = grade; }
+  else if (m.spare?.product == product && m.spare.grade == grade) putBack(m);
+  else { const old = shelfOf(s, id, (m.spare ?? m).product); shelfOf(s, id, product)!.stock--; if (old) old.stock++; delete m.spare; m.product = product; m.grade = grade; }
+  if (memberSound(m) > before) b.stats.gifts++;
   return true;
 }
 
@@ -200,10 +208,10 @@ export function trade(s: State, one: string, other: string): boolean {
 export const genresFor = (s: State): Genre[] => { const sold = s.depts.flatMap((_, i) => DEPARTMENTS[i]!.products.map(p => p.id)); return GENRES.filter(g => g.plays.every(p => sold.includes(p))).reverse(); };
 
 export interface Part { id: string; product: string; grade: number }
-/** The best of this product someone could play now: from their shelf, or already in their hands. */
+/** The best of this product someone could play now: from their shelf, already in their hands, or a find that is not in a window. */
 export function partFor(s: State, product: string, held: string | null = null): Part | null {
   const m = s.band?.members.find(m => canPlay(m.id, product)); if (!m) return null;
-  const grades = [...(m.product == product ? [m.grade] : []), ...choices(s, m.id, held).filter(c => c.product == product).map(c => c.grade)];
+  const grades = [...(m.product == product ? [m.grade] : []), ...choices(s, m.id, held).filter(c => c.product == product && !(c.grade == FOUND && s.finds.windows.includes(product))).map(c => c.grade)];
   return grades.length ? { id: m.id, product, grade: Math.max(...grades) } : null;
 }
 
@@ -217,7 +225,7 @@ export function lineup(s: State, genre: Genre | null, held: string | null = null
   if (parts.length < (genre?.plays.length ?? 0) || parts.length > b.spots) return null;
   const as = (ps: Part[]): BandState => ({ ...b, members: ps.map(p => ({ ...find(b, p.id)!, ...p, stage: true })) });
   while (parts.length < b.spots) {
-    const more = b.members.filter(m => !parts.some(p => p.id == m.id)).flatMap(m => [m.product, ...choices(s, m.id, held).map(c => c.product)].map(p => partFor(s, p, held)!))
+    const more = b.members.filter(m => !parts.some(p => p.id == m.id)).flatMap(m => [m.product, ...choices(s, m.id, held).map(c => c.product)].flatMap(p => partFor(s, p, held) ?? []))
       .map(p => ({ p, band: as([...parts, p]) })).filter(x => !genre || playing(x.band) == genre).map(x => ({ p: x.p, sound: sound(x.band, crowd) })).sort((x, y) => y.sound - x.sound)[0];
     if (!more) break; parts.push(more.p);
   }
@@ -227,7 +235,7 @@ export function lineup(s: State, genre: Genre | null, held: string | null = null
 /** Puts these people on stage with these instruments, and everyone else on the sofa. */
 export function arrange(s: State, parts: Part[] | null, held: string | null = null): boolean {
   const b = s.band; if (!canChange(b) || !parts?.length) return false;
-  for (const p of parts) { const m = find(b, p.id)!; if (m.product != p.product || m.grade != p.grade) give(s, p.id, p.product, held); }
+  for (const p of parts) { const m = find(b, p.id)!; if (m.product != p.product || m.grade != p.grade) give(s, p.id, p.product, p.grade, held); }
   for (const m of b.members) m.stage = parts.some(p => p.id == m.id);
   return true;
 }

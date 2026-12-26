@@ -2,6 +2,7 @@ import { CAST, MAX_SKILL } from '../content/band.ts';
 import { DEPARTMENTS, type Product } from '../content/departments.ts';
 import { KIOSK, KIOSK_GROWTH, KIOSK_SHOPS, SNACK_TIP, type Extra, type KioskId } from '../content/extras.ts';
 import { FAME_SPEED, HELP_PRICE } from '../content/fame.ts';
+import { FIND, RARITY } from '../content/finds.ts';
 import { RUSH_SPEED } from '../content/venues.ts';
 import { BOOST_SPEED } from '../content/visitors.ts';
 import { GRADE_GROWTH, GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
@@ -30,8 +31,10 @@ export const vanFree = (d: DeptState) => d.orders.length < d.vans;
 /** What is on its way to a shelf. */
 export const comingTo = (d: DeptState, shelf: number) => d.orders.find(o => o.shelf == shelf);
 export const deliveryTime = (d: DeptState, p: Product) => p.delivery * (1 - 0.1 * d.upgrades.van);
+/** How much faster a shop sells because of the find in its window. */
+export const windowSpeed = (s: State, d: DeptState) => { const on = s.finds.windows.length ? s.finds.windows.find(p => deptDef(d).products.some(x => x.id == p)) : null; return on ? RARITY[FIND[on]!.rarity].window / 100 : 0; };
 /** Sales per second while in stock. */
-export const saleRate = (s: State, d: DeptState, p: Product) => (s.boost > 0 ? BOOST_SPEED : 1) * (s.band?.rush?.products.includes(p.id) ? RUSH_SPEED : 1) * (1 + FAME_SPEED * (fameLevel(s.fame) - 1)) * (1 + 0.1 * d.upgrades.window) / p.interval;
+export const saleRate = (s: State, d: DeptState, p: Product) => (s.boost > 0 ? BOOST_SPEED : 1) * (s.band?.rush?.products.includes(p.id) ? RUSH_SPEED : 1) * (1 + FAME_SPEED * (fameLevel(s.fame) - 1)) * (1 + 0.1 * d.upgrades.window) * (1 + windowSpeed(s, d)) / p.interval;
 
 export function upgradeCost(d: DeptState, id: UpgradeId): number | null {
   const level = d.upgrades[id];

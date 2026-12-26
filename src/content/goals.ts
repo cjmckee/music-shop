@@ -1,6 +1,7 @@
 // One goal is shown at a time. The list is the tutorial first and a source of rewards later.
 // 'count' goals start counting when they appear. The others look at the shop, so work already done counts.
 
+import { FINDS } from './finds.ts';
 import { GENRES } from './genres.ts';
 import { SHOPS } from './shops.ts';
 
@@ -21,7 +22,11 @@ export type GoalTest =
   /** A second van in this many shops. */
   | { kind: 'vans'; n: number }
   /** Anything from the kiosk. */
-  | { kind: 'kiosk' };
+  | { kind: 'kiosk' }
+  /** This many rare finds. */
+  | { kind: 'finds'; n: number }
+  /** One of them in a shop window. */
+  | { kind: 'onShow' };
 
 export interface Goal {
   text: string;
@@ -31,6 +36,7 @@ export interface Goal {
   fame: number;
 }
 
+const FLYER = 'The band brings home a flyer from shows with 4 or 5 stars.';
 const HELP = 'Tap a customer with a speech bubble, then pick what they are describing.';
 
 // Saves remember a goal by its position. Add new ones at the end, or shift old saves in src/sim/save.ts.
@@ -71,6 +77,10 @@ export const GOALS: Goal[] = [
   { text: 'Buy 30 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 30 }, cash: 8000, fame: 100 },
   { text: 'Raise the tuba to Pro', hint: 'Tap a shelf in Brass, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'tuba', grade: 2 }, cash: 10000, fame: 150 },
   ...SHOPS.flatMap(s => s.goals),
+  { text: 'Find something at the flea market', hint: FLYER, test: { kind: 'finds', n: 1 }, cash: 2000000, fame: 15000 },
+  { text: 'Put a find in a shop window', hint: 'Open the Book, then tap something you found.', test: { kind: 'onShow' }, cash: 2000000, fame: 15000 },
+  { text: 'Find 12 things for the Book', hint: FLYER, test: { kind: 'finds', n: 12 }, cash: 5000000, fame: 30000 },
+  { text: `Find all ${FINDS.length} things for the Book`, hint: FLYER, test: { kind: 'finds', n: FINDS.length }, cash: 20000000, fame: 100000 },
 ];
 
 /** The noise in the garage takes over the shop's goal bar until the band has a name. Paid at once. */

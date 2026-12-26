@@ -1,5 +1,7 @@
 import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, NIGHT, NIGHT_DARK, PEARL, PEARL_DARK, sprite, type Pen } from './draw.ts';
 import { SIGNED } from '../content/grades.ts';
+import { FOUND } from '../content/finds.ts';
+import { FIND_LOOK, MARKET_ART } from './finds.ts';
 import { SHOP_ART, type Finish } from './shops.ts';
 
 // Every product needs an entry here with the same id. All are 24 x 24.
@@ -63,7 +65,7 @@ const ART = {
   /** Concert hall: a gold dome over red curtains. */
   concert: (p: Pen) => { p.e(12, 9, 8, 6, GOLD); p.e(9.5, 7, 2, 2, '#fff0a8'); p.r(11, 1, 2, 3, GOLD); p.r(2, 9, 20, 13, '#fff1d0'); p.r(1, 9, 22, 2, '#d99a1f'); p.r(6, 12, 12, 9, '#7a1f35'); p.r(6, 12, 3, 9, '#e8344e'); p.r(15, 12, 3, 9, '#e8344e'); p.r(6, 12, 12, 2, '#e8344e'); p.r(9, 19, 6, 2, '#ffe08a'); for (const x of [3, 19]) p.r(x, 12, 2, 9, '#d9c08a'); p.r(1, 21, 22, 1, '#b8b2cc'); },
 } as const;
-const LATER: Record<string, (p: Pen) => void> = Object.assign({}, ...Object.values(SHOP_ART).map(a => a.sprites));
+const LATER: Record<string, (p: Pen) => void> = Object.assign({}, MARKET_ART, ...Object.values(SHOP_ART).map(a => a.sprites));
 export const hasArt = (id: string) => id in ART || id in LATER;
 
 export type SpriteId = keyof typeof ART;
@@ -110,7 +112,7 @@ const SIGNED_PAINT: Record<string, string[]> = {
 };
 export const canBeSigned = (id: string) => SIGNED_PAINT[id]?.length == FINISH[id]!.from.length;
 /** The colors that take the place of a product's own at this grade. */
-export const paintOf = (id: string, grade: number): string[] => { const f = FINISH[id]!; return !grade ? f.from : grade == SIGNED ? SIGNED_PAINT[id]! : f.to[grade - 1]!; };
+export const paintOf = (id: string, grade: number): string[] => { const f = FINISH[id]!; return !grade ? f.from : grade == FOUND ? FIND_LOOK[id]!.paint : grade == SIGNED ? SIGNED_PAINT[id]! : f.to[grade - 1]!; };
 /** A gold star in the corner, and a scribble in white. */
 const signature = (p: Pen, [x, y]: [number, number]) => { for (const [i, up] of [0, 1, 0, 1, 1].entries()) p.r(x - 2 + i, y - up, 1, 1, '#fff'); [[3, 1], [3, 1], [0, 7], [1, 5], [2, 3], [1, 5], [1, 2], [4, 2]].forEach(([a = 0, w = 0], i) => p.r(16 + a, (i < 7 ? 15 + i : 21), w, 1, GOLD)); };
 
@@ -126,7 +128,7 @@ export function art(id: string, grade = 0): HTMLCanvasElement {
   const key = id + grade; let c = cache.get(key);
   if (!c) {
     const draw = ART[id as SpriteId] ?? LATER[id]; if (!draw) throw new Error(`No sprite called ${id}`);
-    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); if (grade == SIGNED) signature(p, FINISH[id]!.stars[0]!); }));
+    cache.set(key, c = sprite(24, 24, p => { draw(repaint(p, id, grade)); if (grade == 3) for (const [x, y] of FINISH[id]?.stars ?? []) p.r(x, y, 1, 1, GOLD); if (grade == SIGNED) signature(p, FINISH[id]!.stars[0]!); if (grade == FOUND) FIND_LOOK[id]!.detail?.(p); }));
   }
   return c;
 }

@@ -1,6 +1,7 @@
 import { MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
+import { FIND, FOUND, TABLES } from '../content/finds.ts';
 import { GENRE } from '../content/genres.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
@@ -9,7 +10,7 @@ import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { canPlay, cleanName, sortSongs } from './band.ts';
 import { welcome } from './roster.ts';
-import { newGame, SAVE_VERSION, type BandMember, type BandState, type State } from './state.ts';
+import { newGame, SAVE_VERSION, type BandMember, type BandState, type FindsState, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
@@ -49,6 +50,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   11: old => ({ ...old, v: 12, goal: later(old.goal, 42) }),
   // 13: genres, with a goal for the band to find one in sixth place, five in thirteenth, and all of them at the end
   12: old => ({ ...old, v: 13, band: old.band && { ...old.band, genres: [], goal: [5, 12].reduce((n, at) => n >= at ? n + 1 : n, old.band.goal) } }),
+  // 14: rare finds
+  13: old => ({ ...old, v: 14, finds: { owned: [], windows: [], market: null } }),
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -68,13 +71,14 @@ const best = (product: string) => isFavorite(product) ? SIGNED : MAX_GRADE;
 const levels = <Id extends string>(all: Extra<Id>[], v: any) => Object.fromEntries(all.map(x => [x.id, whole(v?.[x.id], 0, x.levels)])) as Record<Id, number>;
 
 /** Every field is checked, and the stage is never too full. Null if nobody in it is known. */
-function parseBand(b: any): BandState | null {
+function parseBand(b: any, finds: FindsState): BandState | null {
   if (!b || typeof b != 'object') return null;
   const spots = whole(b.spots, FIRST_SPOTS, MAX_SPOTS), members: BandMember[] = [];
   for (const m of list(b.members)) {
     if (typeof m?.id != 'string' || !Object.hasOwn(MEMBERS, m.id) || members.some(x => x.id == m.id)) continue;
     const def = MEMBERS[m.id]!, product = canPlay(m.id, m.product) ? m.product : def.plays, on = !!m.stage && members.filter(x => x.stage).length < spots;
-    members.push({ id: m.id, skill: whole(m.skill, def.skill, MAX_SKILL), practice: num(m.practice), product, grade: whole(m.grade, 0, best(product)), stage: on });
+    const has = (x: any) => { const product = canPlay(m.id, x?.product) ? x.product : def.plays; return { product, grade: whole(x?.grade, 0, best(product)) }; }, playsFind = m.grade == FOUND && product == m.product && finds.owned.includes(product);
+    members.push({ id: m.id, skill: whole(m.skill, def.skill, MAX_SKILL), practice: num(m.practice), ...(playsFind ? { product, grade: FOUND, spare: has(m.spare) } : has(m.grade == FOUND ? m.spare : m)), stage: on });
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
@@ -91,6 +95,12 @@ function parseBand(b: any): BandState | null {
   };
 }
 
+/** Only finds that are owned can be anywhere, and there is one window for each shop. */
+function parseFinds(f: any): FindsState {
+  const owned = unique(f?.owned, FIND), shop = (p: string) => DEPARTMENTS.findIndex(d => d.products.some(x => x.id == p));
+  return { owned, windows: unique(f?.windows, FIND).filter((p, i, all) => owned.includes(p) && all.findIndex(q => shop(q) == shop(p)) == i), market: TABLES.find(t => t.id == f?.market)?.id ?? null };
+}
+
 /** Made by a newer version of the game than this one, so it must never be written over. More shops than there are here count too: some were once added without raising the version. */
 export function isNewer(raw: unknown): boolean {
   const d = raw as any; if (!d || typeof d != 'object') return false;
@@ -105,8 +115,11 @@ export function parseSave(raw: unknown): State | null {
   const base = newGame(num(d.seen)), stats = (x: any) => Object.fromEntries(Object.keys(base.stats).map(k => [k, num(x?.[k])])) as unknown as State['stats'];
   // departments are kept in street order, so entry i must be department i
   if (d.depts.length > DEPARTMENTS.length || d.depts.some((x: any, i: number) => x?.id != DEPARTMENTS[i]!.id || !Array.isArray(x.shelves))) return null;
+  const finds = parseFinds(d.finds), band = parseBand(d.band, finds);
+  // in two places at once: whoever plays it keeps it
+  finds.windows = finds.windows.filter(p => !band?.members.some(m => m.grade == FOUND && m.product == p));
   const s: State = {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band: parseBand(d.band), kiosk: levels(KIOSK, d.kiosk), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {

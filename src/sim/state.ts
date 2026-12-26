@@ -3,7 +3,7 @@ import { NO_KIOSK, type GearId, type KioskId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export interface ShelfState {
   open: boolean;
@@ -42,7 +42,11 @@ export interface Stats { helped: number; missed: number; ordered: number; unpack
 /** Anything that runs in the background. At 0 it waits until the player collects it. */
 export interface Timer { total: number; left: number }
 
-export interface BandMember { id: string; skill: number; practice: number; product: string; grade: number; stage: boolean }
+/** spare: the instrument from the shop they put down while they play a find. */
+export interface BandMember { id: string; skill: number; practice: number; product: string; /** FOUND for a find. */ grade: number; stage: boolean; spare?: { product: string; grade: number } }
+
+/** Rare finds are known by the product they are. A find that is with nobody and in no window is only in the Book. */
+export interface FindsState { /** In the order they were found. */ owned: string[]; /** On show, one for each shop at most. */ windows: string[]; /** The table that is in town. */ market: string | null }
 
 export interface BandState {
   name: string;
@@ -81,6 +85,7 @@ export interface State {
   band: BandState | null;
   /** Levels of what was bought at the kiosk. */
   kiosk: Record<KioskId, number>;
+  finds: FindsState;
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
@@ -97,7 +102,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null }, seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;
