@@ -20,12 +20,12 @@ import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
 import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
-import { fromCode, toCode } from '../sim/save.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
 import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
-import { update } from '../update.ts';
+import { CopyCode, PasteCode } from './home.tsx';
+import { addHome, askHome } from '../offline/home.ts';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
@@ -161,21 +161,18 @@ function Music() {
 }
 
 export function SettingsSheet() {
-  const [code, setCode] = useState(''), [mine, setMine] = useState(''), [sure, setSure] = useState<'load' | 'reset' | null>(null), box = useRef<HTMLTextAreaElement>(null);
-  const copy = async () => { const c = toCode(state); setMine(c); try { await navigator.clipboard.writeText(c); toast('Save code copied.'); } catch { setTimeout(() => box.current?.select()); toast('Select the code and copy it.'); } };
-  const loaded = code.trim() ? fromCode(code) : null;
+  const [sure, setSure] = useState(false), home = addHome();
   return <><Title>Settings</Title>
     <div class="volumes"><Volume name="Sound" of="sound" after={() => { wake(); sfx.coin(); }} /><Volume name="Music" of="music" after={wakeMusic} /></div>
     <Music />
+    {home && <button class="btn gold wide" onClick={() => home == 'ask' ? askHome() : open({ kind: 'home' })}>Add to home screen</button>}
     {!ui.saving && <p class="warn">This browser is not letting the game save. Copy a save code.</p>}
     <h3>Move to another device</h3>
-    <button class="btn wide" onClick={copy}>Copy save code</button>{mine && <textarea ref={box} readOnly rows={3} value={mine} aria-label="Your save code" />}
-    <textarea id="code" rows={3} value={code} placeholder="Paste a save code" aria-label="Paste a save code" onInput={e => { setCode(e.currentTarget.value); setSure(null); }} />
-    {code.trim() && (loaded == 'newer' ? <><p class="warn">That code is from a newer version.</p><button class="btn wide" onClick={update}>Update</button></> : loaded ? sure == 'load' ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button> : <button class="btn gold wide" onClick={() => setSure('load')}>Load shop with {money(loaded.cash)}</button> : <p class="warn">That code is not complete.</p>)}
+    <CopyCode /><PasteCode sure />
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
       <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
       <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button></div>
       <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
-    <h3>Start over</h3>{sure == 'reset' ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure('reset')}>Delete my shop</button>}
+    <h3>Start over</h3>{sure ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure(true)}>Delete my shop</button>}
   </>;
 }

@@ -1,4 +1,4 @@
-:root{color-scheme:light;--ink:#2b2140;--soft:#5f5578;--line:#2b2140;--card:#fff;--tint:#eef4ff;--go:#1f9d63;--god:#13724a;--hot:#ff6a5a;--gold:#ffc53d;--cash:#13724a;--fame:#7a3fd0;--page:#2f9fd8;--px:"Jersey 10",Impact,"Arial Narrow",sans-serif}
+:root{color-scheme:light;--ink:#2b2140;--soft:#5f5578;--line:#2b2140;--card:#fff;--tint:#eef4ff;--go:#1f9d63;--god:#13724a;--hot:#ff6a5a;--gold:#ffc53d;--cash:#13724a;--fame:#7a3fd0;--page:#2f9fd8;--high:env(safe-area-inset-top,0px);--low:env(safe-area-inset-bottom,0px);--px:"Jersey 10",Impact,"Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -184,3 +184,11 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .credit{font-size:14px;color:var(--soft);text-align:center;text-wrap:balance}
 /* taller to a finger than it looks, without spreading the lines */
 .credit a{position:relative;padding:13px 4px;margin:0 -4px;color:inherit;white-space:nowrap}
+
+/* home screen: clear of the notch above and the home bar below */
+#hud{padding-top:calc(6px + var(--high))}
+#toast{top:calc(68px + var(--high))}
+#sheet{border-bottom:var(--low) solid var(--card)}
+#tabs button{padding-bottom:var(--low);min-height:calc(48px + var(--low))}
+#game:not(.has-tabs) #goal{padding-bottom:calc(6px + var(--low));min-height:calc(58px + var(--low))}
+.steps{display:grid;gap:8px;margin:0;padding:0;list-style:none}.steps .row{grid-template-columns:40px minmax(0,1fr)}

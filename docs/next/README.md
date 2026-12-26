@@ -1,12 +1,12 @@
 # What comes next: offline, rare finds, tours
 
-**Status: a plan. Nothing here is built.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
+**Status: step 1 is built and waits for its release. Steps 2 and 3 are a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
 
 Three steps, in this order. **Each one is finished, checked by the owner and released before the next one starts.**
 
 | Step | What the player gets | Size | Waiting on the owner |
 |---|---|---|---|
-| [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | The web address and the name |
+| [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A yes to release, then a try on real phones |
 | [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab, the Collector | Medium | Approval of screens and texts |
 | [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | Approval of screens and texts |
 
@@ -27,6 +27,15 @@ Numbers marked **measured** come from the real rules or the robot players. Every
 - Before asking for a release: `npm run typecheck`, `npm test`, `npm run e2e` on both phone sizes, and `npx vite-node tools/pace.ts 0`. After it: open the live game with a save from the version before.
 
 ## Step 1: home screen and offline
+
+**Built.** The owner decided: the name is **Music Alley**, the address stays `cjmckee.github.io/music-shop`, and music needs a connection. What differs from the text below:
+
+- A save with more shops than this copy knows counts as newer too. Five shops were once added without raising `SAVE_VERSION`. A test now fails when shops, products, musicians, venues, genres or extras are added without raising it.
+- The fix only protects from the release that has it. Copies from before still wipe newer saves, so **release step 1 before anything raises `SAVE_VERSION`**.
+- A new version takes over at the next opening, before anything is drawn, also when another tab is still open.
+- The save is asked to be kept from the second visit on, and once a week at most, because Firefox puts the question to the player.
+- Shared links have a picture and a new text, in `index.html`. `npm run icons` draws the picture and the icons.
+- **Still to do after release:** try it on a real Android phone and a real iPhone.
 
 ### Fix this first: an old copy can wipe a newer save
 
@@ -233,13 +242,8 @@ Proposed. The old plan had 30 minutes for the shortest, but that is now shorter 
 
 | Question | Before | Suggested |
 |---|---|---|
-| Own domain, or stay at the current address? | Releasing step 1 | Own domain, if the game will be shared widely |
-| Is "Music Shop" the final name? | Releasing step 1 | Decide now. It goes under the icon |
-| Is it fine that music needs a connection? | Building step 1 | Yes |
 | 24 finds, without conditions or repairs? | Step 2 screens | Yes |
 | Tours of 2, 8 and 24 hours? | Step 3 screens | Yes |
-
-The first part of step 1, the fix for old copies, needs none of these answers.
 
 ## After this
 

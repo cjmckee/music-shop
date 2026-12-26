@@ -1,6 +1,6 @@
-# Music Shop: game plan
+# Music Alley: game plan
 
-*Working title. Status: Milestones 1 and 2, the shop and the band, are done. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
+*Status: Milestones 1 and 2, the shop and the band, are done. The mockup in `docs/mockup/` is throwaway code: use it as the reference for look and feel only.*
 
 You run a small instrument shop. You stock it, help customers and build more shops along the street. Once the shop has a name for itself, a couple of regulars start a band in your garage. From then on the shop pays for the band, and the band's fame brings people to the shop.
 
@@ -217,7 +217,7 @@ Times are minutes of actual play unless noted. The robots never wait more than a
 - **Content lives in data files.** Adding a product, venue, member or upgrade means adding an entry.
 - **Saves have a version number** with migrations, so updates never wipe progress. Turning the device clock back gives zero progress.
 - **Sprites are drawn at a small fixed size** and scaled by whole numbers to stay crisp. Characters combine body, hair, outfit and instrument layers.
-- **Installable** to the home screen and playable offline. Not built yet: it is step 1 in [docs/next/README.md](next/README.md).
+- **Installable** to the home screen and playable offline. Built, as step 1 in [docs/next/README.md](next/README.md).
 - **Checks:** unit tests for the simulation, a balance script that reports unlock times, and a browser test at phone size.
 
 ```

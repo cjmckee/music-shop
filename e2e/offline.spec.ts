@@ -1,0 +1,152 @@
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join } from 'node:path';
+import { test as base, expect, type Page } from '@playwright/test';
+import { build } from 'vite';
+import { toCode } from '../src/sim/save.ts';
+import { newGame, SAVE_VERSION, type State } from '../src/sim/state.ts';
+
+// The game as players get it: kept on the phone, updated between two visits, and with an icon. The other tests use the
+// playtest build, which has none of this. Here each version is really built, and served from a folder as on GitHub Pages.
+
+const SAVE = 'music-shop-save', TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+type Build = 'now' | 'next' | 'gone';
+interface Site { url: string; /** What is live. null: no connection. */ live: Build | null }
+
+/** The next version writes saves this one cannot read, as step 2 of the plan will. */
+const next = { name: 'next', enforce: 'pre' as const, transform(code: string, id: string) {
+  if (id.endsWith('sim/state.ts')) return code.replace(`SAVE_VERSION = ${SAVE_VERSION}`, `SAVE_VERSION = ${SAVE_VERSION + 1}`);
+  if (id.endsWith('sim/save.ts')) return code.replace('= {\n', `= {\n  ${SAVE_VERSION}: old => ({ ...old, v: ${SAVE_VERSION + 1} }),\n`);
+  if (id.endsWith('ui/App.tsx')) return code.replace('<header id="hud">', '<header id="hud" data-next>');
+} };
+
+const test = base.extend<{ site: Site }, { builds: string }>({
+  builds: [async ({}, use, info) => {
+    const root = join(info.project.outputDir, `builds-${info.workerIndex}`);
+    for (const name of ['now', 'next', 'gone'] as Build[]) {
+      if (name == 'gone') process.env.REMOVE_WORKER = '1';
+      await build({ logLevel: 'error', plugins: name == 'next' ? [next] : [], build: { outDir: join(root, name), emptyOutDir: true } });
+      delete process.env.REMOVE_WORKER;
+    }
+    await use(root);
+  }, { scope: 'worker', timeout: 60_000 }],
+  site: async ({ builds }, use) => {
+    const site: Site = { url: '', live: 'now' };
+    const server: Server = createServer((q, a) => {
+      if (!site.live) return void q.socket.destroy();
+      const path = new URL(q.url!, 'http://x').pathname.replace(/^\/music-shop\//, '') || 'index.html', file = join(builds, site.live, path);
+      if (!existsSync(file) || !statSync(file).isFile()) { a.writeHead(404); return void a.end(); }
+      const size = statSync(file).size, part = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? ''), from = +(part?.[1] ?? 0), to = part?.[2] ? +part[2] : size - 1;
+      // ten minutes in the browser's own cache, as on GitHub Pages
+      a.writeHead(part ? 206 : 200, { 'content-type': TYPES[extname(file)] ?? 'text/plain', 'cache-control': 'max-age=600', 'accept-ranges': 'bytes', 'content-length': to - from + 1, ...part && { 'content-range': `bytes ${from}-${to}/${size}` } });
+      createReadStream(file, { start: from, end: to }).pipe(a);
+    });
+    await new Promise<void>(done => server.listen(0, done));
+    site.url = `http://localhost:${(server.address() as AddressInfo).port}/music-shop/`;
+    await use(site); server.closeAllConnections(); server.close();
+  },
+});
+test.beforeEach(({}, info) => { test.skip(info.project.name != 'phone', 'the same at every size'); });
+
+const cash = (page: Page) => page.locator('#cash'), update = (page: Page) => page.getByRole('button', { name: 'Update' }), isNext = (page: Page) => page.locator('#hud[data-next]');
+const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!) as State, SAVE);
+/** Resolves when the game is on the phone. */
+const kept = (page: Page) => page.evaluate(async () => { await navigator.serviceWorker.ready; });
+const waiting = (page: Page) => expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 10_000 }).toBe(true);
+const caches_ = (page: Page) => page.evaluate(async () => { const all: string[] = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) all.push(n + ' ' + new URL(r.url).pathname); return all; });
+async function play(page: Page, site: Site, change: (s: State) => void = () => {}) {
+  const s = newGame(Date.now()); s.cash = 4321; change(s);
+  await page.addInitScript(([key, value]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem(key!, value!); } }, [SAVE, JSON.stringify(s)]);
+  await page.goto(site.url); await expect(cash(page)).toContainText('4,321'); await kept(page);
+}
+
+test('opened once, it starts without a connection, and the shop earned as usual', async ({ page, site }) => {
+  await play(page, site); await page.goto('about:blank'); site.live = null;
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  // two hours go by
+  await page.addInitScript(key => { if (sessionStorage.getItem('later')) return; sessionStorage.setItem('later', '1'); const s = JSON.parse(localStorage.getItem(key)!); s.seen -= 2 * 3600_000; localStorage.setItem(key, JSON.stringify(s)); }, SAVE);
+  await page.goto(site.url);
+  await expect(page.locator('#sheet')).toContainText('While you were away'); await page.getByRole('button', { name: 'Open the shop' }).click();
+  await expect.poll(async () => (await saved(page)).cash).toBeGreaterThan(4321);
+  expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status == 'loaded').length; })).toBe(3);
+  // a tap starts the music, which cannot load, and the game carries on
+  await page.getByRole('button', { name: 'Settings' }).click(); await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await page.goto(site.url + 'index.html?from=a-friend'); await expect(cash(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('songs are left alone: never kept, and still sent in pieces', async ({ page, site }) => {
+  await play(page, site); await page.reload(); await expect(cash(page)).toBeVisible();
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  expect(await page.evaluate(async () => { const r = await fetch('music/boardwalk-in-rio.mp3', { headers: { range: 'bytes=100-199' } }); return [r.status, (await r.arrayBuffer()).byteLength]; })).toEqual([206, 100]);
+  const files = await caches_(page); expect(files).toHaveLength(6); expect(files.join()).not.toContain('music/');
+});
+
+test('an update never comes in the middle of play, but the next time the game opens', async ({ page, site }) => {
+  await play(page, site); site.live = 'next';
+  await page.reload(); await expect(cash(page)).toBeVisible(); await expect(isNext(page)).toHaveCount(0);
+  await waiting(page); await page.waitForTimeout(1000); await expect(isNext(page)).toHaveCount(0);
+  await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+  expect((await saved(page)).v).toBe(SAVE_VERSION + 1);
+  // the files of the old version are gone, and the new one works offline
+  expect(new Set((await caches_(page)).map(f => f.split(' ')[0])).size).toBe(1);
+  site.live = null; await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+test('two tabs: the new version stops the old one, whose Update button fetches it', async ({ page, context, site }) => {
+  await play(page, site); await page.reload(); await expect(cash(page)).toBeVisible(); site.live = 'next';
+  const other = await context.newPage(); await other.goto(site.url); await waiting(other); await other.reload();
+  await expect(isNext(other)).toBeVisible(); await expect(update(page)).toBeVisible({ timeout: 10_000 });
+  expect((await saved(other)).v).toBe(SAVE_VERSION + 1);
+  await update(page).click(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+test('Update fetches a version this copy has not heard of yet, and says so when there is no connection', async ({ page, site }) => {
+  await play(page, site); await page.reload(); await expect(cash(page)).toBeVisible();
+  const code = toCode({ ...newGame(0), v: SAVE_VERSION + 1 });
+  await page.getByRole('button', { name: 'Settings' }).click(); await page.getByLabel('Paste a save code').fill(code);
+  site.live = null; await update(page).click(); await expect(page.locator('#toast')).toContainText('No connection'); await expect(update(page)).toBeEnabled();
+  site.live = 'next'; await update(page).click(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+test('the way back: a version without a worker clears everything it kept', async ({ page, site }) => {
+  await play(page, site); await page.evaluate(() => caches.open('another-game')); site.live = 'gone';
+  await page.reload(); await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['another-game']);
+  await page.reload(); await expect(cash(page)).toContainText('4,321');
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+});
+
+test('Android: the row in Settings asks the browser, once', async ({ page, site }) => {
+  await play(page, site); const row = page.getByRole('button', { name: 'Add to home screen' });
+  await page.evaluate(() => { const e = new Event('beforeinstallprompt') as Event & { prompt(): Promise<void> }; e.prompt = async () => { document.title = 'asked'; }; dispatchEvent(e); });
+  await page.getByRole('button', { name: 'Settings' }).click(); await row.click();
+  await expect(page).toHaveTitle('asked'); await expect(row).toHaveCount(0);
+});
+
+const iphone = (page: Page, icon: boolean) => page.addInitScript(icon => {
+  Object.defineProperty(navigator, 'standalone', { value: icon }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });
+}, icon);
+test('iPhone: steps with the save code first, and the icon offers to bring the shop', async ({ page, browser, site }) => {
+  await iphone(page, false); await play(page, site);
+  await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: 'Add to home screen' }).click();
+  await expect(page.locator('.steps li')).toHaveCount(3); await page.getByRole('button', { name: 'Copy save code' }).click();
+  const code = await page.getByLabel('Your save code').inputValue();
+  // the icon has storage of its own
+  const context = await browser.newContext({ viewport: { width: 360, height: 600 } }), app = await context.newPage(); await iphone(app, true); await app.goto(site.url);
+  await expect(app.getByRole('heading', { name: 'Already have a shop?' })).toBeVisible();
+  await app.getByLabel('Paste a save code').fill(code); await app.getByRole('button', { name: 'Load shop with $4,321' }).click();
+  await expect(cash(app)).toContainText('4,321'); await expect(app.locator('#sheet')).toHaveCount(0);
+  await app.reload(); await expect(cash(app)).toContainText('4,321'); await expect(app.locator('#sheet')).toHaveCount(0);
+  await app.getByRole('button', { name: 'Settings' }).click(); await expect(app.getByRole('button', { name: 'Add to home screen' })).toHaveCount(0);
+  await context.close();
+});
+
+test('the icon can be added: the manifest and every picture in the page are there', async ({ page, site, request }) => {
+  await page.goto(site.url);
+  const m = await (await request.get(site.url + 'manifest.webmanifest')).json(); expect(m.short_name).toBe('Music Alley');
+  const links = await page.locator('link[rel=icon],link[rel=apple-touch-icon]').evaluateAll(all => all.map(l => (l as HTMLLinkElement).href)), share = await page.locator('meta[property="og:image"]').getAttribute('content');
+  for (const url of [...links, ...m.icons.map((i: { src: string }) => site.url + i.src), site.url + share!.split('/').at(-1)]) expect((await request.get(url)).status(), url).toBe(200);
+  const cdp = await page.context().newCDPSession(page); expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(e => e.errorId != 'in-incognito')).toEqual([]);
+});

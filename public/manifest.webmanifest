@@ -1,0 +1,16 @@
+{
+  "name": "Music Alley",
+  "short_name": "Music Alley",
+  "description": "Run a street of shops shaped like giant instruments, with a garage band out back.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2f9fd8",
+  "background_color": "#2f9fd8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

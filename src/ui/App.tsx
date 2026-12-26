@@ -21,7 +21,8 @@ import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
-import { update } from '../update.ts';
+import { BringSheet, HomeSheet, UpdateButton } from './home.tsx';
+import { bringShop, keepSave } from '../offline/home.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, KioskSheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
@@ -74,6 +75,8 @@ function Content({ s }: { s: Sheet }) {
     case 'song': return <NewSongSheet song={s.song} />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
+    case 'home': return <HomeSheet />;
+    case 'bring': return <BringSheet />;
   }
 }
 
@@ -106,7 +109,7 @@ function Pills() {
 }
 
 /** This copy of the game is older than the save, so all it can do is make way for the new one. */
-const Outdated = () => <main id="game" class="outdated"><section><Pic id="crate" size={96} /><h2>A new version is here</h2><button class="btn wide" onClick={update}>Update</button></section><div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div></main>;
+const Outdated = () => <main id="game" class="outdated"><section><Pic id="crate" size={96} /><h2>A new version is here</h2><UpdateButton /></section><div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div></main>;
 
 export function App() { useGame(); return ui.outdated ? <Outdated /> : <Game />; }
 
@@ -118,6 +121,8 @@ function Game() {
   useEffect(() => {
     game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); } }),
       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
+    if (bringShop()) open({ kind: 'bring' });
+    keepSave();
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     <div id="scene"><canvas id="street" class={band ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />

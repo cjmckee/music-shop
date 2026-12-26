@@ -37,7 +37,11 @@ export type Sheet =
   | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
   | { kind: 'away'; report: AwayReport }
-  | { kind: 'settings' };
+  | { kind: 'settings' }
+  /** How to get the icon on an iPhone. */
+  | { kind: 'home' }
+  /** The first time that icon is opened: bring the shop from the browser. */
+  | { kind: 'bring' };
 
 export interface Pop { id: number; text: string; x: number; y: number; fame: boolean }
 
@@ -67,6 +71,8 @@ function loadSave(): State | null {
   return s;
 }
 
+/** False for somebody who has never played here. */
+export const hadSave = read(SAVE_KEY) != null;
 export let state: State = loadSave() ?? newGame(Date.now());
 /** Before there were sliders, sound was only on or off. */
 const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
