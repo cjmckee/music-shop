@@ -77,9 +77,10 @@ function earned({ cash, fame }: { cash: number; fame: number }) { sfx.good(); po
 export const game = {
   start(s: Scene, inside: Garage) {
     scene = s; garage = inside; comeBack(); let last = performance.now();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { state.seen = Date.now(); save(); } else { takeNewerSave(); level = fameLevel(state.fame); comeBack(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { state.seen = Date.now(); save(); } else { takeNewerSave(); if (ui.outdated) return; level = fameLevel(state.fame); comeBack(); } });
     addEventListener('pagehide', () => { if (!document.hidden) { state.seen = Date.now(); save(); } });
     const frame = (now: number) => {
+      if (ui.outdated) return;
       const dt = Math.min(.1, (now - last) / 1000); last = now;
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }

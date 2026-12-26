@@ -6,7 +6,7 @@ import type { Actor } from './scene/crowd.ts';
 import type { AwayReport } from './sim/advance.ts';
 import type { NewSong, ShowResult } from './sim/band.ts';
 import type { Request } from './sim/requests.ts';
-import { parseSave } from './sim/save.ts';
+import { isNewer, parseSave } from './sim/save.ts';
 import { newGame, type State } from './sim/state.ts';
 import type { Offer } from './sim/visitors.ts';
 
@@ -54,13 +54,15 @@ export const ui = {
   speed: 1,
   /** False when this browser refuses to store the save. */
   saving: true,
+  /** The save belongs to a newer version of the game. Everything stops, and nothing is saved any more. */
+  outdated: false,
 };
 
 function loadSave(): State | null {
   const raw = read(SAVE_KEY);
   if (raw == null) return null;
   let s: State | null = null;
-  try { s = parseSave(JSON.parse(raw)); } catch { /* handled below */ }
+  try { const d = JSON.parse(raw); if (isNewer(d)) { ui.outdated = true; return null; } s = parseSave(d); } catch { /* handled below */ }
   if (!s) { write(SAVE_KEY + '-unreadable', raw); ui.toast = 'Your save could not be read. A copy was kept.'; }
   return s;
 }
@@ -69,18 +71,21 @@ export let state: State = loadSave() ?? newGame(Date.now());
 /** Before there were sliders, sound was only on or off. */
 const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
 try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); } catch { /* defaults */ }
-setSound(ui.sound); setMusic(ui.music);
+setSound(ui.sound); setMusic(ui.outdated ? 0 : ui.music);
 
 const listeners = new Set<() => void>();
 export const notify = () => listeners.forEach(f => f());
 onMusicChange(notify);
 export function useGame() { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); listeners.add(f); return () => { listeners.delete(f); }; }, []); return state; }
 
-export function save() { ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
+/** Another tab may be running a newer version, so look before every write. */
+const newerStored = () => { try { return isNewer(JSON.parse(read(SAVE_KEY) ?? 'null')); } catch { return false; } };
+function stop() { ui.outdated = true; ui.sheet = null; ui.toast = ''; setMusic(0); notify(); }
+export function save() { if (ui.outdated) return; if (newerStored()) return stop(); ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
 export function saveSettings() { setSound(ui.sound); setMusic(ui.music); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound, music: ui.music })); }
 export function replaceState(s: State) { state = s; save(); notify(); }
 /** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
-export function takeNewerSave() { const s = loadSave(); if (s && s.seen > state.seen) state = s; }
+export function takeNewerSave() { const s = loadSave(); if (ui.outdated) stop(); if (s && s.seen > state.seen) state = s; }
 
 /** Songwriting and repairs are played by ear, so the music makes room for them. */
 export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind == 'jam' || sheet?.kind == 'fix'); if (sheet) ui.toast = ''; notify(); }

@@ -9,7 +9,7 @@ Each later shop lives in its own files. Copy Woodwind.
 | `src/ui/jobs/<job>.tsx`, with a `.css` beside it | The repair job |
 | `e2e/shops/<id>.spec.ts` | The job done well and done badly, at both phone sizes |
 
-Then add one line each in `src/content/shops.ts`, `src/art/shops.ts` and `src/ui/jobs.tsx`, and point `NEXT_LOT` in `departments.ts` at the shop after it, or `null`. Add whoever stands at the counter to `src/content/staff.ts`, in street order, a price for its second van to `SECOND_VAN` in `src/content/upgrades.ts`, and colors for its musician's signed favorite to `SIGNED_PAINT` in `src/art/sprites.ts`. Shops, goals and musicians are remembered by position or id, so only add at the end.
+Then add one line each in `src/content/shops.ts`, `src/art/shops.ts` and `src/ui/jobs.tsx`, and point `NEXT_LOT` in `departments.ts` at the shop after it, or `null`. Add whoever stands at the counter to `src/content/staff.ts`, in street order, a price for its second van to `SECOND_VAN` in `src/content/upgrades.ts`, and colors for its musician's signed favorite to `SIGNED_PAINT` in `src/art/sprites.ts`. Shops, goals and musicians are remembered by position or id, so only add at the end. Raise `SAVE_VERSION` too, with a step that changes nothing: it stops old copies of the game from touching a save with the new shop in it.
 
 ## What makes it fit
 

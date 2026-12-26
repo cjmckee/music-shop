@@ -13,6 +13,8 @@ import { newGame, SAVE_VERSION, type BandMember, type BandState, type State } fr
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
+// Raise it as well when a save can hold something new, such as another shop or venue, even if the step has nothing to do:
+// the number is how an old copy of the game knows to leave a save alone.
 const MIGRATIONS: Record<number, (old: any) => any> = {
   // 2: products have a quality grade, and the first quality goal was added in seventh place
   1: old => ({ ...old, v: 2, depts: old.depts.map((d: any) => ({ ...d, shelves: d?.shelves?.map?.((sh: any) => ({ ...sh, grade: 0 })) })), goal: { ...old.goal, index: old.goal?.index >= 6 ? old.goal.index + 1 : old.goal?.index } }),
@@ -89,6 +91,12 @@ function parseBand(b: any): BandState | null {
   };
 }
 
+/** Made by a newer version of the game than this one, so it must never be written over. More shops than there are here count too: some were once added without raising the version. */
+export function isNewer(raw: unknown): boolean {
+  const d = raw as any; if (!d || typeof d != 'object') return false;
+  return (typeof d.v == 'number' && d.v > SAVE_VERSION) || (Array.isArray(d.depts) && d.depts.length > DEPARTMENTS.length && DEPARTMENTS.every((x, i) => d.depts[i]?.id == x.id));
+}
+
 /** Turns saved data into a usable state, or null if it is not one of ours. Missing fields get defaults. */
 export function parseSave(raw: unknown): State | null {
   let d = raw as any;
@@ -117,8 +125,9 @@ const sum = (t: string) => { let h = 5381; for (const c of t) h = (h * 33 + c.ch
 /** A save as text to move between devices. btoa only takes plain letters, so anything else in the band's name is escaped. The checksum catches codes that were cut short. */
 export function toCode(s: State): string { const body = btoa(JSON.stringify(s).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))); return `MUSICSHOP.${sum(body)}.${body}`; }
 
-export function fromCode(code: string): State | null {
+/** 'newer' when only a newer version of the game can read it. */
+export function fromCode(code: string): State | 'newer' | null {
   const [tag, check, body] = code.replace(/\s+/g, '').split('.');
   if (tag != 'MUSICSHOP' || !body || sum(body) != check) return null;
-  try { return parseSave(JSON.parse(atob(body))); } catch { return null; }
+  try { const raw = JSON.parse(atob(body)); return isNewer(raw) ? 'newer' : parseSave(raw); } catch { return null; }
 }

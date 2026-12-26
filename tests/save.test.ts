@@ -3,8 +3,12 @@ import { CAST } from '../src/content/band.ts';
 import { BAND_GOALS, GOALS } from '../src/content/goals.ts';
 import { order } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
-import { fromCode, parseSave, toCode } from '../src/sim/save.ts';
-import { newGame } from '../src/sim/state.ts';
+import { fromCode, isNewer, parseSave, toCode } from '../src/sim/save.ts';
+import { newGame, SAVE_VERSION } from '../src/sim/state.ts';
+import { DEPARTMENTS } from '../src/content/departments.ts';
+import { GEAR, KIOSK } from '../src/content/extras.ts';
+import { GENRES } from '../src/content/genres.ts';
+import { VENUES } from '../src/content/venues.ts';
 
 // A real save from every released version. Never edit these: add one when SAVE_VERSION goes up.
 const V1 = { v: 1, cash: 742, fame: 151, depts: [{ id: 'strings', order: { shelf: 1, units: 12, total: 90, left: 31.5 }, upgrades: { van: 1, shelves: 0, window: 2 }, shelves: [{ open: true, stock: 4, crate: 0, progress: .3 }, { open: true, stock: 0, crate: 0, progress: 0 }, { open: false, stock: 0, crate: 0, progress: 0 }] }], goal: { index: 5, base: { helped: 4, missed: 1, ordered: 6, unpacked: 5, sold: 61, tuned: 0, earned: 1500, seconds: 700 } }, stats: { helped: 6, missed: 1, ordered: 7, unpacked: 6, sold: 70, tuned: 0, earned: 1700, seconds: 801 }, seen: 1798000000000 };
@@ -94,6 +98,16 @@ describe('saves', () => {
   it('keeps a signature only where there can be one', () => {
     const s = parseSave({ ...structuredClone(V12), depts: [{ ...structuredClone(V12.depts[0]!), shelves: V12.depts[0]!.shelves.map(x => ({ ...x, grade: 4 })) }], band: { ...structuredClone(V12.band), members: [{ id: 'dot', product: 'ukulele', grade: 4 }, { id: 'moe', product: 'drums', grade: 4 }] } })!;
     expect([s.depts[0]!.shelves.map(x => x.grade), s.band!.members.map(m => m.grade)]).toEqual([[4, 3, 3], [4, 3]]); expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+  it('knows a save from a newer version, which must be left alone', () => {
+    const s = played(), more = { ...s, depts: [...DEPARTMENTS.map(d => ({ id: d.id, shelves: [] })), { id: 'kazoo', shelves: [] }] };
+    expect([{ ...s, v: SAVE_VERSION + 1 }, { v: SAVE_VERSION + 1 }, more].map(isNewer)).toEqual([true, true, true]);
+    expect([s, V1, null, 5, 'x', {}, { v: 'x' }, { ...more, depts: more.depts.toReversed() }].map(isNewer)).toEqual(Array(8).fill(false));
+    expect(fromCode(toCode({ ...s, v: SAVE_VERSION + 1 }))).toBe('newer');
+  });
+  it('has a new version whenever a save can hold something new', () => {
+    // changed one of these? Raise SAVE_VERSION as well, or an old copy of the game throws away what it does not know
+    expect([SAVE_VERSION, DEPARTMENTS.length, DEPARTMENTS.flatMap(d => d.products).length, CAST.length, VENUES.length, GENRES.length, GEAR.length, KIOSK.length]).toEqual([13, 8, 24, 8, 8, 14, 3, 3]);
   });
   it('refuses codes that are cut short, changed or not ours', () => { const c = toCode(played()); for (const bad of [c.slice(0, -5), c.replace(/.$/, 'x'), '', 'hello', 'MUSICSHOP.1.abc']) expect(fromCode(bad)).toBeNull(); });
   it('refuses data it cannot understand', () => { for (const bad of [null, 5, {}, [], { v: 99, depts: [{}] }, { ...V1, depts: [] }, { ...V1, depts: [{ id: 'kazoo', shelves: [] }] }]) expect(parseSave(bad)).toBeNull(); });

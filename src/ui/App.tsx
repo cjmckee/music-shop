@@ -21,6 +21,7 @@ import { Fame, Pic } from './bits.tsx';
 import { clock, money } from './format.ts';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
+import { update } from '../update.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, KioskSheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
@@ -104,9 +105,14 @@ function Pills() {
     {rush && <div id="rush">{rush.products.map(id => <Pic key={id} id={id} size={24} grade={gradeOfProduct(state, id)} />)}x{RUSH_SPEED}<b>{clock(rush.left)}</b></div>}</div>;
 }
 
+/** This copy of the game is older than the save, so all it can do is make way for the new one. */
+const Outdated = () => <main id="game" class="outdated"><section><Pic id="crate" size={96} /><h2>A new version is here</h2><button class="btn wide" onClick={update}>Update</button></section><div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div></main>;
+
+export function App() { useGame(); return ui.outdated ? <Outdated /> : <Game />; }
+
 let sheetKey = 0, lastSheet: Sheet | null = null;
-export function App() {
-  useGame(); const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand();
+function Game() {
+  const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand();
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
