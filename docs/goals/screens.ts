@@ -10,8 +10,8 @@ import { person, type Look } from '../../src/art/people.ts';
 import { art, artUrl } from '../../src/art/sprites.ts';
 import { CAST } from '../../src/content/band.ts';
 import { DEPARTMENTS } from '../../src/content/departments.ts';
+import { FIND, FINDS, FOUND, RARITIES, RARITY } from '../../src/content/finds.ts';
 import { Crowd } from '../../src/scene/crowd.ts';
-import { Garage } from '../../src/scene/garage.ts';
 import { drawStreet, GROUND } from '../../src/scene/street.ts';
 import { arrive } from '../../src/sim/roster.ts';
 import { newDept, newGame, type State } from '../../src/sim/state.ts';
@@ -22,9 +22,8 @@ const SHOPS = 7, FAME = 11750, money = (n: number) => '$' + n.toLocaleString('en
 
 // ---- art
 
-/** A piece of paper on a pin, and the board they hang on. */
+/** A piece of paper on a pin. */
 const paper = sprite(24, 24, p => { p.r(4, 4, 16, 18, '#fffaf0'); p.r(4, 19, 16, 3, '#e0d2b4'); p.r(7, 10, 10, 2, '#8d88a5'); p.r(7, 14, 7, 2, '#8d88a5'); p.e(12, 5, 3, 3, '#ff6a5a'); p.r(11, 3, 1, 1, '#fff'); });
-const corkboard = sprite(24, 24, p => { p.r(1, 3, 22, 18, '#8a4b2a'); p.r(3, 5, 18, 14, '#d9a066'); p.r(5, 7, 6, 8, '#fffaf0'); p.r(13, 6, 6, 6, '#ffe08a'); p.r(13, 13, 5, 5, '#a5e2fa'); p.r(7, 7, 2, 2, '#ff6a5a'); p.r(15, 6, 2, 2, '#a06bf0'); });
 
 // ---- pieces
 
@@ -49,8 +48,17 @@ let request: Pin | null = null, looking: Pin = pins[1] as Pin, cash = 612400;
 const GUIDES = [['crate', 'Start selling bagpipes', money(400000)], ['note', 'Get 4 stars at the county fair', money(500000)], ['album', 'Find 12 things for the Book', '5 of 12']] as const;
 const note = (p: Pin | number, i: number) => typeof p == 'number' ? `<button class="wait" data-soon="${i}">${CLOCK}${duration(p * 3600)}</button>` : `<${p.done ? 'div' : 'button'} class="note${p.request ? ' request' : ''}${p.done ? ' ready' : ''}" data-pin="${i}">${pic(p.ask.pic)}<div><h3>${p.ask.text}</h3>${p.ask.need && !p.done ? `<div class="meter"><span><i style="width:${p.have / p.ask.need * 100}%"></i></span><b>${p.have} of ${p.ask.need}</b></div>` : ''}${earns(!!p.request)}</div>${p.done ? `<button class="btn act gold" data-claim="${i}">Claim</button></div>` : '<span class="go">&gt;</span></button>'}`;
 const all = () => [...(request ? [request] : []), ...pins];
-const hanging = () => `<div class="guides">${GUIDES.map(([icon, text, right]) => `<button class="guide">${pic(icon, 26)}<b>${text}</b><span>${right}</span></button>`).join('')}</div>${all().map((p, i) => note(p, i)).join('')}`;
-const board = () => `<div id="scene"><section class="board"><div class="top"><h2>Goals</h2></div>${hanging()}</section></div>`;
+/** Without a find yet, the Book has no goal of its own and nothing to switch to. */
+const hanging = (early = false) => `<div class="guides">${GUIDES.slice(0, early ? 2 : 3).map(([icon, text, right]) => `<button class="guide">${pic(icon, 26)}<b>${text}</b><span>${right}</span></button>`).join('')}</div>${all().map((p, i) => note(p, i)).join('')}`;
+const ready = () => all().some(p => typeof p != 'number' && p.done);
+/** The pages of the Book. More can join them later. */
+const switcher = (on: 'goals' | 'finds') => `<div class="tabs pages" role="tablist">${([['goals', 'Goals', 'board'], ['finds', 'Collection', 'finds']] as const).map(([k, n, to]) => `<button role="tab" aria-selected="${k == on}" data-to="${to}">${n}${k == 'goals' && k != on && ready() ? '<i></i>' : ''}</button>`).join('')}</div>`;
+const board = (early: boolean) => `<div id="scene"><section class="board">${early ? '<div class="top"><h2>Goals</h2></div>' : switcher('goals')}${hanging(early)}</section></div>`;
+const OWNED = ['tambourine', 'recorder', 'melodica', 'violin', 'trombone'];
+const collection = () => `<div id="scene"><section class="book">${switcher('finds')}${RARITIES.map(r => { const of = FINDS.filter(f => f.rarity == r);
+  return `<div class="shelf" style="--of:${RARITY[r].color}"><div class="top"><h3>${RARITY[r].name}</h3><span>${of.filter(f => OWNED.includes(f.product)).length} / ${of.length}</span></div><div>${of.map(f => OWNED.includes(f.product) ? `<button data-find="${f.product}">${img(artUrl(f.product, FOUND), 48)}</button>` : `<button aria-label="Not found yet">${pic(f.product, 48, 'locked')}</button>`).join('')}</div></div>`; }).join('')}</section></div>`;
+let shown = 'trombone';
+const find = () => { const f = FIND[shown]!; return sheet(title('In the Book') + `<div class="prize ${f.rarity}">${img(artUrl(f.product, FOUND), 96)}<h3>${f.name}</h3><span class="rarity" style="--of:${RARITY[f.rarity].color}">${RARITY[f.rarity].name}</span></div><div class="say small">${f.line}</div>`); };
 const detail = (p: Pin, fresh = false) => sheet(title(p.ask.who) + `<div class="ask">${face(p.ask.look)}<div class="say">${p.ask.line}</div></div><div class="row" style="grid-template-columns:auto 1fr">${pic(p.ask.pic)}<div><h3>${p.ask.text}</h3>${p.ask.need && !fresh ? `<div class="meter"><span><i style="width:${p.have / p.ask.need * 100}%"></i></span><b>${p.have} of ${p.ask.need}</b></div>` : ''}${earns(!!p.request)}</div></div>
   ${p.ask.takes ? `<div class="need">${p.ask.takes.map(id => `<span>${pic(id)}</span>`).join('')}</div>` : ''}<div class="two"><button class="btn alt" data-no>No thanks</button><button class="btn" data-${fresh ? 'yes' : 'go'}>${fresh ? 'Pin it up' : p.ask.of == 'band' ? 'To the band' : 'To the shop'}</button></div>`);
 
@@ -70,36 +78,38 @@ function street(c: HTMLCanvasElement, who: Look | null) {
 
 // ---- the screens
 
-interface Screen { label: string; tab?: 'shop' | 'band' | 'book' | 'goals'; who?: boolean; bar?: boolean; over?: () => string }
+interface Screen { label: string; page?: 'early' | 'goals' | 'finds'; who?: boolean; over?: () => string }
 let offered: Pin = { ask: EVENTS[0]!, have: 0, request: true };
 const SCREENS: Record<string, Screen> = {
-  board: { label: 'Goals', tab: 'goals' },
-  note: { label: 'A note', tab: 'goals', over: () => detail(looking) },
+  early: { label: 'Before a find', page: 'early' },
+  board: { label: 'Goals', page: 'goals' },
+  finds: { label: 'Collection', page: 'finds' },
+  find: { label: 'A find', page: 'finds', over: find },
+  note: { label: 'A note', page: 'goals', over: () => detail(looking) },
   street: { label: 'Somebody asks', who: true },
   request: { label: 'A request', who: true, over: () => detail(offered, true) },
-  bar: { label: 'Without a tab', bar: true, over: () => sheet(title('Goals') + hanging(), 'pinned') },
   all: { label: 'All ideas' },
 };
 const name = () => location.hash.slice(1) in SCREENS ? location.hash.slice(1) : 'board', TOUR = !location.search.includes('plain');
 
 function show() {
-  const id = name(), s = SCREENS[id]!, app = document.getElementById('app')!, tab = s.tab ?? 'shop'; app.className = id == 'all' ? 'all' : '';
+  const id = name(), s = SCREENS[id]!, app = document.getElementById('app')!, tab = s.page ? 'book' : 'shop'; app.className = id == 'all' ? 'all' : '';
   if (TOUR) { document.body.className = 'tour'; let bar = document.getElementById('tour'); if (!bar) { bar = document.createElement('nav'); bar.id = 'tour'; document.body.prepend(bar); } bar.innerHTML = Object.entries(SCREENS).map(([k, x]) => `<a href="#${k}" class="${k == id ? 'on' : ''}">${x.label}</a>`).join(''); const on = bar.querySelector<HTMLElement>('.on')!; bar.scrollLeft = on.offsetLeft - innerWidth / 2 + on.offsetWidth / 2; }
   if (id == 'all') { const list = (asks: Ask[]) => asks.map(a => `<div class="row">${face(a.look, 2)}${pic(a.pic)}<div><h3>${a.text}</h3><p>${a.line}</p><small>${a.who}</small></div></div>`).join(''); app.innerHTML = `<div class="every"><h2>Side goals, one of each kind</h2>${list(SIDE)}<h2>Requests</h2>${list(EVENTS)}</div>`; document.body.dataset.ready = '1'; return; }
-  const ready = all().some(p => typeof p != 'number' && p.done), tabs = ([['shop', 'Shop', artUrl('crate')], ['band', 'Band', artUrl('note')], ['book', 'Book', artUrl('album')], ['goals', 'Goals', corkboard.toDataURL()]] as const).filter(t => !s.bar || t[0] != 'goals'), scroll = app.querySelector('.board')?.scrollTop ?? 0;
-  app.innerHTML = `<main id="game" class="has-tabs${tab == 'band' ? ' on-band' : ''}"><header id="hud"><div id="cash">${pic('coin', 28)}<b>${money(cash)}</b></div><div id="fame">${pic('fame', 28)}<div><b>Fame level 24</b><i class="bar"><s style="width:55%"></s></i></div></div><button id="settings">${pic('gear', 28)}</button></header>
-    ${tab == 'goals' ? board() : '<div id="scene"><canvas></canvas></div>'}${tab == 'goals' ? '<span></span>' : `<button id="goal" data-bar>${pic('star', 28)}<b>${GUIDES[0][1]}</b>${s.bar ? `<u>${3 + all().length}</u>` : `<span>${GUIDES[0][2]}</span>`}</button>`}
-    <nav id="tabs">${tabs.map(([k, n, i]) => `<button class="${k == tab ? 'on' : ''}" data-tab="${k}">${img(i, 26)}${n}${k == 'goals' && tab != 'goals' && ready ? '<i></i>' : ''}</button>`).join('')}</nav>${s.over?.() ?? ''}</main>`;
+  const tabs = ([['shop', 'Shop', artUrl('crate')], ['band', 'Band', artUrl('note')], ['book', 'Book', artUrl('album')]] as const), scroll = app.querySelector('.board')?.scrollTop ?? 0;
+  app.innerHTML = `<main id="game" class="has-tabs"><header id="hud"><div id="cash">${pic('coin', 28)}<b>${money(cash)}</b></div><div id="fame">${pic('fame', 28)}<div><b>Fame level 24</b><i class="bar"><s style="width:55%"></s></i></div></div><button id="settings">${pic('gear', 28)}</button></header>
+    ${s.page == 'finds' ? collection() : s.page ? board(s.page == 'early') : '<div id="scene"><canvas></canvas></div>'}${s.page ? '<span></span>' : `<button id="goal" data-tab="book">${pic('star', 28)}<b>${GUIDES[0][1]}</b><span>${GUIDES[0][2]}</span></button>`}
+    <nav id="tabs">${tabs.map(([k, n, i]) => `<button class="${k == tab ? 'on' : ''}" data-tab="${k}">${img(i, 26)}${n}${k == 'book' && k != tab && ready() ? '<i></i>' : ''}</button>`).join('')}</nav>${s.over?.() ?? ''}</main>`;
   const b = app.querySelector('.board'); if (b) b.scrollTop = scroll;
-  const c = app.querySelector<HTMLCanvasElement>('#scene canvas'); if (c) { const k = Math.min(devicePixelRatio || 1, 3); c.width = c.clientWidth * k; c.height = c.clientHeight * k; tab == 'band' ? new Garage(c, { member() {}, spot() {}, box() {}, sofa() {}, gear() {} }).draw(state()) : street(c, s.who ? offered.ask.look : null); }
+  const c = app.querySelector<HTMLCanvasElement>('#scene canvas'); if (c) { const k = Math.min(devicePixelRatio || 1, 3); c.width = c.clientWidth * k; c.height = c.clientHeight * k; street(c, s.who ? offered.ask.look : null); }
   document.body.dataset.ready = '1';
 }
 const go = (to: string) => { if (name() == to) show(); else location.hash = to; };
 /** Takes something off the board. A side goal leaves its place empty for a while, a request does not. */
 function takeDown(p: Pin) { if (p == request) request = null; else { const i = pins.indexOf(p); if (i >= 0) pins[i] = REFILL_HOURS; } }
 addEventListener('click', e => {
-  const t = (e.target as Element).closest<HTMLElement>('[data-claim],[data-soon],[data-pin],[data-no],[data-yes],[data-go],[data-tab],[data-bar],#shade,.x,#scene canvas'); if (!t) return;
-  const home = SCREENS[name()]!.bar ? 'bar' : 'board';
+  const t = (e.target as Element).closest<HTMLElement>('[data-claim],[data-soon],[data-pin],[data-no],[data-yes],[data-go],[data-tab],[data-to],[data-find],#shade,.x,#scene canvas'); if (!t) return;
+  const home = name() == 'early' ? 'early' : 'board';
   if (t.dataset.claim) { const p = all()[+t.dataset.claim] as Pin; cash += pays(!!p.request).cash; takeDown(p); go(home); }
   // in the mock, a tap on the clock skips the wait, and going to the shop or band finishes the goal
   else if (t.dataset.soon) { const i = +t.dataset.soon - (request ? 1 : 0); pins[i] = { ask: SIDE[next++ % SIDE.length]!, have: 0 }; go(home); }
@@ -107,8 +117,9 @@ addEventListener('click', e => {
   else if ('no' in t.dataset) { if (name() == 'note') takeDown(looking); else offered = { ask: EVENTS[++soon % EVENTS.length]!, have: 0, request: true }; go('board'); }
   else if ('yes' in t.dataset) { request = offered; offered = { ask: EVENTS[++soon % EVENTS.length]!, have: 0, request: true }; go('board'); }
   else if ('go' in t.dataset) { looking.done = true; looking.have = looking.ask.need ?? 0; go('board'); }
-  else if (t.dataset.tab) { if (t.dataset.tab == 'goals') go('board'); else if (t.dataset.tab == 'shop') go('street'); }
-  else if (name() == 'street') go('request'); else go({ note: 'board', request: 'street', bar: 'street' }[name()] ?? name());
+  else if (t.dataset.to) go(t.dataset.to); else if (t.dataset.find) { shown = t.dataset.find; go('find'); }
+  else if (t.dataset.tab) { if (t.dataset.tab == 'book') go('board'); else if (t.dataset.tab == 'shop') go('street'); }
+  else if (name() == 'street') go('request'); else go({ note: 'board', request: 'street', find: 'finds' }[name()] ?? name());
 });
 addEventListener('hashchange', show); addEventListener('resize', show);
 if (location.search.includes('full')) { request = offered; (pins[0] as Pin).done = true; pins[2] = 2.25; }

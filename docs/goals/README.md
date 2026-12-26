@@ -2,9 +2,9 @@
 
 **Status: proposal, waiting for the owner. Nothing here is in the game.** The screens are in [screens.ts](screens.ts), and every text is in [goals.ts](goals.ts). Run `npm run dev` and open `/docs/goals/screens.html`.
 
-Decided by the owner: the guided goals stay as they are, side goals refill when done, requests wait for the player, and both pay cash and fame.
+Decided by the owner: the guided goals stay as they are, side goals refill when done, requests wait for the player, both pay cash and fame, and the page lives in the Book tab. A new side goal takes three hours, and the texts stay.
 
-![The goals page](board.png) ![A full one](full.png) ![A request](request.png)
+![Before a find](early.png) ![The goals page](full.png) ![The collection](finds.png) ![A request](request.png)
 
 ## Three sorts of goals
 
@@ -16,10 +16,12 @@ Decided by the owner: the guided goals stay as they are, side goals refill when 
 | Pays | As today | Half of the goal for opening the newest shop | Three times a side goal |
 | Can be turned down | No | Yes, and the place stays empty for 3 hours | Yes |
 
-- The page appears when the third shop opens, so the first goals stay simple.
+- The Book tab appears when the third shop opens, with the goals in it, so the first goals stay simple.
+- With the first find, a switcher joins at the top: **Goals** and **Collection**. The Book always opens on Goals, except from *Into the Book* after a dig, which goes to the collection. Later pages can join the switcher.
+- The bar above the tabs is not shown in the Book, because the page already lists every goal.
 - Nothing runs out. A count such as *Sell 30 tubas* starts when the note goes up, and goes on while the player is away.
 - Side goals only ask for what this player can do now: shops, venues, musicians and instruments they have. Never the same kind twice at once.
-- The bar above the tabs keeps showing the guided goal. A dot on the tab says when something can be claimed.
+- The bar above the tabs keeps showing the guided goal. A dot on the Book tab, and on Goals in the switcher, says when something can be claimed.
 
 ## Pay
 
