@@ -119,6 +119,8 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ## Step 3: city venues and tours
 
+**Mock screens and texts wait for the owner: see [docs/tours](../tours/README.md).** Where the two differ, that page is newer: fame levels without an end, tours that pay by the best show, two postcards a trip, and a stadium in the place of the theater.
+
 ### Fame Levels first
 
 **Measured:** the last Fame Level, 26, needs 1.1 million fame. Robots get there at about the time Orchestra opens and finish with 9 to 29 million. From there **fame does nothing**, and new venues that pay fame would be pointless.
