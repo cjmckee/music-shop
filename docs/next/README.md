@@ -138,6 +138,8 @@ The **Collector** is a fourth special visitor, who comes only when there is a fi
 
 ### The flea market
 
+**Changed with the owner:** it is not always open. Every show with 4 or 5 stars brings a flyer, the venue decides which table comes, and it leaves after one dig. [Rare finds](../finds/README.md#getting-the-market-to-town) has the rules, and they replace the *Opens with* column and the 2 hours below.
+
 Past the kiosk, at the left end. It opens with the fourth shop, Woodwind.
 
 | Table | Price | Can hold | Opens with |

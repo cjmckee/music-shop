@@ -6,7 +6,8 @@ Digging really works: run `npm run dev` and open `/docs/finds/screens.html`. The
 
 ## In short
 
-- A **flea market** opens past the kiosk. The player pays for a table, digs through the junk, and always gets something.
+- **A show with 4 or 5 stars brings home a flyer,** and the **flea market** comes to town, past the kiosk. The player pays, digs through the junk once, and always gets something. Then the market leaves.
+- **Where the band played decides which table comes.** Only the concert hall brings the one with legendary finds.
 - There are **24 finds, one for each instrument**, each with a name and a story.
 - A find goes to **its shop's musician** for more Sound, or into **its shop's window** for more sales.
 - The **Book** is a third tab with a place for all 24.
@@ -14,13 +15,43 @@ Digging really works: run `npm run dev` and open `/docs/finds/screens.html`. The
 
 ## The screens
 
-| The stall | The tables | Digging | Found |
+| Not in town | Which show brings what | A flyer | In town |
 |---|---|---|---|
-| ![The flea market stall](street.png) | ![Three tables](market.png) | ![Digging through junk](dig.png) | ![A find](found.png) |
+| ![A notice board where the stall will be](empty.png) | ![The table's picture on each venue](shows.png) | ![The review with a flyer](review.png) | ![The flea market stall](street.png) |
+
+| The table | Digging | Found |
+|---|---|---|
+| ![The Estate sale and its price](market.png) | ![Digging through junk](dig.png) | ![A find](found.png) |
 
 | The Book | One find | In a shop window | A musician's choices | The Collector |
 |---|---|---|---|---|
 | ![The Book](book.png) | ![The Apology Tuba](find.png) | ![A trombone over the shelves](window.png) | ![Gus choosing](member.png) | ![The Collector](collector.png) |
+
+## Getting the market to town
+
+| A show with 4 or 5 stars at | Brings | A dig costs |
+|---|---|---|
+| Coffee shop, Corner bar | Shoebox | $50,000 |
+| Music club, Town hall, County fair | Garage clearance | $1 million |
+| Concert hall | Estate sale | $20 million |
+
+- **Every such show brings a flyer.** There is no luck in it, and no timer.
+- **One dig, then it packs up.** Until then it waits, so nobody misses it by being away.
+- **A newer flyer brings its own table in place of the one that is there.** Otherwise a player saving up for a $20 million Estate sale could not dig anywhere else. Flyers never add up.
+- The venues before the Coffee shop bring nothing. In the list of shows, a small picture on each venue shows the table, as a shadow when the band would get fewer than 4 stars.
+- A table only holds finds for shops that are open.
+
+**Measured** with the robot players, counted from a new game. They find the treasure 90% of the time, keep every find, and get no extra Sound or sales from them. A flyer had to be used before the next one came.
+
+| Player | First legendary | All six | All 24 |
+|---|---|---|---|
+| 10 minutes, then 8 three times a day | Day 14 to 15 | Day 19 | Day 22 |
+| 10 minutes, then 3 every 45 | Day 2 to 3 | Day 3 to 4 | Day 3 to 4 |
+| Plays constantly, helps | 10.6 hours | 15 hours | 17.5 hours |
+
+- **Money decides when legendary finds start,** at about the time everything in the shops is bought. All six take about 10 digs, or $200 million.
+- One flyer in four shows of any kind, and always by the fifth, was the other rule tried: 23 hours for all six and 31 for all 24 when playing constantly.
+- **If it turns out too quick,** one flyer for every two good shows is the next thing to try.
 
 ## Digging
 
@@ -69,6 +100,7 @@ Digging really works: run `npm run dev` and open `/docs/finds/screens.html`. The
 
 | Where | Text |
 |---|---|
+| The review after a show | Flea market, *(name of the table)*, In town! |
 | The stall and its sheet | Flea market |
 | Tables | Shoebox, Garage clearance, Estate sale |
 | Digging | Dig, Grab something |
@@ -90,17 +122,17 @@ All proposed, to be tuned with the robots.
 | Rare | 5 | +10% | $1.5 million |
 | Legendary | 6 | +15% | $30 million |
 
-| Table | Price | Opens with | When found | Otherwise |
-|---|---|---|---|---|
-| Shoebox | $50,000 | Woodwind | 80% common, 20% rare | 95% common, 5% rare |
-| Garage clearance | $1 million | Electronic | 20% common, 80% rare | 50% common, 50% rare |
-| Estate sale | $20 million | Orchestra | 40% rare, 60% legendary | 75% rare, 25% legendary |
+| Table | Price | When found | Otherwise |
+|---|---|---|---|
+| Shoebox | $50,000 | 80% common, 20% rare | 95% common, 5% rare |
+| Garage clearance | $1 million | 20% common, 80% rare | 50% common, 50% rare |
+| Estate sale | $20 million | 40% rare, 60% legendary | 75% rare, 25% legendary |
 
-After a dig, all three tables rest for 2 hours.
+## Changes to the plan
 
-## Suggested change to the plan
+**Settled with the owner:** flyers bring the market. The plan had it always open, with 2 hours between digs, so only money stood between a player and the legendary finds.
 
-**The Collector only starts visiting once Orchestra is open.** The plan does not say when he comes. One lucky Shoebox for $50,000 would sell for $1.5 million, which pays for Electronic and Folk together. Finds are meant for afterwards and should not rush the middle of the game.
+**Suggested: the Collector only starts visiting once Orchestra is open.** The plan does not say when he comes. One lucky Shoebox for $50,000 would sell for $1.5 million, which pays for Electronic and Folk together. Finds are meant for afterwards and should not rush the middle of the game.
 
 ## Questions for the owner
 

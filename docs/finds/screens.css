@@ -44,3 +44,5 @@ body.tour #app{height:calc(100% - 50px)}
 #tour{display:flex;gap:6px;height:50px;padding:5px 8px;overflow-x:auto;background:var(--ink)}#tour a{flex:none;display:grid;place-items:center;padding:0 12px;border-radius:9px;background:#4a3f6a;color:#fff;font:400 20px/1 var(--px);text-decoration:none}#tour a.on{background:var(--gold);color:var(--ink)}
 body.tour:has(#app.all) #app{height:auto}body.tour:has(#app.all) #tour{position:sticky;top:0;z-index:9}
 @media(max-height:640px){.prize{padding:8px 0;gap:5px}.prize .px{width:84px;height:84px}.homes .pick{min-height:100px}}
+/* flyers: the paper, with the table it is for on its corner */
+.flyer{position:relative;display:inline-block;line-height:0}.flyer .px+.px{position:absolute;right:-7px;bottom:-5px}

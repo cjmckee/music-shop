@@ -46,14 +46,14 @@ export const FINDS: Find[] = [
     detail: p => { for (const x of [3.5, 11.5]) { p.e(x, 21, 3, 2.8, '#2b2140'); p.e(x, 21, 1.4, 1.4, '#d8d4e8'); } p.r(1, 12, 3, 1, '#fff'); p.r(0, 15, 3, 1, '#fff'); p.r(1, 18, 3, 1, '#fff'); } },
 ];
 
-export interface Table { id: string; name: string; price: number; /** How often each rarity turns up, in percent: when the player finds the treasure, and otherwise. */ found: Record<Rarity, number>; grabbed: Record<Rarity, number>; opens: string }
+export interface Table { id: string; name: string; price: number; /** How often each rarity turns up, in percent: when the player finds the treasure, and otherwise. */ found: Record<Rarity, number>; grabbed: Record<Rarity, number>; /** Where a show with 4 or 5 stars brings a flyer for this table. */ venues: string[] }
 export const TABLES: Table[] = [
-  { id: 'shoebox', name: 'Shoebox', price: 50_000, found: { common: 80, rare: 20, legendary: 0 }, grabbed: { common: 95, rare: 5, legendary: 0 }, opens: 'woodwind' },
-  { id: 'clearance', name: 'Garage clearance', price: 1_000_000, found: { common: 20, rare: 80, legendary: 0 }, grabbed: { common: 50, rare: 50, legendary: 0 }, opens: 'electronic' },
-  { id: 'estate', name: 'Estate sale', price: 20_000_000, found: { common: 0, rare: 40, legendary: 60 }, grabbed: { common: 0, rare: 75, legendary: 25 }, opens: 'orchestra' },
+  { id: 'shoebox', name: 'Shoebox', price: 50_000, found: { common: 80, rare: 20, legendary: 0 }, grabbed: { common: 95, rare: 5, legendary: 0 }, venues: ['coffee', 'bar'] },
+  { id: 'clearance', name: 'Garage clearance', price: 1_000_000, found: { common: 20, rare: 80, legendary: 0 }, grabbed: { common: 50, rare: 50, legendary: 0 }, venues: ['club', 'hall', 'fair'] },
+  { id: 'estate', name: 'Estate sale', price: 20_000_000, found: { common: 0, rare: 40, legendary: 60 }, grabbed: { common: 0, rare: 75, legendary: 25 }, venues: ['concert'] },
 ];
-/** Seconds until the stall has new things. Taps on a table, and its size. */
-export const RESTOCK = 2 * 3600, TAPS = 5, SIZE = 5;
+/** Stars that bring a flyer. Taps on a table, and its size. */
+export const FLYER_STARS = 4, TAPS = 5, SIZE = 5;
 /** The Collector pays this many times the price tag. */
 export const COLLECTOR_PAYS = 3;
 export const COLLECTOR = { name: 'The Collector', look: { skin: '#f0b083', hair: '#f4f1ff', style: 3, top: '#7a1f35', legs: '#3b3350' }, lines: ['I do not play. I own.', 'I have a room for this. The room has a guard.', 'Do not touch it. Now touch it, so I can see how much I mind.'], thanks: ['Magnificent. Nobody will ever hear it again.', 'It goes between the other two I never look at.'] };
