@@ -1,12 +1,12 @@
 # What comes next: offline, rare finds, tours
 
-**Status: step 1 is built and waits for its release. Steps 2 and 3 are a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
+**Status: step 1 is live since December 26, 2026, and still has to be tried on real phones. Steps 2 and 3 are a plan.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
 
 Three steps, in this order. **Each one is finished, checked by the owner and released before the next one starts.**
 
 | Step | What the player gets | Size | Waiting on the owner |
 |---|---|---|---|
-| [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A yes to release, then a try on real phones |
+| [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A try on real phones |
 | [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab, the Collector | Medium | Approval of screens and texts |
 | [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | Approval of screens and texts |
 
@@ -31,11 +31,11 @@ Numbers marked **measured** come from the real rules or the robot players. Every
 **Built.** The owner decided: the name is **Music Alley**, the address stays `cjmckee.github.io/music-shop`, and music needs a connection. What differs from the text below:
 
 - A save with more shops than this copy knows counts as newer too. Five shops were once added without raising `SAVE_VERSION`. A test now fails when shops, products, musicians, venues, genres or extras are added without raising it.
-- The fix only protects from the release that has it. Copies from before still wipe newer saves, so **release step 1 before anything raises `SAVE_VERSION`**.
+- The fix only protects from the release that has it. Copies from before still wipe newer saves, so step 1 had to be live before anything raises `SAVE_VERSION`.
 - A new version takes over at the next opening, before anything is drawn, also when another tab is still open.
 - The save is asked to be kept from the second visit on, and once a week at most, because Firefox puts the question to the player.
 - Shared links show a picture and the name, without any text: the owner wants none, so `index.html` has no description either. `npm run icons` draws the picture and the icons.
-- **Still to do after release:** try it on a real Android phone and a real iPhone.
+- **Still to do:** try it on a real Android phone and a real iPhone.
 
 ### Fix this first: an old copy can wipe a newer save
 
