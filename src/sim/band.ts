@@ -30,7 +30,7 @@ export function formBand(s: State, typed: string): boolean {
   if (!bandWaiting(s) || !name) return false;
   s.band = {
     name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1, plays: 0 }], kept: [], genres: [],
-    show: null, writing: null, tour: null, routes: 0, cards: noCards(), mail: [], gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0, tours: 0 },
+    show: null, writing: null, tour: null, cards: noCards(), mail: [], gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0, tours: 0, finale: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
@@ -109,7 +109,7 @@ export function collectShow(s: State): ShowResult | null {
   if (stars >= RUSH_STARS) b.rush = rush = { products: [...new Set(on.map(m => m.product))], left: RUSH_SECONDS * on.reduce((n, m) => n * (MEMBERS[m.id]!.quirk.rush ?? 1), 1) };
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
-  let route: Route | null = null; if (stars >= OPENS_NEXT && ROUTES[b.routes]?.opens == venue.id) route = ROUTES[b.routes++]!;
+  const route = opened && ROUTES.find(r => r.opens == venue.id) || null; if (stars >= OPENS_NEXT && venue == VENUES.at(-1)) b.stats.finale++;
   s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; const tired = wear(b, show.songs); if (found) b.genres.push(found.id);
   tell(s, { on: 'show', venue: venue.id, stars, genre: genre?.id ?? null, stage: on });
   return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, route, found, flyer: flyer(s, venue.id, stars), tired };

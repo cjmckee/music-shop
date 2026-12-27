@@ -18,7 +18,7 @@ type Playing = State & { band: NonNullable<State['band']> };
 /** Everything is bought, and these finds have been dug up. */
 const late = (finds: string[] = [], stars = [5, 5, 5, 5, 5]): Playing => {
   const s = newGame(0); s.fame = FAME_LEVELS[4]!; s.cash = 1e9; s.depts = DEPARTMENTS.map(d => newDept(d.id, 500)); expect(formBand(s, 'Test')).toBe(true); welcome(s); const b = s.band!;
-  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.routes = ROUTES.length; b.gear = { bus: 5, amps: 5, posters: 5 }; b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
+  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.gear = { bus: 5, amps: 5, posters: 5 }; b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
   b.members.forEach((m, i) => { m.skill = MAX_SKILL; m.product = CAST[i]!.plays; m.grade = 4; m.stage = i < MAX_SPOTS; }); s.depts.forEach(d => d.shelves.forEach(x => { x.grade = 4; }));
   s.finds.owned = [...finds]; for (const f of finds) place(s, f, 'window');
   return s as Playing;
@@ -39,10 +39,14 @@ describe('the biggest venues', () => {
 });
 
 describe('tours', () => {
-  it('open one after another with 4 stars at the three biggest venues, and the last one without a venue after it', () => {
-    const s = late(), b = s.band; b.venues = 9; b.routes = 0; expect(leave(s, 'lake')).toBe(false); expect(play(s, 'stadium')).toBe(true); b.show!.stars = 4; advance(s, 2 * HOUR); expect(collectShow(s)).toMatchObject({ opened: { id: 'radio' }, route: { id: 'lake' } }); expect([b.routes, isOpen(b, ROUTES[0]!), isOpen(b, ROUTES[1]!)]).toEqual([1, true, false]);
-    b.venues = 11; b.routes = 2; for (const [stars, route] of [[3, null], [4, 'long'], [5, null]] as const) { play(s, 'festival'); b.show!.stars = stars; advance(s, 2 * HOUR); const done = collectShow(s)!; expect([done.opened, done.route?.id ?? null]).toEqual([null, route]); }
+  it('open with 4 stars at the music club, the county fair and the stadium, together with the next venue', () => {
+    const s = late(), b = s.band; for (const r of ROUTES) {
+      const at = VENUES.findIndex(v => v.id == r.opens); b.venues = at + 1; expect([isOpen(b, r), leave(s, r.id)]).toEqual([false, false]);
+      for (const [stars, route] of [[3, null], [4, r.id], [5, null]] as const) { expect(play(s, r.opens)).toBe(true); b.show!.stars = stars; advance(s, 2 * HOUR); const done = collectShow(s)!; expect([done.opened?.id ?? null, done.route?.id ?? null]).toEqual(route ? [VENUES[at + 1]!.id, route] : [null, null]); }
+      expect(isOpen(b, r)).toBe(true);
+    } expect(ROUTES.map(r => r.opens)).toEqual(['club', 'fair', 'stadium']);
   });
+  it('the last venue has nothing to open, so 4 stars there are counted', () => { const s = late(), b = s.band; for (const stars of [3, 4]) { play(s, 'festival'); b.show!.stars = stars; advance(s, 2 * HOUR); expect(collectShow(s)!.opened).toBeNull(); expect(b.stats.finale).toBe(stars - 3); } });
   it('pay the fame of several best shows but the cash of one, settled when they leave', () => {
     const s = late(), b = s.band, best = bestShow(b); for (const v of VENUES) expect(reward(b, v, starsAt(b, v)).fame).toBeLessThanOrEqual(best.fame);
     for (const r of ROUTES) { const p = tourPays(b, r); expect(p.fame / (best.fame * r.shows)).toBeCloseTo(1, 1); expect(p.cash / best.cash).toBeCloseTo(1, 1); }

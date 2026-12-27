@@ -77,8 +77,6 @@ export interface BandState {
   writing: Timer | null;
   /** Away for longer, never during a show. What it pays is settled when they leave. mailed: the postcard from half way has been sent. */
   tour: (Timer & { route: string; cash: number; fame: number; songs: string[]; mailed: boolean }) | null;
-  /** How many tours are open, in order. */
-  routes: number;
   /** Postcards received from each route. */
   cards: Record<string, number>;
   /** The ones still in the mailbox, oldest first. card: its place on the route. */
@@ -89,7 +87,7 @@ export interface BandState {
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */
   goal: number;
-  stats: { shows: number; songs: number; gifts: number; /** Songs with 5 stars. */ hits: number; tours: number };
+  stats: { shows: number; songs: number; gifts: number; /** Songs with 5 stars. */ hits: number; tours: number; /** Good enough at the last venue, which opens nothing that would show it. */ finale: number };
 }
 
 export interface State {

@@ -119,7 +119,7 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ## Step 3: city venues and tours
 
-**Built.** [Tours](../tours/README.md) has the rules and the numbers. Where the two differ, that page is right: fame levels without an end, tours that pay by the best show, two postcards a trip, and a stadium in the place of the theater.
+**Built.** [Tours](../tours/README.md) has the rules and the numbers. Where the two differ, that page is right: fame levels without an end, tours that open much earlier and pay by the best show, two postcards a trip, and a stadium in the place of the theater.
 
 ### Fame Levels first
 

@@ -63,8 +63,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
     const all = songs(old.band.songs).sort((a, b) => b.stars - a.stars), slots = whole(old.band.slots, 1, MAX_SLOTS);
     return { ...old, v: 16, band: { ...old.band, songs: all.slice(0, slots), kept: all.slice(slots), stats: { ...old.band.stats, hits: all.filter(x => x.stars >= HIT).length } } };
   },
-  // 17: three more venues, tours and postcards. Fame levels go on, so somebody may be many further than they were told
-  16: old => ({ ...old, v: 17, level: Math.min(TOP_LEVEL, fameLevel(num(old.fame))), band: old.band && { ...old.band, tour: null, routes: 0, cards: {}, mail: [], stats: { ...old.band.stats, tours: 0 } } }),
+  // 17: three more venues, tours and postcards, with a goal to go on one in thirteenth place of the band's list. Fame levels go on, so somebody may be many further than they were told
+  16: old => ({ ...old, v: 17, level: Math.min(TOP_LEVEL, fameLevel(num(old.fame))), band: old.band && { ...old.band, tour: null, cards: {}, mail: [], goal: old.band.goal >= 12 ? old.band.goal + 1 : old.band.goal, stats: { ...old.band.stats, tours: 0, finale: 0 } } }),
 };
 /** The last level there was before version 17. */
 const TOP_LEVEL = 26;
@@ -106,11 +106,11 @@ function parseBand(b: any, finds: FindsState): BandState | null {
     songs: bestFirst(songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) }))).slice(0, whole(b.slots, 1, MAX_SLOTS)), kept: songs(b.kept),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5), songs: names(b.show.songs) } : null,
     tour: route ? { ...timer(b.tour), route: route.id, cash: num(b.tour.cash), fame: num(b.tour.fame), songs: names(b.tour.songs), mailed: b.tour.mailed === true } : null,
-    routes: whole(b.routes, 0, ROUTES.length), cards, mail,
+    cards, mail,
     writing: b.writing ? timer(b.writing) : null,
     genres: unique(b.genres, GENRE), gear: levels(GEAR, b.gear),
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
-    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), hits: whole(b.stats?.hits), tours: whole(b.stats?.tours) },
+    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), hits: whole(b.stats?.hits), tours: whole(b.stats?.tours), finale: whole(b.stats?.finale) },
   };
 }
 

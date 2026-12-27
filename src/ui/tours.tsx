@@ -19,7 +19,7 @@ import { hours, money } from './format.ts';
 
 /** Shows, with the tours beside them once there is one. */
 export function PlaySheet() {
-  const [on, setOn] = useState<'shows' | 'tours'>('shows'); if (!state.band!.routes) return <ShowsSheet />;
+  const [on, setOn] = useState<'shows' | 'tours'>('shows'); if (!ROUTES.some(r => isOpen(state.band!, r))) return <ShowsSheet />;
   return <div class="kinds"><div class="tabs" role="tablist">{([['shows', 'Shows'], ['tours', 'Tours']] as const).map(([id, name]) => <button key={id} role="tab" aria-selected={on == id} onClick={() => { sfx.tap(); setOn(id); }}>{name}</button>)}</div>{on == 'shows' ? <ShowsSheet /> : <Tours />}</div>;
 }
 function Tours() {

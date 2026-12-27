@@ -42,10 +42,11 @@ So hits and finds both lead to the festival, and nobody needs a perfect setlist.
 
 | Route | Time | Opens with 4 stars at | Fame of | Running joke |
 |---|---|---|---|---|
-| Around the lake | 2 h | Stadium | 1.5 shows | A duck |
-| Coast to coast | 8 h | Radio session | 4 shows | They keep forgetting Moe |
-| The long way home | 24 h | Festival | 10 shows | A cat that looks just like yours |
+| Around the lake | 2 h | Music club | 1.5 shows | A duck |
+| Coast to coast | 8 h | County fair | 4 shows | They keep forgetting Moe |
+| The long way home | 24 h | Stadium | 10 shows | A cat that looks just like yours |
 
+- **They open early, on purpose.** At first they opened with the three biggest venues, but then players who only look in got their first tour after buying everything. Those stars open the next venue too, so existing players get the tours they have earned at once.
 - **It pays by the player's best show,** whatever that is at the time, so an early route never gets worthless. That is always more than one show left waiting and less than playing all the time: with the bus and Gus, about 1.8, 7 and 21 festival shows fit in the same hours.
 - The cash is that of one show, because the shops earn the money.
 - A tour always takes the time on the button. The bus and Gus do not shorten it, so "back in the morning" can be relied on.
@@ -56,18 +57,18 @@ So hits and finds both lead to the festival, and nobody needs a perfect setlist.
 
 ## Goals
 
-Added at the end of the band's list: 4 stars at each of the four biggest venues, a first tour, and all 18 postcards.
+*Go on a tour* comes right after 4 stars at the music club. At the end of the band's list: 4 stars at each of the four biggest venues, and all 18 postcards.
 
 ## The pace
 
-**Measured** with the robot players, one or two runs each. The first two play all the time, so they have no use for tours.
+**Measured** with the robot players, three runs each. The first two play all the time, so they have no use for tours.
 
-| Robot | Everything bought | First tour opens | The long way home opens | All postcards |
-|---|---|---|---|---|
-| Plays constantly, helps customers | 9.7 h | 7 h | 23 h | - |
-| Plays constantly, never helps | 15 h | 10 h | 29 h or later | - |
-| 3 minutes every 45 minutes | 3 days | 3 days | 4 to 5 days | 9 days |
-| 8 minutes, three times a day | 13 to 15 days | 16 to 20 days | 22 to 23 days | 25 days or later |
+| Robot | Around the lake | Coast to coast | The long way home | Everything bought | All postcards |
+|---|---|---|---|---|---|
+| Plays constantly, helps customers | 4 h | 6 h | 7 h | 9.5 h | - |
+| Plays constantly, never helps | 5 h | 8 to 9 h | 10 to 12 h | 14.5 h | - |
+| 3 minutes every 45 minutes | day 2 | day 2 | day 3 to 4 | day 3 | day 7 to 8 |
+| 8 minutes, three times a day | day 6 to 7 | day 9 to 10 | day 17 to 23 | day 14 to 16 | day 20 to 26 |
 
-- Buying everything takes as long as before, or a little less.
-- For the short visits, a night on tour brings 4 times the fame of one show. For the constant players no tour is ever worth it.
+- Buying everything takes about as long as before.
+- For the short visits, a night on *Coast to coast* brings 4 times the fame of one show. For the constant players no tour is ever worth it.

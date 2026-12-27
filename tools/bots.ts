@@ -90,13 +90,13 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
       // a stage that opens the next venue, or else the genre and venue that bring the most fame a minute
       const plans = [null, ...band.genresFor(s)].flatMap(g => { const parts = band.lineup(s, g); return parts ? [parts] : []; }).flatMap(parts => {
         const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
-        return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && (VENUES[b.venues] || ROUTES[b.routes]?.opens == v.id) && stars >= OPENS_NEXT ? 1e9 : 0) }; });
+        return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && (VENUES[b.venues] || !b.stats.finale) && stars >= OPENS_NEXT ? 1e9 : 0) }; });
       }).sort((x, y) => y.worth - x.worth);
       const from = s.band!.venues >= LARGEST_FLYERS ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? (plans[0]!.worth < 1e9 ? forNote(s) : null) ?? plans[0]!, opens = best == plans[0] && plans[0]!.worth >= 1e9;
       // a show for a flyer or a goal is worth staying in town for, but not all night. A tour goes when it brings more, and new postcards count as well by the next time somebody looks
       const loud = plans.reduce((x, y) => fameOf(b, y) > fameOf(b, x) ? y : x), show = Math.max(...[best, ...plans].map(p => fameOf(b, p) / back(band.showTime({ ...b, members: stageOf(b, p.parts) }, p.v))));
       const soon = best != plans[0] && back(band.showTime({ ...b, members: stageOf(b, best.parts) }, best.v)) < 7.5 * 3600;
-      const trip = opens || soon ? undefined : ROUTES.slice(0, b.routes).map(r => ({ r, worth: fameOf(b, loud) * r.shows * (b.cards[r.id]! < r.cards.length ? 1.5 : 1) / back(tours.tourTime(r)) })).sort((x, y) => y.worth - x.worth)[0];
+      const trip = opens || soon ? undefined : ROUTES.filter(r => tours.isOpen(b, r)).map(r => ({ r, worth: fameOf(b, loud) * r.shows * (b.cards[r.id]! < r.cards.length ? 1.5 : 1) / back(tours.tourTime(r)) })).sort((x, y) => y.worth - x.worth)[0];
       if (trip && trip.worth > show) { band.arrange(s, loud.parts); tours.leave(s, trip.r.id); } else {
       band.arrange(s, best.parts); const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; band.play(s, best.v.id); }
     }

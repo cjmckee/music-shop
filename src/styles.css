@@ -283,3 +283,5 @@ body .book:has(.wall){grid-auto-rows:max-content;grid-template-rows:none}
 @media(max-height:640px){.mail>div{font-size:16px;padding:7px 10px}.wall>div:last-child{gap:5px;padding:5px 6px}.road{height:28px}.trip{padding:4px 10px 5px}.levels b{font-size:50px}}
 /* half a million people have to fit beside five stars on a small phone */
 @media(max-width:375px){#sheet .venue .stars .px{width:15px;height:15px}#sheet .venue .rating{gap:4px}}
+/* a show can bring a venue, a tour and the flea market at once */
+@media(max-height:640px){#sheet .fresh{padding-block:2px}.fresh>.px,.fresh .flyer>.px:first-child{width:34px;height:34px}.fresh .flyer>.px+.px{width:20px;height:20px}#sheet:has(.fresh~.fresh){gap:6px}#sheet:has(.fresh~.fresh) .center .px{width:32px;height:32px}}

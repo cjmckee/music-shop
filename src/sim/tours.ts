@@ -1,4 +1,4 @@
-import { ROUTE, ROUTES, type Route } from '../content/tours.ts';
+import { ROUTE, type Route } from '../content/tours.ts';
 import { VENUES, type Venue } from '../content/venues.ts';
 import { isAway, playing, practise, reward, starsAt, wear } from './band.ts';
 import type { Genre } from '../content/genres.ts';
@@ -7,7 +7,8 @@ import type { BandState, Song, State } from './state.ts';
 // Tours: long trips that are planned once and pay once. Like the shop's actions, everything returns whether it happened
 // and changes nothing when it did not. The shops, songwriting and gear carry on without the band.
 
-export const isOpen = (b: BandState, r: Route) => ROUTES.indexOf(r) < b.routes;
+/** Those stars opened the next venue too, so that is enough to know. */
+export const isOpen = (b: BandState, r: Route) => b.venues > VENUES.findIndex(v => v.id == r.opens) + 1;
 /** The show that would bring the most fame now. A tour pays by it, so an early route never gets worthless. */
 export function bestShow(b: BandState): { venue: Venue; cash: number; fame: number } {
   return VENUES.slice(0, b.venues).map(venue => ({ venue, ...reward(b, venue, starsAt(b, venue)) })).reduce((x, y) => y.fame > x.fame ? y : x);
