@@ -95,7 +95,7 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 
 ## Later
 
-Upgrades for songwriting: another try, better odds, or songs that wear out more slowly.
+Upgrades for songwriting: another try and better odds. See [the proposal](upgrades.md).
 
 ## In the code
 
