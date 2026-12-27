@@ -1,6 +1,6 @@
 # Songwriting upgrades
 
-**Status: built on December 27, 2026, as version 0.2.0. Not live yet.** The rules for songs are in [Songs](README.md).
+**Status: live since December 27, 2026, in v0.2.0.** The rules for songs are in [Songs](README.md).
 
 ![In the garage](upgrades-gear.png) ![Writing, on the smallest phone](upgrades-jam.png) ![A new song, on the smallest phone](upgrades-song.png)
 
