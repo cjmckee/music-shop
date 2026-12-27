@@ -55,3 +55,31 @@ test('the first song on an album brings the Book, before there are goals in it',
   await expect(page.locator('.kept')).toContainText('The Fridge Hum'); await fits(page); await shot(page, 'first'); await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await tab(page, 'Book'); await expect(page.getByRole('heading', { name: 'Albums' })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(0); await expect(page.getByLabel('1 of 5 songs')).toBeVisible(); await shot(page, 'early');
 });
+
+/** Everything there is for songwriting. */
+const equipped = (s: State) => { known(s); Object.assign(s.band!.gear, { rhymes: 5, tape: 2 }); s.band!.writing = { total: 480, left: 0 }; };
+
+test('with everything bought, every try still fits beside the meter and on the sheet', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .6; }); await start(page, equipped);
+  await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await expect(page.locator('.tries>i[role=img]')).toHaveCount(5); for (const name of ['The band has a try', 'Take two', 'Take three', 'Wim has a try', 'A chance of one more star']) await expect(page.getByLabel(name)).toBeVisible();
+  // all on one line, inside the sheet, and with enough of the meter left to see its marks apart
+  const boxes = await page.locator('.tries>*').evaluateAll(all => all.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, Math.round(r.top + r.height / 2)]; })), inside = await page.locator('.tries').evaluate(e => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }), meter = (await page.locator('.meter>span').boundingBox())!;
+  expect(new Set(boxes.map(b => b[2])).size).toBe(1); boxes.forEach((b, i) => { expect(b[0]).toBeGreaterThanOrEqual(i ? boxes[i - 1]![1]! : inside[0]!); expect(b[1]).toBeLessThanOrEqual(inside[1]! + .5); }); expect(meter.width).toBeGreaterThan(80);
+  await fits(page); await expect(page.locator('.more')).toHaveText('35%'); await jam(page, 'touch'); await expect(page.locator('.more')).toHaveText('75%', { timeout: 30_000 }); await page.waitForTimeout(250); await shot(page, 'takes');
+  await expect(page.locator('.drafts b')).toHaveText(['The band', 'Take two', 'Take three', 'Wim', 'You'], { timeout: 30_000 }); await expect(page.getByLabel('75% chance of one more star: yes')).toBeVisible(); await expect(page.locator('.kept')).toBeVisible(); await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeInViewport({ ratio: 1 }); await fits(page); await page.waitForTimeout(250); await shot(page, 'everybody');
+});
+
+test('a hit with every try there is fits on the sheet', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .99; }); await start(page, equipped);
+  await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await page.getByRole('button', { name: 'Close' }).click(); await expect(page.getByText("It's a hit!")).toBeVisible(); await expect(page.locator('.drafts>div')).toHaveCount(5); await expect(page.locator('.kept')).toBeVisible(); await fits(page); await page.waitForTimeout(250); await shot(page, 'takes-hit');
+});
+
+test('the garage sells the rhyme book and the tape recorder, for every song', async ({ page }) => {
+  await start(page, s => { known(s); s.cash = 782_000; s.band!.gear.rhymes = 2; });
+  await tab(page, 'Band'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.locator('#sheet h3').filter({ hasText: /^Every/ })).toHaveText(['Every show', 'Every song']);
+  const book = page.locator('.row', { hasText: 'Rhyme book' }), tape = page.locator('.row', { hasText: 'Tape recorder' }); await expect(book).toContainText(/\+10%.*\+15% chance/); await expect(tape).toContainText(/1.*2 tries/); await page.waitForTimeout(250); await fits(page); await shot(page, 'garage');
+  // also with the longest numbers, on one line
+  const long = await page.locator('.goods small').evaluateAll(all => all.filter(e => e.scrollWidth > e.clientWidth).length); expect(long).toBe(0);
+  await page.getByRole('button', { name: 'Upgrade: Rhyme book, $120k' }).click(); await page.getByRole('button', { name: 'Upgrade: Tape recorder, $60,000' }).click(); await page.getByRole('button', { name: 'Upgrade: Tape recorder, $600k' }).click(); await expect(tape.getByRole('button')).toHaveText('Maxed'); await expect(tape).toContainText('3 tries');
+  const { cash, band } = await saved(page); expect([band!.gear.rhymes, band!.gear.tape]).toEqual([3, 2]); expect(cash).toBeGreaterThanOrEqual(2000); expect(cash).toBeLessThan(10_000);
+});

@@ -7,9 +7,9 @@ import { sfx, tone } from '../audio/sound.ts';
 import { MEMBERS, SCORES } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
 import { game } from '../game.ts';
-import { helpers, isAway, jamScore, jamShare, onStage, type Score } from '../sim/band.ts';
+import { goes, isAway, jamScore, jamShare, onStage, starChance, type Score } from '../sim/band.ts';
 import { state } from '../store.ts';
-import { TryPic } from './band.tsx';
+import { tryName, TryPic } from './band.tsx';
 import { Pic, Title } from './bits.tsx';
 
 const LANE = ['#ff7a6a', '#ffc53d', '#4fd8c0'], KEYS = ['1', '2', '3'];
@@ -30,7 +30,7 @@ export function JamSheet() {
     let t = 0, hits = 0, wrong = 0, score: Score = 0, combo = 0, word = '', wordFor = 0, beat = -1, last = performance.now(), id = 0;
     const count = () => {
       const share = jamShare(hits, wrong, notes.length), now = jamScore(share); if (meter.current) meter.current.style.width = share * 100 + '%'; if (now == score) return;
-      if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = SCORES[now]!.chance + '%'; if (star.current) star.current.dataset.score = `${now}`;
+      if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = starChance(state.band!, now) + '%'; if (star.current) star.current.dataset.score = `${now}`;
     };
     strike.current = lane => {
       flash[lane] = 1; const n = notes.find(n => !n.state && n.lane == lane && Math.abs(n.at - t) < NEARLY);
@@ -63,7 +63,7 @@ export function JamSheet() {
     id = requestAnimationFrame(frame); return () => { cancelAnimationFrame(id); removeEventListener('keydown', keys); };
   }, [tune]);
   return <><Title leave={() => game.finishSong(0)}>Write a song</Title>
-    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic /></i>{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} />{SCORES.slice(1).map(x => <u key={x.name} style={{ left: x.from * 100 + '%' }} />)}</span></span><i ref={star} class="more" role="img" aria-label="A chance of one more star"><Pic id="star" size={22} /><b ref={chance}>{SCORES[0]!.chance}%</b></i></div>
+    <div class="tries">{goes(state.band!).map((x, i) => <i key={i} role="img" aria-label={x.take == null ? `${tryName(x)} has a try` : tryName(x)}><TryPic {...x} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} />{SCORES.slice(1).map(x => <u key={x.name} style={{ left: x.from * 100 + '%' }} />)}</span></span><i ref={star} class="more" role="img" aria-label="A chance of one more star"><Pic id="star" size={22} /><b ref={chance}>{starChance(state.band!, 0)}%</b></i></div>
     <canvas id="jam" ref={canvas} aria-hidden="true" />
     <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div></>;
 }

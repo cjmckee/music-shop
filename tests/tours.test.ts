@@ -18,7 +18,7 @@ type Playing = State & { band: NonNullable<State['band']> };
 /** Everything is bought, and these finds have been dug up. */
 const late = (finds: string[] = [], stars = [5, 5, 5, 5, 5]): Playing => {
   const s = newGame(0); s.fame = FAME_LEVELS[4]!; s.cash = 1e9; s.depts = DEPARTMENTS.map(d => newDept(d.id, 500)); expect(formBand(s, 'Test')).toBe(true); welcome(s); const b = s.band!;
-  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.gear = { bus: 5, amps: 5, posters: 5 }; b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
+  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.gear = { bus: 5, amps: 5, posters: 5, rhymes: 0, tape: 0 }; b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
   b.members.forEach((m, i) => { m.skill = MAX_SKILL; m.product = CAST[i]!.plays; m.grade = 4; m.stage = i < MAX_SPOTS; }); s.depts.forEach(d => d.shelves.forEach(x => { x.grade = 4; }));
   s.finds.owned = [...finds]; for (const f of finds) place(s, f, 'window');
   return s as Playing;

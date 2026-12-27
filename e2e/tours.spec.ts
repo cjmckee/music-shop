@@ -12,7 +12,7 @@ import { expect, press, saved, start, tapStreet, test } from './play.ts';
 /** Everybody is in the band and every venue but the last is open. */
 const famous = (s: State) => {
   s.fame = 9e6; s.cash = 3e7; s.stats.helped = 40; s.goal.index = GOALS.length; s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); s.depts.forEach(d => { d.staff = 0; d.shelves.forEach(x => { x.open = true; x.stock = 200; x.grade = 3; }); });
-  formBand(s, 'Test'); const b = s.band!; b.spots = 6; b.venues = 10; b.stats.shows = 30; b.goal = 99; b.gear = { bus: 3, amps: 5, posters: 5 }; b.slots = 5; b.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5, plays: 0 })); b.members.forEach(m => { m.skill = 5; }); arrange(s, lineup(s, null));
+  formBand(s, 'Test'); const b = s.band!; b.spots = 6; b.venues = 10; b.stats.shows = 30; b.goal = 99; b.gear = { bus: 3, amps: 5, posters: 5, rhymes: 0, tape: 0 }; b.slots = 5; b.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5, plays: 0 })); b.members.forEach(m => { m.skill = 5; }); arrange(s, lineup(s, null));
 };
 const tab = (page: Page, name: string) => page.locator('#tabs button', { hasText: name }).click();
 const fits = async (page: Page) => expect(await page.locator('#sheet').evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].map(n => Math.max(0, n)))).toEqual([0, 0]);

@@ -56,11 +56,14 @@ export const MAX_SPOTS = FIRST_SPOTS + SPOTS_FOR_SALE.length, MAX_SLOTS = 1 + SL
 export const SONG_SECONDS = 480;
 /**
  * Chance in percent that one try at a song gets 1 to 5 stars, by the average skill on stage from 1 to MAX_SKILL. Between
- * two whole numbers it is a mix of both rows. The band has one try, and Wim adds one. The best counts, and the minigame can add a star on top.
+ * two whole numbers it is a mix of both rows. The band has one try, and Wim and every level of the tape recorder add one. The best counts, and the
+ * minigame can add a star on top.
  */
 export const SONG_ODDS = [[55, 33, 10, 2, 0], [36, 37, 20, 6, 1], [21, 34, 29, 12, 4], [11, 27, 35, 19, 8], [6, 20, 36, 25, 13]];
-/** What the songwriting game is worth: the share of the notes it takes, and the percent chance of one more star. */
+/** What the songwriting game is worth: the share of the notes it takes, and the percent chance of one more star, before the rhyme book. */
 export const SCORES = [{ name: 'Shaky', from: 0, chance: 10 }, { name: 'Good', from: .5, chance: 30 }, { name: 'Great', from: .85, chance: 50 }];
+/** What the tape recorder adds, one for each level. */
+export const TAKES = ['Take two', 'Take three'];
 /** Notes lost by a tap where there is none. Otherwise tapping everything all the time would be the best way to play. */
 export const WRONG_TAP = .5;
 /** A song with this many stars is a hit. */

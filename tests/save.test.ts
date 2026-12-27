@@ -14,8 +14,9 @@ import { GENRES } from '../src/content/genres.ts';
 import { ALL_CARDS, ROUTES } from '../src/content/tours.ts';
 import { VENUES } from '../src/content/venues.ts';
 
-/** A band from an older save, as it is now: every song starts as new, and there are no albums. */
-const aged = <B extends { songs: { name: string; stars: number }[]; show: object; stats: object }>(band: B) => ({ ...band, songs: band.songs.map(x => ({ ...x, plays: 0 })), kept: [] as { name: string; stars: number }[], show: { ...band.show, songs: [] as string[] }, stats: { ...band.stats, hits: 0, tours: 0, finale: 0 }, tour: null, cards: { lake: 0, coast: 0, long: 0 }, mail: [] as object[] });
+/** A band from an older save, as it is now: every song starts as new, there are no albums, and nothing helps with writing. */
+const UNWRITTEN = { rhymes: 0, tape: 0 };
+const aged = <B extends { songs: { name: string; stars: number }[]; show: object; stats: object; gear: object }>(band: B) => ({ ...band, gear: { ...band.gear, ...UNWRITTEN }, songs: band.songs.map(x => ({ ...x, plays: 0 })), kept: [] as { name: string; stars: number }[], show: { ...band.show, songs: [] as string[] }, stats: { ...band.stats, hits: 0, tours: 0, finale: 0 }, tour: null, cards: { lake: 0, coast: 0, long: 0 }, mail: [] as object[] });
 
 // A real save from every released version. Never edit these: add one when SAVE_VERSION goes up.
 const V1 = { v: 1, cash: 742, fame: 151, depts: [{ id: 'strings', order: { shelf: 1, units: 12, total: 90, left: 31.5 }, upgrades: { van: 1, shelves: 0, window: 2 }, shelves: [{ open: true, stock: 4, crate: 0, progress: .3 }, { open: true, stock: 0, crate: 0, progress: 0 }, { open: false, stock: 0, crate: 0, progress: 0 }] }], goal: { index: 5, base: { helped: 4, missed: 1, ordered: 6, unpacked: 5, sold: 61, tuned: 0, earned: 1500, seconds: 700 } }, stats: { helped: 6, missed: 1, ordered: 7, unpacked: 6, sold: 70, tuned: 0, earned: 1700, seconds: 801 }, seen: 1798000000000 };
@@ -57,25 +58,31 @@ const V16 = { ...structuredClone(V15), v: 16, band: { ...structuredClone(V15.ban
 const V17 = { ...structuredClone(V16), v: 17, fame: 2_000_000, level: 26, band: { ...structuredClone(V16.band), show: null, cards: { lake: 6, coast: 1, long: 0 }, mail: [{ route: 'coast', card: 0 }], tour: { route: 'coast', total: 28800, left: 14000, cash: 5000, fame: 90000, songs: ['Soup Weather'], mailed: true }, stats: { ...V16.band.stats, tours: 3, finale: 2 } } };
 // Percussion comes before helping customers and welcoming a visitor in the list of goals
 const V18 = { ...structuredClone(V17), v: 18, goal: { ...V17.goal, index: 12 } };
+// the rhyme book and the tape recorder
+const V19 = { ...structuredClone(V18), v: 19, band: { ...structuredClone(V18.band), gear: { ...V18.band.gear, rhymes: 3, tape: 1 } } };
 const BOARD = { notes: [{ left: 0, was: null }, { left: 0, was: null }, { left: 0, was: null }], request: null, caller: null, next: 1800, met: [] };
 const LEVEL = 3;
-const EMPTY = { owned: [], windows: [], market: null, paid: false, goal: 0 }, SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0 };
+const EMPTY = { owned: [], windows: [], market: null, paid: false, goal: 0 }, SHUT = { snacks: 0, benches: 0, lamps: 0 }, NONE = { bus: 0, amps: 0, posters: 0, ...UNWRITTEN };
 
 /** A shop from an older save, as it is now. */
 const shopNow = <T extends { order?: unknown }>({ order, ...d }: T) => ({ staff: null as number | null, ...d, vans: 1, orders: order ? [order] : [] });
 const played = () => { const s = newGame(1000); s.cash = 5000; openDepartment(s); order(s, 1, 0); return s; };
 
 describe('saves', () => {
-  it('loads version 18 exactly', () => expect(parseSave(structuredClone(V18))).toEqual(V18));
+  it('loads version 19 exactly', () => expect(parseSave(structuredClone(V19))).toEqual(V19));
+  it('starts both songwriting upgrades at level 0 for players of version 18, and changes nothing else', () => {
+    expect(parseSave(structuredClone(V18))).toEqual({ ...V18, v: 19, band: { ...V18.band, gear: { bus: 2, amps: 5, posters: 0, rhymes: 0, tape: 0 } } });
+    expect(parseSave({ ...structuredClone(V18), band: null })!.band).toBeNull();
+  });
   it('tells somebody from version 16 about the levels they have passed since', () => { const load = (fame: number) => parseSave({ ...structuredClone(V16), fame })!.level; expect([0, 151, 1_100_000, 90_000_000].map(load)).toEqual([1, fameLevel(151), 26, 26]); });
-  it('upgrades versions 1 to 17, keeping everything', () => {
+  it('upgrades versions 1 to 18, keeping everything', () => {
     // no genre has been played, and the band is one goal further down the list
     const tuneless = <B extends Parameters<typeof aged>[0] & { goal: number }>(band: B) => ({ ...aged(band), genres: [], goal: band.goal + 1 });
-    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = tuneless({ ...V7.band, gear: NONE }), now7 = { ...V7, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
-    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: tuneless(V10.band) }); expect(parseSave(structuredClone(V11))).toEqual({ ...V11, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: tuneless(V11.band) }); expect(parseSave(structuredClone(V12))).toEqual({ ...V12, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: tuneless(V12.band) });
-    expect(parseSave(structuredClone(V14))).toEqual({ ...V14, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, band: aged(V14.band) }); expect(parseSave(structuredClone(V15))).toEqual({ ...V15, v: 18, goal: V18.goal, level: LEVEL, band: aged(V15.band) }); expect(parseSave(structuredClone(V16))).toEqual({ ...V16, v: 18, goal: V18.goal, level: LEVEL, band: { ...V16.band, tour: null, cards: { lake: 0, coast: 0, long: 0 }, mail: [], stats: { ...V16.band.stats, tours: 0, finale: 0 } } });
-    expect(parseSave(structuredClone(V17))).toEqual(V18);
-    expect(parseSave(structuredClone(V13))).toEqual({ ...V13, v: 18, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: aged(V13.band) });
+    const fixed = <T extends { depts: object[]; stats: { tuned: number } }>(old: T) => ({ ...old, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, depts: old.depts.map(d => ({ ...shopNow(d), fixed: old.stats.tuned })) }), band7 = tuneless({ ...V7.band, gear: NONE }), now7 = { ...V7, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V7.depts.map(shopNow) };
+    expect(parseSave(structuredClone(V8))).toEqual({ ...V8, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7, depts: V8.depts.map(shopNow) }); expect(parseSave(structuredClone(V9))).toEqual({ ...V9, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: band7 }); expect(parseSave(structuredClone(V10))).toEqual({ ...V10, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, kiosk: SHUT, band: tuneless(V10.band) }); expect(parseSave(structuredClone(V11))).toEqual({ ...V11, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: tuneless(V11.band) }); expect(parseSave(structuredClone(V12))).toEqual({ ...V12, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: tuneless(V12.band) });
+    expect(parseSave(structuredClone(V14))).toEqual({ ...V14, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, band: aged(V14.band) }); expect(parseSave(structuredClone(V15))).toEqual({ ...V15, v: 19, goal: V18.goal, level: LEVEL, band: aged(V15.band) }); expect(parseSave(structuredClone(V16))).toEqual({ ...V16, v: 19, goal: V18.goal, level: LEVEL, band: { ...V16.band, gear: { ...V16.band.gear, ...UNWRITTEN }, tour: null, cards: { lake: 0, coast: 0, long: 0 }, mail: [], stats: { ...V16.band.stats, tours: 0, finale: 0 } } });
+    expect(parseSave(structuredClone(V17))).toEqual(parseSave(structuredClone(V18)));
+    expect(parseSave(structuredClone(V13))).toEqual({ ...V13, v: 19, goal: V18.goal, level: LEVEL, board: BOARD, finds: EMPTY, band: aged(V13.band) });
     expect(parseSave(structuredClone(V7))).toEqual(now7);
     const tuned = structuredClone(V4); tuned.stats.tuned = 3; tuned.depts.push({ ...structuredClone(V4.depts[0]!), id: 'percussion', order: null as never }); expect(parseSave(tuned)!.depts.map(d => d.fixed)).toEqual([3, 0]);
     expect(parseSave(structuredClone(V6))).toEqual(now7); expect(parseSave(structuredClone(V5))).toEqual(now7); expect(parseSave({ ...structuredClone(V5), band: null })!.band).toBeNull(); expect(parseSave(structuredClone(V4))).toEqual({ ...fixed(V4), cash: V7.cash, band: band7 }); expect(parseSave(structuredClone(V3))).toEqual({ ...fixed(V3), band: null });
@@ -135,7 +142,8 @@ describe('saves', () => {
     expect(load({ name: '<b>' + 'x'.repeat(50) }).name).toHaveLength(24); expect(load({ name: null }).name).toBe('The Band');
     expect(load({ show: { venue: 'moon' }, rush: { products: ['kazoo'], left: 5 }, songs: 3, writing: { left: NaN } })).toMatchObject({ show: null, rush: null, songs: [], writing: { total: 1, left: 0 } });
     const gear = (gear: unknown) => parseSave({ ...structuredClone(V10), band: { ...structuredClone(V10.band), gear } })!.band!.gear;
-    expect(gear({ bus: 99, amps: -1, posters: 'x', kazoo: 3 })).toEqual({ bus: 5, amps: 0, posters: 0 }); expect(gear(null)).toEqual(NONE);
+    expect(gear({ bus: 99, amps: -1, posters: 'x', kazoo: 3 })).toEqual({ bus: 5, amps: 0, posters: 0, ...UNWRITTEN }); expect(gear(null)).toEqual(NONE);
+    const now = (gear: unknown) => parseSave({ ...structuredClone(V19), band: { ...structuredClone(V19.band), gear } })!.band!.gear; expect(now({ rhymes: 99, tape: 3 })).toEqual({ ...NONE, rhymes: 5, tape: 2 }); expect(now({ rhymes: -1, tape: 1.5 })).toEqual({ ...NONE, tape: 1 }); expect(now({ rhymes: 'x' })).toEqual(NONE);
     expect(parseSave({ ...structuredClone(V11), kiosk: { snacks: 2.5, benches: 99, lamps: 5 } })!.kiosk).toEqual({ snacks: 2, benches: 5, lamps: 4 }); expect(parseSave({ ...structuredClone(V11), kiosk: 7 })!.kiosk).toEqual(SHUT);
     const genres = (genres: unknown) => parseSave({ ...structuredClone(V13), band: { ...structuredClone(V13.band), genres } })!.band!.genres; expect([genres(['swamp', 'jazz', 'swamp', 7]), genres('swamp'), genres(undefined)]).toEqual([['swamp'], [], []]);
     for (const band of [5, 'x', {}, { members: [{ id: 'nobody' }] }]) expect(parseSave({ ...V4, band })!.band).toBeNull();
@@ -162,7 +170,7 @@ describe('saves', () => {
   });
   it('has a new version whenever a save can hold something new', () => {
     // changed one of these? Raise SAVE_VERSION as well, or an old copy of the game throws away what it does not know
-    expect([SAVE_VERSION, DEPARTMENTS.length, DEPARTMENTS.flatMap(d => d.products).length, CAST.length, VENUES.length, GENRES.length, GEAR.length, KIOSK.length, FINDS.length, TABLES.length, Object.keys(KINDS).length, Object.keys(REQUESTS).length, ROUTES.length, ALL_CARDS]).toEqual([18, 8, 24, 8, 11, 14, 3, 3, 24, 3, 11, 8, 3, 18]);
+    expect([SAVE_VERSION, DEPARTMENTS.length, DEPARTMENTS.flatMap(d => d.products).length, CAST.length, VENUES.length, GENRES.length, GEAR.length, KIOSK.length, FINDS.length, TABLES.length, Object.keys(KINDS).length, Object.keys(REQUESTS).length, ROUTES.length, ALL_CARDS]).toEqual([19, 8, 24, 8, 11, 14, 5, 3, 24, 3, 11, 8, 3, 18]);
   });
   it('refuses codes that are cut short, changed or not ours', () => { const c = toCode(played()); for (const bad of [c.slice(0, -5), c.replace(/.$/, 'x'), '', 'hello', 'MUSICSHOP.1.abc']) expect(fromCode(bad)).toBeNull(); });
   it('refuses data it cannot understand', () => { for (const bad of [null, 5, {}, [], { v: 99, depts: [{}] }, { ...V1, depts: [] }, { ...V1, depts: [{ id: 'kazoo', shelves: [] }] }]) expect(parseSave(bad)).toBeNull(); });

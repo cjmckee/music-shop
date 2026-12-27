@@ -153,6 +153,10 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .pads button{height:72px;border:3px solid var(--line);border-radius:12px;font:400 27px/1 var(--px);color:var(--ink);box-shadow:inset 0 -6px 0 #0003;touch-action:none;user-select:none;-webkit-user-select:none}
 .pads button:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 #0003}
 .tries{display:flex;align-items:center;gap:8px}.tries>i{display:grid;place-items:center;flex:none;width:46px;height:46px;border:3px solid var(--line);border-radius:10px;background:#fffaf0}.tries>.meter{flex:1;margin:0}.tries .meter span{height:14px}.tries .meter i{background:var(--gold)}
+/* the garage: all of it at once, also on the smallest phones */
+.goods{gap:12px}@media(max-height:640px){.goods{gap:5px}#sheet .goods .row{gap:6px;padding:3px 7px}.goods .row>.px{width:40px;height:40px}.goods .pips{margin-top:3px}}@media(max-width:379px){.goods .row small{font-size:14px;white-space:nowrap}}
+/* four tries on a narrow phone: smaller boxes, so the marks on the meter stay apart */
+@media(max-width:379px){.tries:has(>:nth-child(6)){gap:5px}.tries:has(>:nth-child(6))>i:not(.more){width:40px}}
 .tries .meter span{position:relative}.tries .meter u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--line)}
 .tries>.more{align-content:center;gap:1px}.more b{font:400 18px/.9 var(--px)}.more[data-score="1"]{background:#fff0c2;animation:nudge .5s 2}.more[data-score="2"]{background:#ffd04a;animation:cheer .5s 3}@keyframes cheer{50%{transform:scale(1.15) rotate(6deg)}}
 @media(max-height:640px){.band{gap:6px;padding:7px 12px 8px}.band .btn{min-height:50px;padding-block:3px 6px}.set{padding:5px 10px;gap:3px}#sheet{padding:12px 14px 14px;gap:10px}}

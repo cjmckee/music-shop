@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ALBUM_LINES, ALBUMS } from '../src/content/albums.ts';
 import { TUNES } from '../src/content/tunes.ts';
-import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SCORES, SONG_ODDS, SONGS } from '../src/content/band.ts';
+import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SCORES, SONG_ODDS, SONGS, TAKES } from '../src/content/band.ts';
 import { canBeSigned, hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
-import { GEAR } from '../src/content/extras.ts';
+import { GEAR, RHYME_CHANCE } from '../src/content/extras.ts';
 import { FAME_LEVELS } from '../src/content/fame.ts';
 import { GENRES } from '../src/content/genres.ts';
 import { BAND_GOALS } from '../src/content/goals.ts';
@@ -119,6 +119,21 @@ describe('songs', () => {
     const s = start(6), with3 = (score: Score, luck: number) => wrote(s, dice(0, .3, luck, 0), score); s.band.members.forEach(m => { m.skill = 5; });
     SCORES.forEach(({ chance }, i) => { expect(chance).toBeLessThan(100); expect(with3(i as Score, chance / 100 - .001)).toMatchObject({ stars: 4, extra: true, score: i }); expect(with3(i as Score, chance / 100 + .001)).toMatchObject({ stars: 3, extra: false }); });
     expect(s.band.stats.hits).toBe(0); expect(wrote(s, dice(0, .7, 0), 0)).toMatchObject({ stars: 5, extra: true }); expect(wrote(s, dice(0, .99, 0), 2)).toMatchObject({ stars: 5, extra: false }); expect(s.band.stats.hits).toBe(2);
+  });
+  it('get one more try for every level of the tape recorder, before Wim has his', () => {
+    const s = start(6), who = () => songTries(s.band, low).map(({ stars: _, ...x }) => x); expect(GEAR.find(x => x.id == 'tape')!.levels).toBe(TAKES.length); expect(who()).toEqual([{}]); buyGear(s, 'tape'); expect(who()).toEqual([{}, { take: 0 }]); buyGear(s, 'tape'); expect(buyGear(s, 'tape')).toBe(false); expect(who()).toEqual([{}, { take: 0 }, { take: 1 }]);
+    until(s, 'wim'); trade(s, 'wim', 'dot'); expect(who()).toEqual([{}, { take: 0 }, { take: 1 }, { id: 'wim' }]); s.band.members.forEach(m => { m.skill = 5; }); expect(wrote(s, dice(0, 0, 0, 0, 0, .7, 0, .3, .99))).toMatchObject({ stars: 4, tries: [{ stars: 1 }, { stars: 1 }, { stars: 4 }, { stars: 3 }], extra: false });
+  });
+  it('have 5% more chance of that star for every level of the rhyme book, whatever the score', () => {
+    const s = start(6); s.band.members.forEach(m => { m.skill = 5; }); for (let level = 0; level <= 5; level++) { SCORES.forEach((x, i) => { const chance = x.chance + 5 * level, with3 = (luck: number) => wrote(s, dice(0, .3, luck, 0), i as Score); expect(with3(chance / 100 - .001)).toMatchObject({ stars: 4, chance, extra: true }); expect(with3(chance / 100 + .001)).toMatchObject({ stars: 3, chance, extra: false }); }); expect(buyGear(s, 'rhymes')).toBe(level < 5); }
+    expect(Math.max(...SCORES.map(x => x.chance)) + 5 * RHYME_CHANCE).toBeLessThan(100);
+  });
+  it('are a hit two times in three for a great band that has everything, and hardly ever for a new one', () => {
+    let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, hits = (skill: number, wim: boolean, gear: boolean) => {
+      const s = start(6); if (wim) { until(s, 'wim'); trade(s, 'wim', 'dot'); } if (gear) for (let i = 0; i < 5; i++) { buyGear(s, 'rhymes'); buyGear(s, 'tape'); } s.band.members.forEach(m => { m.skill = skill; }); for (let i = 0; i < 6000; i++) { s.band.writing = { total: 480, left: 0 }; s.band.kept = []; collectSong(s, rnd, 1); } return s.band.stats.hits / 60;
+    };
+    // the table in docs/songs/upgrades.md
+    for (const [skill, wim, before, after] of [[1, false, 1, 3], [3, false, 8, 28], [5, false, 21, 57], [5, true, 35, 66]] as const) { expect(Math.abs(hits(skill, wim, false) - before)).toBeLessThan(2.5); expect(Math.abs(hits(skill, wim, true) - after)).toBeLessThan(2.5); }
   });
   it('have three scores for the minigame, and tapping everywhere gets the lowest', () => {
     const score = (hits: number, wrong = 0) => jamScore(jamShare(hits, wrong, 20)); expect([0, 9, 10, 16, 17, 20].map(n => score(n))).toEqual([0, 0, 1, 1, 2, 2]); expect([score(20, 6), score(20, 7), score(20, 20), score(20, 21), score(0, 50)]).toEqual([2, 1, 1, 0, 0]);
@@ -237,7 +252,7 @@ describe('signed instruments', () => {
 describe('gear for the garage', () => {
   it('costs more each time, stops at the last level, and needs a band', () => {
     const s = start(), prices = GEAR.map(({ id }) => { const paid: number[] = []; for (let i = 0; i < 7; i++) { const cash = s.cash; if (buyGear(s, id)) paid.push(cash - s.cash); } return paid; });
-    expect(prices).toEqual([[8000, 26000, 82000, 260000, 840000], [12000, 38000, 120000, 390000, 1300000], [10000, 32000, 100000, 330000, 1000000]]); expect(buyGear(newGame(0), 'bus')).toBe(false);
+    expect(prices).toEqual([[8000, 26000, 82000, 260000, 840000], [12000, 38000, 120000, 390000, 1300000], [10000, 32000, 100000, 330000, 1000000], [12000, 38000, 120000, 390000, 1300000], [60000, 600000]]); expect(buyGear(newGame(0), 'bus')).toBe(false);
     const poor = start(); poor.cash = 7999; const before = JSON.stringify(poor); expect(buyGear(poor, 'bus')).toBe(false); expect(JSON.stringify(poor)).toBe(before);
   });
   it('the bus makes shows shorter, together with Gus, but not the very first one', () => {

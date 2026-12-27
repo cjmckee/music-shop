@@ -3,7 +3,7 @@ import {
 } from '../content/band.ts';
 import { ALBUM_FAME, ALBUM_SONGS, ALBUMS, LEFTOVERS } from '../content/albums.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
-import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
+import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, RHYME_CHANCE, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
 import { FIND, FOUND, RARITY, type Table } from '../content/finds.ts';
 import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
@@ -131,16 +131,19 @@ export function wear(b: BandState, played: string[]): Song[] {
   b.songs = bestFirst(b.songs); return tired.map(x => ({ ...x }));
 }
 
-/** Who had a go at a song, and how good it was. */
-/** id: a member with a try of their own. Without it, it is the whole band's. */
-export interface Try { id?: string; stars: number }
+/** Somebody's go at a song. id: a member with a try of their own. take: an extra one on the tape recorder, from 0. Without either it is the whole band's. */
+export interface Go { id?: string; take?: number }
+/** And how good it was. */
+export interface Try extends Go { stars: number }
 /** Which of SCORES the songwriting game ended with. */
 export type Score = 0 | 1 | 2;
-export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The game added a star. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The percent chance of one more star. */ chance: number; /** The game added it. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
 
 export const stageSkill = (b: BandState) => { const on = onStage(b); return on.reduce((n, m) => n + m.skill, 0) / on.length; };
-/** Everybody on stage who brings a try of their own. */
-export const helpers = (b: BandState) => onStage(b).filter(m => MEMBERS[m.id]!.quirk.songs);
+/** Every try at the next song: the band's, what is on tape, and those of anybody on stage who brings their own. */
+export const goes = (b: BandState): Go[] => [{}, ...Array.from({ length: b.gear.tape }, (_, take) => ({ take })), ...onStage(b).flatMap(m => Array.from({ length: MEMBERS[m.id]!.quirk.songs ?? 0 }, () => ({ id: m.id })))];
+/** The percent chance of one more star, with this score in the songwriting game. */
+export const starChance = (b: BandState, score: Score) => SCORES[score]!.chance + RHYME_CHANCE * b.gear.rhymes;
 /** One try. The better the people on stage, the better the odds. */
 function attempt(skill: number, rnd: () => number): number {
   const low = Math.floor(skill), odds = SONG_ODDS[Math.min(MAX_SKILL, low + (rnd() < skill - low ? 1 : 0)) - 1]!;
@@ -150,10 +153,7 @@ function attempt(skill: number, rnd: () => number): number {
 /** The share of the notes that counts, 0 to 1. */
 export const jamShare = (hits: number, wrong: number, notes: number) => Math.max(0, hits - wrong * WRONG_TAP) / notes;
 export const jamScore = (share: number) => SCORES.findLastIndex(x => share >= x.from) as Score;
-export function songTries(b: BandState, rnd: () => number): Try[] {
-  const who: Omit<Try, 'stars'>[] = [{}, ...helpers(b).flatMap(m => Array.from({ length: MEMBERS[m.id]!.quirk.songs! }, () => ({ id: m.id })))];
-  return who.map(x => ({ ...x, stars: attempt(stageSkill(b), rnd) }));
-}
+export const songTries = (b: BandState, rnd: () => number): Try[] => goes(b).map(x => ({ ...x, stars: attempt(stageSkill(b), rnd) }));
 
 /** A name that is not in use and not on an album. */
 function newName(b: BandState, rnd: () => number): string {
@@ -164,12 +164,12 @@ function newName(b: BandState, rnd: () => number): string {
 export function collectSong(s: State, rnd: () => number, score: Score): NewSong | null {
   const b = s.band;
   if (!b?.writing || b.writing.left > 0) return null;
-  const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), extra = best < HIT && rnd() * 100 < SCORES[score]!.chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
+  const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), chance = starChance(b, score), extra = best < HIT && rnd() * 100 < chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
   // on a tie the newer one goes first, so new songs get heard. Whichever is last then has no place: the new one is forgotten, and an old one goes on an album
   const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length;
   b.songs = all.slice(0, b.slots); b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
   tell(s, { on: 'song', stars: song.stars });
-  return { name: song.name, stars: song.stars, tries, score, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
+  return { name: song.name, stars: song.stars, tries, score, chance, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
 }
 
 // ---- Albums ----
@@ -194,7 +194,7 @@ export function openSlot(s: State): boolean {
 // ---- Gear ----
 
 export const gearCost = (b: BandState, id: GearId): number | null => extraCost(GEAR.find(x => x.id == id)!, b.gear[id], GEAR_GROWTH);
-/** Works on every show from now on. Also sold while they are away. */
+/** Works on every show or song from now on. Also sold while they are away. */
 export function buyGear(s: State, id: GearId): boolean {
   const b = s.band, cost = b && gearCost(b, id);
   if (!b || cost == null || !pay(s, cost)) return false;

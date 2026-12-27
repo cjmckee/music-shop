@@ -59,8 +59,8 @@ export function gradeCost(d: DeptState, shelf: number): number | null {
   const { grade } = d.shelves[shelf]!;
   return grade >= MAX_GRADE ? null : tidy(deptDef(d).products[shelf]!.gradeCost * GRADE_GROWTH ** grade);
 }
-/** The next level of something from the garage or the kiosk. Null once it has them all. */
-export const extraCost = (x: Extra<string>, level: number, growth: number): number | null => level >= x.levels ? null : tidy(x.cost * growth ** level);
+/** The next level of something from the garage or the kiosk. growth: for what has none of its own. Null once it has them all. */
+export const extraCost = (x: Extra<string>, level: number, growth: number): number | null => level >= x.levels ? null : tidy(x.cost * (x.growth ?? growth) ** level);
 export const kioskOpen = (s: State) => s.depts.length >= KIOSK_SHOPS;
 export const kioskCost = (s: State, id: KioskId): number | null => extraCost(KIOSK.find(x => x.id == id)!, s.kiosk[id], KIOSK_GROWTH);
 /** What a customer pays when the player helps them, compared with the normal price. */

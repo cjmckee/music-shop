@@ -2,7 +2,7 @@
 
 **Status: live.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
 
-Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever.
+Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever. With both [songwriting upgrades](upgrades.md) bought it is two times in three.
 
 ![The setlist](band.png) ![Writing](jam.png) ![A great score and its star](great.png) ![A hit](hit.png) ![A finished album](album.png) ![The first song on an album](early.png) ![Albums in the Book](albums.png) ![After a show](review.png)
 
@@ -12,8 +12,8 @@ Decided by the owner: song stars involve luck, songs wear out per show and not o
 
 ## The rules
 
-1. **Writing is a try with luck in it.** The band's skill sets the odds. Wim gives another try when he is on stage. The best one counts.
-2. **The minigame gives a chance of one more star,** up to 5. A song that is ready waits until it is played.
+1. **Writing is a try with luck in it.** The band's skill sets the odds. Wim gives another try when he is on stage, and so does every level of the [tape recorder](upgrades.md). The best one counts.
+2. **The minigame gives a chance of one more star,** up to 5. The [rhyme book](upgrades.md) adds to that chance. A song that is ready waits until it is played.
 3. **A song with 5 stars is a hit.**
 4. **A song loses a star every 6 shows it is played at,** two at most, and never the last one.
 5. **A new song takes the place of the weakest one** when it has as many stars or more.
@@ -57,7 +57,7 @@ Chance of a hit, by the average skill on stage:
 | 3 | yes | 10% | 14% | 19% |
 | 5 | yes | 28% | 35% | 43% |
 
-Wim's quirk is *An extra try for songs*.
+Wim's quirk is *An extra try for songs*. With the rhyme book and the tape recorder at the top, the last row becomes 58%, 66% and 75%.
 
 ### What a lost star costs
 
@@ -66,8 +66,8 @@ Every star in the setlist is still 5% Sound. For the strongest band that is abou
 ## On screen
 
 - **Setlist:** a lost star turns white, so a tired 5 looks different from a fresh 4. A hit is gold.
-- **Writing:** a box for the band, one for Wim, and a meter with a mark for each score. The box at its end has the chance of one more star.
-- **A new song:** a list of who had a try and the stars it got, *The band* and *Wim*, with the best one in gold. *You* has the score, the chance and whether the star came. Below it, which song goes on an album. Tries always show, so anything that adds one later gets its own row.
+- **Writing:** a box for the band, one for each extra take, one for Wim, and a meter with a mark for each score. The box at its end has the chance of one more star.
+- **A new song:** a list of who had a try and the stars it got, *The band*, *Take two*, *Take three* and *Wim*, with the best one in gold. *You* has the score, the chance and whether the star came. Below it, which song goes on an album. Tries always show, so anything that adds one later gets its own row.
 - **After a show:** the songs that lost a star.
 - **The Book:** a third page, *Albums*, with the next one filling up. The Book tab appears with the first song on an album, long before there are goals or a collection in it. *Albums* is its only page then.
 
@@ -93,14 +93,10 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 - **City venues** ask for less Sound than first planned, because a setlist is rarely all hits. See [docs/tours](../tours/README.md#three-venues).
 - **The jukebox guy** asks for a song with 4 stars. He only comes when the average skill on stage is 3 or more.
 
-## Later
-
-Upgrades for songwriting: another try and better odds. See [the proposal](upgrades.md).
-
 ## In the code
 
 - A song remembers its stars when new and its shows. `starsNow` is what is left, and everything about Sound asks that.
-- `songTries` rolls with `rnd`, like everything with luck. The screen shows every try. `jamShare` and `jamScore` rate the minigame, and `SCORES` has the numbers.
+- `goes` lists every try there is, for the boxes and for the rolls. `songTries` rolls with `rnd`, like everything with luck. The screen shows every try. `jamShare` and `jamScore` rate the minigame, `SCORES` has the numbers, and `starChance` adds the rhyme book.
 - Wear goes to the songs the band left with, which `show.songs` remembers, not to one written while they were away.
 - `band.kept` is every old song, in order. Albums, their names, covers and fame all follow from that list.
 - Save version 16: songs people already had start as new. The band used to remember five songs, however short the setlist was. Those behind it, up to four, are the first on an album. Hits among them count for the goal.

@@ -193,7 +193,7 @@ Proposed. The old plan had 30 minutes for the shortest, but that is now shorter 
 
 ## After this
 
-Balance and polish for a public release. [The first hour](../first-hour/README.md) is live since December 27, 2026. [Songwriting upgrades](../songs/upgrades.md) are next: approved, and not built yet. Then the list under *Later* in the plan. A unique result for each genre is parked there too: a good idea, but a lot to write.
+Balance and polish for a public release. [The first hour](../first-hour/README.md) is live since December 27, 2026. [Songwriting upgrades](../songs/upgrades.md) are built, and wait for the owner's yes. Then the list under *Later* in the plan. A unique result for each genre is parked there too: a good idea, but a lot to write.
 
 ## Sources
 

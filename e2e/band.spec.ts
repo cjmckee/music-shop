@@ -274,6 +274,6 @@ test('gear for the garage changes every show, and says by how much', async ({ pa
   await expect(page.locator('.row').first()).toContainText(/6%.*12% shorter/);
   await page.getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.band')).toContainText('Sound 6');
   await page.getByRole('button', { name: 'Play a show' }).click(); await expect(page.locator('.venue').first()).toContainText('4:42');
-  expect((await saved(page)).band!.gear).toEqual({ bus: 1, amps: 1, posters: 1 });
+  expect((await saved(page)).band!.gear).toEqual({ bus: 1, amps: 1, posters: 1, rhymes: 0, tape: 0 });
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible();
 });
