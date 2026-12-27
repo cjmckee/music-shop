@@ -209,7 +209,7 @@ export const game = {
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   buyGear(id: GearId) { if (!band.buyGear(state, id)) return; id == 'bus' ? sfx.honk() : id == 'amps' ? sfx.strum() : sfx.good(); changed(); },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
-  finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; song.stars >= HIT ? sfx.show(song.stars) : sfx.fanfare(); open({ kind: 'song', song }); changed(); },
+  finishSong(score: band.Score) { const song = band.collectSong(state, Math.random, score); if (!song) return; song.stars >= HIT ? sfx.show(song.stars) : sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   /** The song has been looked at. If an old one finished an album to make room, that comes next. */
   keepSong(song: band.NewSong) { if (song.album) sfx.fanfare(); open(song.album ? { kind: 'album', album: song.album, fresh: true } : null); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },

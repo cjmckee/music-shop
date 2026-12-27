@@ -119,7 +119,7 @@ test('the music makes room for songwriting, and comes back after it', async ({ p
   await start(page, s => { street(s); s.fame = 760; s.goal.index = 18; formBand(s, 'The Loose Strings'); s.band!.writing = { total: 480, left: 0 }; });
   await settings(page); await settled(page); const full = await level(page); await page.keyboard.press('Escape');
   await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Band' }).click(); await page.getByRole('button', { name: 'Finish the song' }).click(); await expect.poll(() => level(page)).toBeLessThan(full * .25);
-  await page.getByRole('button', { name: 'Let the band do it' }).click(); await expect.poll(() => level(page)).toBeGreaterThan(full * .95);
+  await page.getByRole('button', { name: 'Close' }).click(); await expect.poll(() => level(page)).toBeGreaterThan(full * .95);
 });
 
 test('songs that will not load are passed over', async ({ page }) => {

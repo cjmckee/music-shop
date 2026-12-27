@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, SCORES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
 import { GENRES, genrePay } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
@@ -104,13 +104,14 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }
 
-/** Who had a go at a song: everybody together, somebody with a try of their own, or the player. */
-export const TryPic = ({ by, id, size = 26 }: Pick<Try, 'by' | 'id'> & { size?: number }) => id ? <Portrait id={id} size={size + 8} /> : <Pic id={by == 'game' ? 'star' : 'note'} size={size} />;
+/** Who had a go at a song: everybody together, or somebody with a try of their own. */
+export const TryPic = ({ id, size = 26 }: Pick<Try, 'id'> & { size?: number }) => id ? <Portrait id={id} size={size + 8} /> : <Pic id="note" size={size} />;
 
 export function NewSongSheet({ song }: { song: NewSong }) {
-  const best = song.tries.findIndex(t => t.stars == song.stars);
+  const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { name, chance } = SCORES[song.score]!;
   return <><div class="center">{song.stars >= HIT && <u class="stamp">It's a hit!</u>}<h2 id="sheet-title">{song.name}</h2></div>
-    {song.tries.length > 1 && <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{t.id ? MEMBERS[t.id]!.name : t.by == 'game' ? 'You' : 'The band'}</b><Stars n={t.stars} /></div>)}</div>}
+    <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{t.id ? MEMBERS[t.id]!.name : 'The band'}</b><Stars n={t.stars} /></div>)}
+      <div class={song.extra ? 'best' : ''}><Pic id="hand" size={24} /><b>You</b><span class="score">{name}{top < HIT && <span role="img" aria-label={`${chance}% chance of one more star: ${song.extra ? 'yes' : 'no'}`}>{chance}%<Pic id="star" size={18} locked={!song.extra} /></span>}</span></div></div>
     <div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
     {song.kept.length > 0 && <div class="row kept"><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" goes on an album" /><AlbumIcon /></div>}
     <button class="btn wide stick" onClick={() => game.keepSong(song)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;

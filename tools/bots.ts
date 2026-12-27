@@ -74,7 +74,7 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   if (band.bandWaiting(s)) band.formBand(s, 'Robots');
   const b = s.band; if (!b) return false;
   const done = band.collectShow(s); if (done?.opened) mark(done.opened.name);
-  band.collectSong(s, rnd, helps && rnd() < .8); band.write(s);
+  const luck = helps ? rnd() : 0; band.collectSong(s, rnd, luck < .2 ? 0 : luck < .65 ? 1 : 2); band.write(s);
   while (claimBandGoal(s) || claimBookGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
     // the goals suggest a first show before anything else

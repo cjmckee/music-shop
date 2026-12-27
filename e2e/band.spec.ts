@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, press, saved, start, tapStreet, test } from './play.ts';
+import { expect, jam, press, saved, start, tapStreet, test } from './play.ts';
 import { CAST } from '../src/content/band.ts';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { formBand } from '../src/sim/band.ts';
@@ -88,15 +88,16 @@ test('a show finishes while the game is closed, and the star over the garage can
 });
 
 test('a song can be written', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .5; });
   await start(page, s => { named(s); s.band!.writing = { total: 480, left: 3 }; });
   await tab(page, 'Band');
   await expect(page.getByRole('button', { name: /^Writing a song/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Finish the song' }).click({ timeout: 10_000 });
-  // closing leaves it waiting, and skipping always works
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Finish the song' }).click();
-  await page.getByRole('button', { name: 'Let the band do it' }).click();
-  await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeVisible();
+  // only the pads and the cross are there. A tap beside the panel does nothing, and a reload lets the player start over
+  await expect(page.locator('#sheet button')).toHaveCount(4); await page.locator('#shade').click({ position: { x: 20, y: 20 } }); await expect(page.locator('#jam')).toBeVisible();
+  await page.reload(); await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click();
+  // leaving ends it with the lowest score
+  await page.getByRole('button', { name: 'Close' }).click(); await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeVisible(); await expect(page.locator('.score')).toContainText('Shaky');
   const { songs, writing } = (await saved(page)).band!;
   expect([songs.length, songs[0]!.stars, writing]).toEqual([2, 1, null]);
 });
@@ -170,18 +171,15 @@ test('people rest on the sofa and swap places by tapping the garage', async ({ p
   expect(members.map(m => [m.id, m.stage])).toEqual([['gus', true], ['moe', false], ['dot', false]]);
 });
 
-for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriting game by ${how}`, async ({ page }) => {
+for (const [how, score] of [['touch', 'Great50%'], ['keyboard', 'Great50%'], ['half', 'Good30%'], ['hammering', 'Shaky10%'], ['nothing', 'Shaky10%']] as const) test(`the songwriting game by ${how}`, async ({ page }) => {
   await start(page, s => { named(s); s.cash = 5000; s.band!.writing = { total: 480, left: 0 }; });
   await page.addInitScript(() => { Math.random = () => 0; }); await page.reload();
   await tab(page, 'Band');
   await page.getByRole('button', { name: 'Finish the song' }).click();
-  // hammering a lane hits each of its notes as it comes into reach
-  if (how != 'nothing') await page.evaluate(how => {
-    const pads = [...document.querySelectorAll<HTMLElement>('.pads button')];
-    const id = setInterval(() => { if (!document.querySelector('#jam')) return clearInterval(id); for (const i of [0, 1, 2]) if (how == 'touch') pads[i]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); else dispatchEvent(new KeyboardEvent('keydown', { key: String(i + 1) })); }, 120);
-  }, how);
-  // with this luck every try gets 1 star, and playing well brings a second one
-  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '1 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.drafts>div')).toHaveCount(how == 'nothing' ? 0 : 2);
+  if (how == 'touch' || how == 'keyboard') await jam(page, how); if (how == 'half') await jam(page, 'touch', 15);
+  if (how == 'hammering') await page.evaluate(() => { const id = setInterval(() => { if (!document.querySelector('#jam')) return clearInterval(id); for (const key of ['1', '2', '3']) dispatchEvent(new KeyboardEvent('keydown', { key })); }, 120); });
+  // with this luck every try gets 1 star, and the game always adds one
+  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '2 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.score')).toHaveText(score); await expect(page.locator('.drafts b').first()).toHaveText('The band');
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await page.getByRole('button', { name: /^Unlock song slot/ }).click();
   await expect(page.locator('.set .stars')).toHaveCount(2);

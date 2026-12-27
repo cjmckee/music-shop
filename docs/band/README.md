@@ -362,4 +362,4 @@ npm run e2e -- --trace off
 - The backyard party takes about 30 minutes, and the coffee shop about 45, to reach 4 stars.
 - Cash runs out of uses around the music club, with $100,000 or more in hand. Brass and the next venues need to come soon after.
 - *Reach fame level 4* stays up for about 13 to 17 minutes, the longest of the early goals.
-- Tapping every pad as fast as possible also wins the songwriting game. It is only a bonus star, so it was left alone.
+- Tapping every pad as fast as possible used to win the songwriting game. Wrong taps cost points now.

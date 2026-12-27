@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALBUM_LINES, ALBUMS } from '../src/content/albums.ts';
-import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SONG_ODDS, SONGS } from '../src/content/band.ts';
+import { TUNES } from '../src/content/tunes.ts';
+import { CAST, FOUNDERS, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, SCORES, SONG_ODDS, SONGS } from '../src/content/band.ts';
 import { canBeSigned, hasArt } from '../src/art/sprites.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { GEAR } from '../src/content/extras.ts';
@@ -13,7 +14,7 @@ import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, move, nextAlbum, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write,
+  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
@@ -95,26 +96,36 @@ describe('shows', () => {
 describe('songs', () => {
   /** Rolls these numbers one after another, and the last one from then on. */
   const dice = (...all: number[]) => () => all.length > 1 ? all.shift()! : all[0]!;
-  const wrote = (s: State, rnd: () => number, played = false) => { write(s); advance(s, 8 * MIN); return collectSong(s, rnd, played)!; };
+  const wrote = (s: State, rnd: () => number, score: Score = 0) => { write(s); advance(s, 8 * MIN); return collectSong(s, rnd, score)!; };
   /** A song with this many stars, by a band that can write anything. */
-  const good = (s: State, stars: number) => { s.band!.members.forEach(m => { m.skill = 5; }); return wrote(s, dice(0, [0, .07, .3, .7, .9][stars - 1]!, 0)); };
+  const good = (s: State, stars: number) => { s.band!.members.forEach(m => { m.skill = 5; }); return wrote(s, dice(0, [0, .07, .3, .7, .9][stars - 1]!, .99, 0)); };
   const show = (s: State, n = 1) => { let last; while (n--) last = gig(s); return last!; };
-  it('take 8 minutes', () => { const s = start(); expect(write(s)).toBe(true); expect(write(s)).toBe(false); advance(s, 479); expect(collectSong(s, low, false)).toBeNull(); advance(s, 1); expect(collectSong(s, low, false)).not.toBeNull(); });
+  it('take 8 minutes', () => { const s = start(); expect(write(s)).toBe(true); expect(write(s)).toBe(false); advance(s, 479); expect(collectSong(s, low, 0)).toBeNull(); advance(s, 1); expect(collectSong(s, low, 0)).not.toBeNull(); });
   it('have odds that add up, and that get better with skill', () => {
     expect(SONG_ODDS).toHaveLength(MAX_SKILL); SONG_ODDS.forEach((row, i) => { expect(row).toHaveLength(5); expect(row.reduce((a, b) => a + b)).toBe(100); if (i) for (const n of [1, 2, 3, 4]) expect(row.slice(n).reduce((a, b) => a + b)).toBeGreaterThan(SONG_ODDS[i - 1]!.slice(n).reduce((a, b) => a + b)); });
     // a new band never writes a hit, and the best one does about every third time with every try there is
     expect(SONG_ODDS[0]![4]).toBe(0); expect(1 - (1 - SONG_ODDS[4]![4]! / 100) ** 3).toBeCloseTo(.34, 2);
   });
   it('come out as often as the odds say, also between two levels', () => {
-    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, s = start(6), share = (dot: number, moe: number) => { member(s, 'dot').skill = dot; member(s, 'moe').skill = moe; const n = Array(5).fill(0); for (let i = 0; i < 20000; i++) n[songTries(s.band, false, rnd)[0]!.stars - 1]++; return n.map(x => x / 200); };
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, s = start(6), share = (dot: number, moe: number) => { member(s, 'dot').skill = dot; member(s, 'moe').skill = moe; const n = Array(5).fill(0); for (let i = 0; i < 20000; i++) n[songTries(s.band, rnd)[0]!.stars - 1]++; return n.map(x => x / 200); };
     for (const [dot, moe, want] of [[1, 1, SONG_ODDS[0]!], [5, 5, SONG_ODDS[4]!], [2, 3, SONG_ODDS[1]!.map((x, i) => (x + SONG_ODDS[2]![i]!) / 2)]] as const) share(dot, moe).forEach((x, i) => expect(Math.abs(x - want[i]!)).toBeLessThan(1.5));
   });
-  it('get one more try from the minigame and one from Wim on stage, and the best one counts', () => {
-    const s = start(6), who = (played: boolean) => songTries(s.band, played, low).map(t => t.id ?? t.by); expect([who(false), who(true)]).toEqual([['band'], ['band', 'game']]);
-    until(s, 'wim'); expect(who(true)).toEqual(['band', 'game']); trade(s, 'wim', 'dot'); expect(who(true)).toEqual(['band', 'wim', 'game']);
-    s.band.members.forEach(m => { m.skill = 5; }); expect(wrote(s, dice(0, .9, 0, 0, 0, .5, 0), true)).toMatchObject({ stars: 5, tries: [{ by: 'band', stars: 5 }, { id: 'wim', stars: 1 }, { by: 'game', stars: 3 }] });
-    // nothing is certain with the minigame, and nothing is out of reach without it
-    expect(wrote(s, low, true).stars).toBe(1); expect(wrote(s, dice(0, .99), false).stars).toBe(5); expect(s.band.stats.hits).toBe(2);
+  it('get one more try from Wim on stage, and the best one counts', () => {
+    const s = start(6), who = () => songTries(s.band, low).map(t => t.id); expect(who()).toEqual([undefined]); until(s, 'wim'); expect(who()).toEqual([undefined]); trade(s, 'wim', 'dot'); expect(who()).toEqual([undefined, 'wim']);
+    // a roll between two levels, and then one for the stars, for each of them. The last is for the star of the game
+    s.band.members.forEach(m => { m.skill = 5; }); expect(wrote(s, dice(0, 0, 0, .7, .99))).toMatchObject({ stars: 4, tries: [{ stars: 1 }, { id: 'wim', stars: 4 }], extra: false }); expect(wrote(s, dice(0, .7, 0, 0, .99)).stars).toBe(4);
+  });
+  it('have a chance of one more star from the minigame, which is never certain', () => {
+    const s = start(6), with3 = (score: Score, luck: number) => wrote(s, dice(0, .3, luck, 0), score); s.band.members.forEach(m => { m.skill = 5; });
+    SCORES.forEach(({ chance }, i) => { expect(chance).toBeLessThan(100); expect(with3(i as Score, chance / 100 - .001)).toMatchObject({ stars: 4, extra: true, score: i }); expect(with3(i as Score, chance / 100 + .001)).toMatchObject({ stars: 3, extra: false }); });
+    expect(s.band.stats.hits).toBe(0); expect(wrote(s, dice(0, .7, 0), 0)).toMatchObject({ stars: 5, extra: true }); expect(wrote(s, dice(0, .99, 0), 2)).toMatchObject({ stars: 5, extra: false }); expect(s.band.stats.hits).toBe(2);
+  });
+  it('have three scores for the minigame, and tapping everywhere gets the lowest', () => {
+    const score = (hits: number, wrong = 0) => jamScore(jamShare(hits, wrong, 20)); expect([0, 9, 10, 16, 17, 20].map(n => score(n))).toEqual([0, 0, 1, 1, 2, 2]); expect([score(20, 6), score(20, 7), score(20, 20), score(20, 21), score(0, 50)]).toEqual([2, 1, 1, 0, 0]);
+  });
+  it('are played to tunes that can be played', () => {
+    expect(TUNES).toHaveLength(8); expect(new Set(TUNES.map(t => `${t}`)).size).toBe(8);
+    for (const tune of TUNES) { expect(tune.length).toBeGreaterThanOrEqual(21); expect(tune.at(-1)![0]).toBe(20); expect(new Set(tune.map(n => n[1])).size).toBe(3); tune.forEach(([beat, , midi], i) => { expect(midi).toBeGreaterThan(50); expect(midi).toBeLessThan(80); if (i) expect(beat - tune[i - 1]![0]).toBeGreaterThanOrEqual(.5); }); }
   });
   it('fill the setlist by themselves, best first, with names that differ', () => {
     const s = start(); for (let i = 0; i < 40; i++) { wrote(s, dice(i * .37 % 1)); expect(new Set(s.band.songs.map(x => x.name)).size).toBe(s.band.songs.length); }
@@ -134,6 +145,7 @@ describe('songs', () => {
     const s = start(), b = s.band; b.songs = []; good(s, 3); expect(good(s, 4)).toMatchObject({ made: true, kept: [] }); const { name } = b.songs[0]!; show(s, 6);
     // it has 3 stars left now, and another 3 is enough
     const next = good(s, 3); expect(next).toMatchObject({ made: true, kept: [{ name, stars: 4 }], album: null }); expect(b.kept).toEqual([{ name, stars: 4 }]); expect(b.songs.some(x => x.name == name)).toBe(false); expect(b.songs[0]!.name).toBe(next.name);
+    show(s, 3); expect(good(s, 5).kept).toEqual([]); show(s, 1); b.songs.find(x => x.name == next.name)!.plays = 4; expect(good(s, 5).kept).toEqual([{ name: next.name, stars: 3 }]);
   });
   it('make an album of every five, which adds fame to every show', () => {
     const s = start(), b = s.band, pay = () => reward(b, VENUES[7]!, 1), before = pay(); b.kept = [5, 4, 4, 3].map((stars, i) => ({ name: `${i}`, stars })); expect(albums(b)).toEqual([]); expect(nextAlbum(b)).toMatchObject({ at: 0, have: 4 }); expect(pay()).toEqual(before);
@@ -237,7 +249,7 @@ describe('gear for the garage', () => {
 describe('band goals', () => {
   it('can all be finished, and count work already done', () => {
     const s = start(8), done: string[] = []; s.band.venues = VENUES.length; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
-    step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, false); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
+    step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, 0); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
     expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 1 }); s.band.genres = ['picnic']; step(); until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 5 }); s.band.genres = GENRES.map(g => g.id); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'hit' }); s.band.stats.hits = 1; step(); expect(bandGoal(s)).toMatchObject({ have: 0, need: 1 }); s.band.kept = Array.from({ length: 24 }, (_, i) => ({ name: `${i}`, stars: 3 })); step(); expect(bandGoal(s)).toMatchObject({ have: 4, need: 5 }); s.band.kept.push({ name: 'x', stars: 3 }); step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
   });
 });

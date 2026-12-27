@@ -64,3 +64,17 @@ export async function broken(page: Page, shop: string, title: string) {
     throw new Error('nobody with a repair yet');
   }).toPass({ timeout: 30_000 });
 }
+
+/** Plays the songwriting game by looking at it: a pad is tapped when its note is on the line. keep: only so many of the notes. */
+export const jam = (page: Page, how: 'touch' | 'keyboard', keep = Infinity) => page.evaluate(([how, keep]) => {
+  const pads = [...document.querySelectorAll<HTMLElement>('.pads button')], notes = ['ff7a6a', 'ffc53d', '4fd8c0'], on = [false, false, false]; let hits = 0;
+  const look = () => {
+    const c = document.querySelector<HTMLCanvasElement>('#jam'); if (!c) return; requestAnimationFrame(look); if (!c.width) return;
+    const k = Math.max(1, Math.floor(c.width / 170)), lane = Math.floor(Math.ceil(c.width / k) / 3), y = Math.ceil(c.height / k) - 14 + 3, g = c.getContext('2d')!;
+    notes.forEach((color, i) => {
+      const [r, green, b] = g.getImageData((i * lane + Math.floor(lane / 2) - 13) * k + 1, y * k + 1, 1, 1).data, note = ((r! << 16) + (green! << 8) + b!).toString(16) == color, fresh = note && !on[i]; on[i] = note; if (!fresh || hits++ >= keep) return;
+      if (how == 'touch') pads[i]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); else dispatchEvent(new KeyboardEvent('keydown', { key: String(i + 1) }));
+    });
+  };
+  look();
+}, [how, keep] as const);

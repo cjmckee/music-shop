@@ -91,18 +91,19 @@ function Content({ s }: { s: Sheet }) {
 }
 
 function SheetFrame({ s }: { s: Sheet }) {
-  const box = useRef<HTMLElement>(null);
+  // leaving the songwriting game ends it, so it takes the cross or Escape and not a stray tap
+  const box = useRef<HTMLElement>(null), jam = s.kind == 'jam';
   // before the panel is painted, so a quick Escape is never lost
   useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null; box.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
-      if (e.key == 'Escape') return open(null); if (e.key != 'Tab' || !box.current) return;
+      if (e.key == 'Escape') return jam ? game.finishSong(0) : open(null); if (e.key != 'Tab' || !box.current) return;
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
     addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);
-  return <><div id="shade" onClick={() => open(null)} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
+  return <><div id="shade" onClick={() => { if (!jam) open(null); }} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }
 
 /** Whatever is running out on the street. */

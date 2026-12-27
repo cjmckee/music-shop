@@ -3,7 +3,7 @@ import { SONGS } from '../src/content/band.ts';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { arrange, formBand, lineup } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
-import { expect, saved, start, test } from './play.ts';
+import { expect, jam, saved, start, test } from './play.ts';
 
 /** A good band of five with Wim on stage, four songs that have been around, and four on an album. */
 const known = (s: State) => {
@@ -18,8 +18,8 @@ const shot = (page: Page, name: string) => process.env.SHOTS ? page.screenshot({
 test('a hit takes the place of a worn song, which finishes an album', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => .99; }); await start(page, s => { known(s); s.band!.writing = { total: 480, left: 0 }; });
   await tab(page, 'Band'); await expect(page.locator('.set .hit')).toHaveCount(2); await expect(page.locator('.set .stars').last()).toHaveAttribute('aria-label', '2 of 5 stars, 4 when it was new'); await fits(page, '.band'); await shot(page, 'band');
-  await page.getByRole('button', { name: 'Finish the song' }).click(); await expect(page.getByLabel('Wim has a try')).toBeVisible(); await fits(page); await page.waitForTimeout(4500); await shot(page, 'jam');
-  await page.getByRole('button', { name: 'Let the band do it' }).click(); await expect(page.getByText("It's a hit!")).toBeVisible(); await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim']); await expect(page.locator('.drafts button')).toHaveCount(0); await expect(page.locator('.kept')).toContainText('Gary Has the Keys'); await fits(page); await page.waitForTimeout(250); await shot(page, 'hit');
+  await page.getByRole('button', { name: 'Finish the song' }).click(); await expect(page.getByLabel('Wim has a try')).toBeVisible(); await fits(page);
+  await page.getByRole('button', { name: 'Close' }).click(); await expect(page.getByText("It's a hit!")).toBeVisible(); await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim', 'You']); await expect(page.locator('.score')).toHaveText('Shaky'); await expect(page.locator('.drafts button')).toHaveCount(0); await expect(page.locator('.kept')).toContainText('Gary Has the Keys'); await fits(page); await page.waitForTimeout(250); await shot(page, 'hit');
   await page.getByRole('button', { name: 'Add to the setlist' }).click(); await expect(page.getByRole('heading', { name: 'The album is out!' })).toBeVisible(); await expect(page.locator('#sheet .lines>div')).toHaveCount(5); await expect(page.getByLabel('+4% fame')).toBeVisible(); await page.waitForTimeout(250); await shot(page, 'album'); await fits(page);
   await page.getByRole('button', { name: 'Into the Book' }).click(); await expect(page.getByRole('tab', { name: 'Albums' })).toHaveAttribute('aria-selected', 'true'); await expect(page.getByRole('tab', { name: 'Collection' })).toHaveCount(0); await expect(page.getByLabel('0 of 5 songs')).toBeVisible(); await shot(page, 'albums');
   await page.locator('[data-album]').click(); await expect(page.locator('#sheet')).toContainText('Middle Seat'); await fits(page);
@@ -43,10 +43,8 @@ test('all three pages of the Book fit in the switcher', async ({ page }) => {
   await page.getByRole('tab', { name: 'Albums' }).click(); await expect(page.locator('[data-album]')).toHaveCount(6); await shot(page, 'row');
 });
 
-test('a try from everybody and an old song still fit on the sheet', async ({ page }) => {
-  // the notes are tapped from the first frame on, which is enough to win
-  await page.addInitScript(() => { Math.random = () => .6; }); await start(page, s => { known(s); s.band!.writing = { total: 480, left: 0 }; });
-  await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await expect(page.locator('#jam')).toBeVisible();
-  for (let i = 0; i < 400 && await page.locator('#jam').count(); i++) { await page.keyboard.press('1'); await page.keyboard.press('2'); await page.keyboard.press('3'); await page.waitForTimeout(60); }
-  await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim', 'You']); await expect(page.locator('.drafts .best')).toHaveCount(1); await expect(page.locator('.kept')).toBeVisible(); await fits(page); await page.waitForTimeout(250); await shot(page, 'three');
+test('a well played song gets its star on the sheet, next to everything else', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .4; }); await start(page, s => { known(s); s.band!.writing = { total: 480, left: 0 }; });
+  await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await jam(page, 'touch'); await expect(page.locator('.more')).toHaveAttribute('data-score', '2', { timeout: 30_000 }); await page.waitForTimeout(250); await shot(page, 'jam');
+  await expect(page.getByLabel('50% chance of one more star: yes')).toBeVisible({ timeout: 30_000 }); await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim', 'You']); await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '4 of 5 stars'); await expect(page.locator('.kept')).toBeVisible(); await fits(page); await page.waitForTimeout(250); await shot(page, 'three');
 });

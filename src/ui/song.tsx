@@ -4,36 +4,40 @@ import { INK } from '../art/draw.ts';
 import { player } from '../art/player.ts';
 import { art } from '../art/sprites.ts';
 import { sfx, tone } from '../audio/sound.ts';
-import { MEMBERS } from '../content/band.ts';
+import { MEMBERS, SCORES } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
 import { game } from '../game.ts';
-import { helpers, onStage } from '../sim/band.ts';
+import { helpers, jamScore, jamShare, onStage, type Score } from '../sim/band.ts';
 import { state } from '../store.ts';
 import { TryPic } from './band.tsx';
-import { Title } from './bits.tsx';
+import { Pic, Title } from './bits.tsx';
 
 const LANE = ['#ff7a6a', '#ffc53d', '#4fd8c0'], KEYS = ['1', '2', '3'];
-/** Share of the notes that earns another try at the song. Forgiving, because it is only ever a bonus. */
-const ENOUGH = .6;
+/** The tune before this one, so that the same one never comes twice in a row. */
+let lastTune = -1;
 
 /**
- * Tap a pad when its note reaches the line. The meter fills towards one more try. Closing leaves the song
- * waiting, and the button below finishes it without playing.
+ * Tap a pad when its note reaches the line. The meter fills towards a better chance of one more star.
+ * Every song is played: leaving ends the game with the lowest score. Only when the page itself goes away
+ * does the song wait for another go.
  */
 export function JamSheet() {
-  const canvas = useRef<HTMLCanvasElement>(null), meter = useRef<HTMLElement>(null), star = useRef<HTMLElement>(null), strike = useRef<(lane: number) => void>(() => {});
-  const tune = useMemo(() => TUNES[Math.floor(Math.random() * TUNES.length)]!, []);
+  const canvas = useRef<HTMLCanvasElement>(null), meter = useRef<HTMLElement>(null), star = useRef<HTMLElement>(null), chance = useRef<HTMLElement>(null), strike = useRef<(lane: number) => void>(() => {});
+  const tune = useMemo(() => { const n = TUNES.length; let i = Math.floor(Math.random() * n); if (i == lastTune) i = (i + 1) % n; lastTune = i; return TUNES[i]!; }, []);
   useEffect(() => {
     const notes = tune.map(([beat, lane, midi]) => ({ at: LEAD + beat * BEAT, lane, midi, state: '' as '' | 'hit' | 'missed' })), end = notes.at(-1)!.at + 1.2, flash = [0, 0, 0];
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let t = 0, hits = 0, combo = 0, word = '', wordFor = 0, beat = -1, last = performance.now(), id = 0;
+    let t = 0, hits = 0, wrong = 0, score: Score = 0, combo = 0, word = '', wordFor = 0, beat = -1, last = performance.now(), id = 0;
+    const count = () => {
+      const share = jamShare(hits, wrong, notes.length), now = jamScore(share); if (meter.current) meter.current.style.width = share * 100 + '%'; if (now == score) return;
+      if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = SCORES[now]!.chance + '%'; if (star.current) star.current.dataset.score = `${now}`;
+    };
     strike.current = lane => {
       flash[lane] = 1; const n = notes.find(n => !n.state && n.lane == lane && Math.abs(n.at - t) < NEARLY);
-      if (!n) { tone(41, .07, 'sawtooth', .04); combo = 0; return; }
-      const first = hits / notes.length < ENOUGH; n.state = 'hit'; hits++; combo++; word = Math.abs(n.at - t) < PERFECT ? 'Perfect!' : 'Nice'; wordFor = .5;
+      if (!n) { tone(41, .07, 'sawtooth', .04); combo = 0; if (t > LEAD - .5) { wrong++; count(); } return; }
+      n.state = 'hit'; hits++; combo++; word = Math.abs(n.at - t) < PERFECT ? 'Perfect!' : 'Nice'; wordFor = .5;
       tone(n.midi + 12, .28, 'square', .07); tone(n.midi, .3, 'triangle', .14);
-      if (meter.current) meter.current.style.width = Math.min(100, hits / notes.length / ENOUGH * 100) + '%';
-      if (first && hits / notes.length >= ENOUGH) { star.current?.classList.add('won'); sfx.good(); }
+      count();
     };
     const keys = (e: KeyboardEvent) => { const lane = KEYS.indexOf(e.key); if (lane >= 0 && !e.repeat) { e.preventDefault(); strike.current(lane); } }; addEventListener('keydown', keys);
     const frame = (now: number) => {
@@ -54,13 +58,12 @@ export function JamSheet() {
         R(x - 16, y - 7, 32, 14, INK); R(x - 15, y - 6, 30, 12, LANE[n.lane]!); R(x - 15, y - 6, 30, 3, '#ffffff88'); g.drawImage(art('note'), x - 7, Math.round(y - 7), 14, 14);
       }
       wordFor -= dt; if (t < LEAD - .5) T('Ready...', h / 2, 22, '#fff'); else if (wordFor > 0) T(word, h / 2, 20, '#ffe08a');
-      if (t > end) game.finishSong(hits / notes.length >= ENOUGH); else id = requestAnimationFrame(frame);
+      if (t > end) game.finishSong(score); else id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame); return () => { cancelAnimationFrame(id); removeEventListener('keydown', keys); };
   }, [tune]);
-  return <><Title>Write a song</Title>
-    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic by="band" /></i>{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic by="member" id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} /></span></span><i ref={star} class="more" role="img" aria-label="One more try"><TryPic by="game" /></i></div>
+  return <><Title leave={() => game.finishSong(0)}>Write a song</Title>
+    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic /></i>{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} />{SCORES.slice(1).map(x => <u key={x.name} style={{ left: x.from * 100 + '%' }} />)}</span></span><i ref={star} class="more" role="img" aria-label="A chance of one more star"><Pic id="star" size={22} /><b ref={chance}>{SCORES[0]!.chance}%</b></i></div>
     <canvas id="jam" ref={canvas} aria-hidden="true" />
-    <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div>
-    <button class="btn alt wide" onClick={() => game.finishSong(false)}>Let the band do it</button></>;
+    <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div></>;
 }

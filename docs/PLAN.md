@@ -114,7 +114,7 @@ Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes 8 minutes, and how good it gets is luck. Better bands have better odds, and playing the minigame well gives another try. The best songs fill a setlist, which starts at one slot and grows to five. Songs wear out as they are played, and old ones go on albums that add fame to every show: [docs/songs/README.md](songs/README.md).
+Writing a song takes 8 minutes, and how good it gets is luck. Better bands have better odds, and playing the minigame well gives a chance of one more star. The best songs fill a setlist, which starts at one slot and grows to five. Songs wear out as they are played, and old ones go on albums that add fame to every show: [docs/songs/README.md](songs/README.md).
 
 ### Shows
 
@@ -153,7 +153,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
-| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | Another try at the song for hitting 6 notes in 10. *Planned:* three scores, each with a better chance of one more star, and no skipping |
+| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | Three scores, each with a better chance of one more star. Every song is played |
 | 2 | **Flea market** | Dig through a junk table, using clues to spot the treasure | A rare find |
 
 Songs are stored as note data from the start, so custom song playback can be added later without redoing them.
