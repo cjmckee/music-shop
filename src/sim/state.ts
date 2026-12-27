@@ -67,6 +67,7 @@ export interface BandState {
   slots: number;
   venues: number;
   /** The best ones there are now, best first. The first few are the setlist. */
+  /** The setlist, best first. Never more than there are slots. */
   songs: Song[];
   /** Old songs in the order they were replaced. Every five of them are an album. */
   kept: Pick<Song, 'name' | 'stars'>[];

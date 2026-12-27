@@ -91,7 +91,9 @@ describe('saves', () => {
     const s = parseSave(old)!; expect(s.cash).toBe(742); expect(s.band!.members).toEqual([who('dot', 4, 'electric', 2, true), who('moe', 4, 'bongos', 3, true), { id: 'gus', skill: 2, practice: 0, product: 'tuba', grade: 0, stage: false }]);
   });
   it('lets the songs of older versions start as new, and counts the hits among them', () => {
-    const songs = [{ name: 'Crumbs', stars: 5 }, { name: 'One Glove', stars: 5 }, { name: 'Lukewarm', stars: 3 }], b = parseSave({ ...structuredClone(V15), band: { ...structuredClone(V15.band), songs } })!.band!; expect(b.songs).toEqual(songs.map(x => ({ ...x, plays: 0 }))); expect([b.stats.hits, b.kept]).toEqual([2, []]);
+    const songs = [{ name: 'Crumbs', stars: 5 }, { name: 'One Glove', stars: 5 }, { name: 'Lukewarm', stars: 3 }], b = parseSave({ ...structuredClone(V15), band: { ...structuredClone(V15.band), songs } })!.band!; expect(b.songs).toEqual(songs.slice(0, 2).map(x => ({ ...x, plays: 0 }))); expect(b.stats.hits).toBe(2);
+    // there are two slots, and nobody could see the third song. It is the first one on an album
+    expect(b.kept).toEqual([songs[2]]); expect(parseSave({ ...structuredClone(V16), band: { ...structuredClone(V16.band), slots: 1 } })!.band!.songs).toHaveLength(1);
   });
   it('repairs broken songs and albums', () => {
     const load = (change: object) => parseSave({ ...structuredClone(V16), band: { ...structuredClone(V16.band), ...change } })!.band!;

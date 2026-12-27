@@ -10,7 +10,7 @@ import { MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { askOf, newBoard } from './board.ts';
-import { canPlay, cleanName, sortSongs } from './band.ts';
+import { bestFirst, canPlay, cleanName } from './band.ts';
 import { welcome } from './roster.ts';
 import { newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
 
@@ -56,8 +56,12 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   13: old => ({ ...old, v: 14, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 } }),
   // 15: the goals page
   14: old => ({ ...old, v: 15, board: null }),
-  // 16: songs wear out, and old ones go on albums. The ones there are start as new
-  15: old => ({ ...old, v: 16, band: old.band && { ...old.band, kept: [], stats: { ...old.band.stats, hits: list(old.band.songs).filter(x => x?.stars >= HIT).length } } }),
+  // 16: songs wear out, and old ones go on albums. The ones there are start as new. The band used to remember five, however long the setlist was, and those behind it are the first on an album
+  15: old => {
+    if (!old.band) return { ...old, v: 16 };
+    const all = songs(old.band.songs).sort((a, b) => b.stars - a.stars), slots = whole(old.band.slots, 1, MAX_SLOTS);
+    return { ...old, v: 16, band: { ...old.band, songs: all.slice(0, slots), kept: all.slice(slots), stats: { ...old.band.stats, hits: all.filter(x => x.stars >= HIT).length } } };
+  },
 };
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
@@ -93,7 +97,7 @@ function parseBand(b: any, finds: FindsState): BandState | null {
   return {
     name: cleanName(String(b.name ?? '')) || 'The Band', members,
     spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length),
-    songs: sortSongs(songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) }))), kept: songs(b.kept),
+    songs: bestFirst(songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) }))).slice(0, whole(b.slots, 1, MAX_SLOTS)), kept: songs(b.kept),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5), songs: list(b.show.songs).filter(x => typeof x == 'string') } : null,
     writing: b.writing ? timer(b.writing) : null,
     genres: unique(b.genres, GENRE), gear: levels(GEAR, b.gear),

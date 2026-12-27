@@ -1,7 +1,7 @@
 import {
-  BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, HIT, MAX_SKILL, MAX_SLOTS, MAX_WEAR, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SCORES, SLOTS_FOR_SALE, SONG_ODDS, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE, WEAR_SHOWS, WRONG_TAP,
+  BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, HIT, MAX_SKILL, MAX_WEAR, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SCORES, SLOTS_FOR_SALE, SONG_ODDS, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE, WEAR_SHOWS, WRONG_TAP,
 } from '../content/band.ts';
-import { ALBUM_FAME, ALBUM_SHOWS, ALBUM_SONGS, ALBUMS, LEFTOVERS } from '../content/albums.ts';
+import { ALBUM_FAME, ALBUM_SONGS, ALBUMS, LEFTOVERS } from '../content/albums.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -39,7 +39,6 @@ export function formBand(s: State, typed: string): boolean {
 
 export const onStage = (b: BandState) => b.members.filter(m => m.stage);
 export const onSofa = (b: BandState) => b.members.filter(m => !m.stage);
-export const setlist = (b: BandState) => b.songs.slice(0, b.slots);
 /** Stars a song has left. The last one never goes. */
 export const starsNow = (x: Song) => Math.max(1, x.stars - Math.min(MAX_WEAR, Math.floor(x.plays / WEAR_SHOWS)));
 /** The shop someone belongs to, which sells everything they can play. */
@@ -52,7 +51,7 @@ export const memberSound = (m: BandMember) => m.skill + (m.grade == FOUND ? RARI
 export function sound(b: BandState, crowd = 0): number {
   const on = onStage(b);
   const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
-  const stars = setlist(b).reduce((n, x) => n + starsNow(x), 0);
+  const stars = b.songs.reduce((n, x) => n + starsNow(x), 0);
   // whole numbers until the end, so rounding down is exact
   return AMP_SOUND * b.gear.amps + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
 }
@@ -79,7 +78,7 @@ export function play(s: State, venue: string): boolean {
   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
   if (!b || !v || i >= b.venues || b.show) return false;
   const total = showTime(b, v);
-  b.show = { venue, stars: starsAt(b, v), songs: setlist(b).map(x => x.name), total, left: total };
+  b.show = { venue, stars: starsAt(b, v), songs: b.songs.map(x => x.name), total, left: total };
   return true;
 }
 
@@ -107,8 +106,7 @@ export function collectShow(s: State): ShowResult | null {
 
 // ---- Songs ----
 
-/** Best first. No more are kept than the longest setlist can hold. */
-export const sortSongs = (songs: Song[], most = MAX_SLOTS) => [...songs].sort((a, b) => starsNow(b) - starsNow(a)).slice(0, most);
+export const bestFirst = (songs: Song[]) => [...songs].sort((a, b) => starsNow(b) - starsNow(a));
 
 export function write(s: State): boolean {
   if (!s.band || s.band.writing) return false;
@@ -119,7 +117,7 @@ export function write(s: State): boolean {
 /** One more show for everything they played. Returns what lost a star. Songs written while they were away are still new. */
 function wear(b: BandState, played: string[]): Song[] {
   const tired = b.songs.filter(x => { if (!played.includes(x.name)) return false; const before = starsNow(x); x.plays++; return starsNow(x) < before; });
-  b.songs = sortSongs(b.songs); return tired.map(x => ({ ...x }));
+  b.songs = bestFirst(b.songs); return tired.map(x => ({ ...x }));
 }
 
 /** Who had a go at a song, and how good it was. */
@@ -127,7 +125,7 @@ function wear(b: BandState, played: string[]): Song[] {
 export interface Try { id?: string; stars: number }
 /** Which of SCORES the songwriting game ended with. */
 export type Score = 0 | 1 | 2;
-export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The game added a star. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** Old songs that went on an album to make room. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The game added a star. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
 
 export const stageSkill = (b: BandState) => { const on = onStage(b); return on.reduce((n, m) => n + m.skill, 0) / on.length; };
 /** Everybody on stage who brings a try of their own. */
@@ -156,11 +154,11 @@ export function collectSong(s: State, rnd: () => number, score: Score): NewSong 
   const b = s.band;
   if (!b?.writing || b.writing.left > 0) return null;
   const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), extra = best < HIT && rnd() * 100 < SCORES[score]!.chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
-  // on a tie the newer one goes first, so new songs get heard
-  const all = sortSongs([song, ...b.songs], MAX_SLOTS + 1), old = (x: Song, i: number) => i >= b.slots && x.plays >= ALBUM_SHOWS, kept = all.filter(old).map(({ name, stars }) => ({ name, stars })), before = albums(b).length;
-  b.songs = sortSongs(all.filter((x, i) => !old(x, i))); b.kept.push(...kept); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
+  // on a tie the newer one goes first, so new songs get heard. Whichever is last then has no place: the new one is forgotten, and an old one goes on an album
+  const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length;
+  b.songs = all.slice(0, b.slots); b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
   tell(s, { on: 'song', stars: song.stars });
-  return { name: song.name, stars: song.stars, tries, score, extra, made: setlist(b).includes(song), kept, album: albums(b)[before] ?? null };
+  return { name: song.name, stars: song.stars, tries, score, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
 }
 
 // ---- Albums ----

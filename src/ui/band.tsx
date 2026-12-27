@@ -9,7 +9,7 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, starsNow, type NewSong, type ShowResult, type Try } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, starsAt, starsNow, type NewSong, type ShowResult, type Try } from '../sim/band.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
@@ -54,7 +54,7 @@ export function BandPanel() {
 
 /** Every slot there is: with a song, waiting for one, for sale, or locked until the one before it is bought. */
 function Setlist() {
-  const b = state.band!, songs = setlist(b), cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
+  const b = state.band!, { songs } = b, cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
   return <div class="set"><div class="top"><h3>Setlist</h3><span class="soft" role="img" aria-label={`${songs.length} of ${b.slots} open slots filled`}>{songs.length} / {b.slots}</span></div>
     {songs.map(x => <div key={x.name} class={starsNow(x) >= HIT ? 'hit' : ''}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}
     {Array.from({ length: b.slots - songs.length }, (_, i) => <div key={i} class="free">Free slot</div>)}

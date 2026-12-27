@@ -1,7 +1,5 @@
 // Albums: where old songs are kept. Everything about one follows from the five songs on it and its place in the row.
 
-/** Shows a song has to be played at before it can go on one. Without any, writing alone would fill them. */
-export const ALBUM_SHOWS = 1;
 /** Songs on an album, and what each of its stars adds to the fame of every show. */
 export const ALBUM_SONGS = 5, ALBUM_FAME = .01;
 

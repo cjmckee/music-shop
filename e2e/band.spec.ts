@@ -98,8 +98,8 @@ test('a song can be written', async ({ page }) => {
   await page.reload(); await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click();
   // leaving ends it with the lowest score
   await page.getByRole('button', { name: 'Close' }).click(); await expect(page.getByRole('button', { name: 'Add to the setlist' })).toBeVisible(); await expect(page.locator('.score')).toContainText('Shaky');
-  const { songs, writing } = (await saved(page)).band!;
-  expect([songs.length, songs[0]!.stars, writing]).toEqual([2, 1, null]);
+  const { songs, kept, writing } = (await saved(page)).band!;
+  expect([songs.length, songs[0]!.stars, kept.map(x => x.name), writing]).toEqual([1, 1, ['The Fridge Hum'], null]);
 });
 
 test('a shop from before the band opens with everything in it, and hears the noise', async ({ page }) => {
@@ -182,7 +182,7 @@ for (const [how, score] of [['touch', 'Great50%'], ['keyboard', 'Great50%'], ['h
   await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '2 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.score')).toHaveText(score); await expect(page.locator('.drafts b').first()).toHaveText('The band');
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await page.getByRole('button', { name: /^Unlock song slot/ }).click();
-  await expect(page.locator('.set .stars')).toHaveCount(2);
+  await expect(page.locator('.set .stars')).toHaveCount(1); await expect(page.locator('.set .free')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Unlock song slot/ })).toBeDisabled();
 });
 

@@ -17,7 +17,7 @@ Decided by the owner: song stars involve luck, songs wear out per show and not o
 3. **A song with 5 stars is a hit.**
 4. **A song loses a star every 6 shows it is played at,** two at most, and never the last one.
 5. **A new song takes the place of the weakest one** when it has as many stars or more.
-6. **A replaced song goes on an album** if it was played at a show at least once. One that never was waits behind the setlist while it is one of the best five, and is then forgotten.
+6. **A replaced song goes on an album,** always. A new song that isn't good enough for the setlist is forgotten. Nothing waits behind the setlist, so a new slot stays free until the next song.
 7. **Five songs make an album,** which adds fame to every show for good: 1% for each of its stars. An album has the average stars of its songs, counted as when they were new.
 
 Nothing changes while the player is away: only shows wear songs out. A venue that is open stays open.
@@ -77,16 +77,16 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 
 | Player | Last useful song, before | After | Concert hall | Everything bought | Albums by then |
 |---|---|---|---|---|---|
-| Plays constantly, helps | 14th of 72 | 38th of 72 | 6.1 → 6.1 | 10.1 → 10.0 | 5 |
-| Plays constantly, never helps | 22nd of 108 | 104th of 108 | 8.3 → 8.4 | 15.2 → 15.2 | 6 |
+| Plays constantly, helps | 14th of 72 | 40th of 71 | 6.1 → 6.0 | 10.1 → 9.9 | 5 |
+| Plays constantly, never helps | 22nd of 108 | 73rd of 108 | 8.3 → 8.5 | 15.2 → 15.3 | 7 |
 | 10 minutes, then 3 every 45 | 12th of 56 | 60th of 60 | 36 → 38 | 61 → 64 | 7 |
-| 10 minutes, then 8 three times a day | 12th of 40 | 42nd of 44 | 181 → 205 | 336 → 366 | 5 |
+| 10 minutes, then 8 three times a day | 12th of 40 | 42nd of 44 | 181 → 205 | 336 → 366 | 6 |
 
 - **Constant players lose no time.** The two who visit briefly take 5 to 9% longer. Their times jump by whole visits and nights, so they vary from run to run.
-- **The first album comes after 7 to 10 shows,** when 8 or 9 songs are written. It usually has 2 stars. The second takes 13 to 19 shows, the third 18 to 28.
+- **The first album comes after 7 to 10 shows,** when 8 or 9 songs are written. It usually has 2 stars. The second takes 12 to 19 shows, the third 16 to 29.
 - **All albums together** add 19 to 30% fame by the time everything is bought.
-- **Setlists settle at 4.4 to 5 stars a song.** The constant player who helps can hold five fresh hits near the end, which is why their last useful song comes earlier.
-- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists. With a hit in 1 of 4 songs, the best bands had to wait too long for one. Albums only took songs of 4 shows or more, and the first one came after 18 to 22 shows, because early songs are replaced much sooner. With no show needed there were 7 to 20 albums, and writing alone could fill them.
+- **Setlists settle at 4.4 to 5 stars a song.** Constant players can hold five fresh hits near the end, which is why their last useful song comes earlier.
+- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists. With a hit in 1 of 4 songs, the best bands had to wait too long for one. Albums only took songs of 4 shows or more, and the first one came after 18 to 22 shows, because early songs are replaced much sooner.
 
 ## Watch out
 
@@ -104,7 +104,7 @@ Upgrades for songwriting: another try, better odds, or songs that wear out more 
 - `songTries` rolls with `rnd`, like everything with luck. The screen shows every try. `jamShare` and `jamScore` rate the minigame, and `SCORES` has the numbers.
 - Wear goes to the songs the band left with, which `show.songs` remembers, not to one written while they were away.
 - `band.kept` is every old song, in order. Albums, their names, covers and fame all follow from that list.
-- Save version 16: songs people already had start as new. Hits among them count for the goal.
+- Save version 16: songs people already had start as new. The band used to remember five songs, however short the setlist was. Those behind it, up to four, are the first on an album. Hits among them count for the goal.
 - `tests/band.test.ts` has the odds, wear and albums, `tests/save.test.ts` old and broken saves, and `e2e/songs.spec.ts` the screens and that every name fits.
 
 ## Texts
