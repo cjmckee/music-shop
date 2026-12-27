@@ -1,6 +1,6 @@
 # Songs: hits, wear and albums
 
-**Status: built, not released.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
+**Status: live.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
 
 Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever.
 
