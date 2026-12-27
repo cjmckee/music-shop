@@ -1,0 +1,26 @@
+#shade{background:#2b214055}#tabs button{padding-inline:2px}
+/* a star the song used to have */
+.stars .worn{filter:grayscale(1) brightness(3)}
+.set .hit{margin:0 -5px;padding:1px 5px;border-radius:7px;background:#ffe08a}
+/* tries: one for each draft, and the best one counts */
+.tries{display:flex;align-items:center;gap:8px}.tries>span:not(.meter){display:grid;place-items:center;width:46px;height:46px;border:3px solid var(--line);border-radius:10px;background:#fffaf0}.tries>.no{border:3px dashed #8d88a5;background:none}.tries>.no .px{filter:grayscale(1);opacity:.4}.tries>.meter{flex:1;margin:0}.tries .meter span{height:14px}.tries .meter i{background:var(--gold)}
+.drafts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.drafts>span{display:grid;justify-items:center;align-content:center;gap:5px;min-height:62px;border:3px solid var(--line);border-radius:6px;background:#fffaf0}.drafts>.off{opacity:.45;border-style:dashed}.drafts .best{background:#ffe08a}
+.hot-title{display:grid;justify-items:center;gap:2px}.hot-title u{padding:2px 14px 4px;border:3px solid var(--line);border-radius:10px;background:var(--hot);color:#fff;font:400 27px/1.1 var(--px);text-decoration:none;transform:rotate(-3deg)}
+.moves.kept{grid-template-columns:minmax(0,1fr) auto auto}.moves .stars{margin-top:2px}.moves>b{font:400 25px/1 var(--px);color:#b3282d}
+/* an album: a square cover with the record looking out */
+.cover{position:relative;display:block;width:var(--s);height:var(--s);margin-right:calc(var(--s)*.22);flex:none}
+.cover>img{position:absolute;left:calc(var(--s)*.34);top:calc(var(--s)*.06);width:calc(var(--s)*.88);height:calc(var(--s)*.88)}
+.cover>span{position:absolute;inset:0;display:grid;place-items:center;border:3px solid var(--line);border-radius:3px;background:var(--bg);overflow:hidden}.cover>span .px{width:calc(var(--s)*.68);height:calc(var(--s)*.68)}
+.cover.todo>span{border-style:dashed;border-color:#7a4a28;background:#0000001a}
+.big{display:grid;justify-items:center;gap:9px;padding:14px 0 12px;border-radius:14px;background:repeating-conic-gradient(#ffe9b0 0 15deg,var(--tint) 15deg 30deg);text-align:center}.big .cover{left:calc(var(--s)*.08)}
+.more{display:inline-flex;align-items:center;gap:5px;color:var(--fame);font:400 27px/1 var(--px)}.more svg{width:18px;height:18px}
+.side{display:grid;gap:3px;padding:8px 10px;border-radius:12px;background:var(--tint)}.side div{display:flex;justify-content:space-between;align-items:center}
+/* the third page of the Book */
+.tabs.pages{grid-template-columns:repeat(3,1fr)}.pages button{padding-inline:3px;font-size:21px}
+.total{display:flex;justify-content:space-between;align-items:center;padding:6px 11px;border:3px solid var(--line);border-radius:8px;background:#fff}.total b{font:400 24px/1 var(--px)}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:8px 10px;border:3px solid var(--line);border-radius:8px;background:#e6c79c;text-align:left}.rec h3{font-size:22px;line-height:1.05;margin-bottom:4px}.rec .more{font-size:24px}
+.dots{display:flex;gap:5px}.dots u{width:22px;height:12px;border:2px solid var(--line);border-radius:4px;background:#0000001a}.dots .on{background:var(--gold)}
+/* the tour: buttons above the phone to go from screen to screen */
+body.tour #app{height:calc(100% - 50px)}
+#tour{display:flex;gap:6px;height:50px;padding:5px 8px;overflow-x:auto;background:var(--ink)}#tour a{flex:none;display:grid;place-items:center;padding:0 12px;border-radius:9px;background:#4a3f6a;color:#fff;font:400 20px/1 var(--px);text-decoration:none}#tour a.on{background:var(--gold);color:var(--ink)}
+@media(max-height:640px){.drafts>span{min-height:50px}.big{padding:7px 0 6px;gap:4px}.big .cover{--s:78px!important}.side{gap:1px;padding:5px 10px}.rec{padding:6px 9px}}

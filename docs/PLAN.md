@@ -116,6 +116,8 @@ Members improve by playing shows and by using better instruments from the shop.
 
 Writing a song takes 8 minutes. It gets as many stars as the average skill on stage, plus one for playing the minigame well, up to 5. The best songs fill a setlist, which starts at one slot and grows to five.
 
+**Proposal:** luck in the stars, songs that wear out, hits and albums: [docs/songs/README.md](songs/README.md).
+
 ### Shows
 
 `Sound = (members + their instruments) x setlist`
