@@ -16,6 +16,8 @@ import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
 import { OPENS_NEXT, VENUES, type Venue } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
 import * as board from '../src/sim/board.ts';
+import * as tours from '../src/sim/tours.ts';
+import { ALL_CARDS, ROUTES } from '../src/content/tours.ts';
 import { GENRES } from '../src/content/genres.ts';
 import { FIND, FINDS, FLYER_STARS, FOUND, TABLES } from '../src/content/finds.ts';
 import { dig, inTown, inWindow, leftOn, payTable, place, playerOf } from '../src/sim/finds.ts';
@@ -43,6 +45,8 @@ function market(s: State, rnd: () => number, next: number, mark: (name: string) 
   mark('First find'); if (own == 12) mark('12 finds'); if (of('legendary')) mark('First legendary'); if (of('legendary') == 6) mark('All legendary'); if (own == FINDS.length) mark('Every find');
   return true;
 }
+/** From here on the best tables can come. */
+const LARGEST_FLYERS = VENUES.findIndex(v => v.id == 'concert') + 1;
 /** Where the best table comes from that still holds something, once there is nothing else to play for. */
 const flyerFrom = (s: State) => inTown(s) ? null : TABLES.toReversed().find(t => leftOn(s, t).length && s.cash > t.price)?.venues[0] ?? null;
 
@@ -69,11 +73,15 @@ function forNote(s: State): { parts: band.Part[]; v: Venue } | null {
 
 /** How many shows were played in each genre, for tools/pace.ts. */
 export const showsBy: Record<string, number> = {};
-/** Runs the band like a player who looks in on it whenever something is ready. Returns whether it bought something. */
-function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: string) => void): boolean {
+const stageOf = (b: NonNullable<State['band']>, parts: band.Part[]) => parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true }));
+const fameOf = (b: NonNullable<State['band']>, p: { parts: band.Part[]; v: Venue }) => { const as = { ...b, members: stageOf(b, p.parts) }; return band.reward(as, p.v, band.starsAt(as, p.v)).fame; };
+export const toursBy = { tours: 0, shows: 0 };
+/** Runs the band like a player who looks in on it whenever something is ready. back: how long until the player is here again, if something takes this long. Returns whether it bought something. */
+function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: string) => void, back: (seconds: number) => number): boolean {
   if (band.bandWaiting(s)) band.formBand(s, 'Robots');
   const b = s.band; if (!b) return false;
-  const done = band.collectShow(s); if (done?.opened) mark(done.opened.name);
+  const done = band.collectShow(s); if (done) toursBy.shows++; if (done?.opened) mark(done.opened.name); if (done?.route) mark(done.route.name);
+  if (tours.collectTour(s)) toursBy.tours++; if (tours.cardsHere(b) == ALL_CARDS) mark('Every postcard');
   const luck = helps ? rnd() : 0; band.collectSong(s, rnd, luck < .2 ? 0 : luck < .65 ? 1 : 2); band.write(s);
   while (claimBandGoal(s) || claimBookGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
@@ -82,10 +90,15 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
       // a stage that opens the next venue, or else the genre and venue that bring the most fame a minute
       const plans = [null, ...band.genresFor(s)].flatMap(g => { const parts = band.lineup(s, g); return parts ? [parts] : []; }).flatMap(parts => {
         const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
-        return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && VENUES[b.venues] && stars >= OPENS_NEXT ? 1e9 : 0) }; });
+        return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && (VENUES[b.venues] || ROUTES[b.routes]?.opens == v.id) && stars >= OPENS_NEXT ? 1e9 : 0) }; });
       }).sort((x, y) => y.worth - x.worth);
-      const from = s.band!.venues == VENUES.length ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? (plans[0]!.worth < 1e9 ? forNote(s) : null) ?? plans[0]!;
-      band.arrange(s, best.parts); { const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; } band.play(s, best.v.id);
+      const from = s.band!.venues >= LARGEST_FLYERS ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? (plans[0]!.worth < 1e9 ? forNote(s) : null) ?? plans[0]!, opens = best == plans[0] && plans[0]!.worth >= 1e9;
+      // a show for a flyer or a goal is worth staying in town for, but not all night. A tour goes when it brings more, and new postcards count as well by the next time somebody looks
+      const loud = plans.reduce((x, y) => fameOf(b, y) > fameOf(b, x) ? y : x), show = Math.max(...[best, ...plans].map(p => fameOf(b, p) / back(band.showTime({ ...b, members: stageOf(b, p.parts) }, p.v))));
+      const soon = best != plans[0] && back(band.showTime({ ...b, members: stageOf(b, best.parts) }, best.v)) < 7.5 * 3600;
+      const trip = opens || soon ? undefined : ROUTES.slice(0, b.routes).map(r => ({ r, worth: fameOf(b, loud) * r.shows * (b.cards[r.id]! < r.cards.length ? 1.5 : 1) / back(tours.tourTime(r)) })).sort((x, y) => y.worth - x.worth)[0];
+      if (trip && trip.worth > show) { band.arrange(s, loud.parts); tours.leave(s, trip.r.id); } else {
+      band.arrange(s, best.parts); const name = band.playing(b)?.name ?? 'No genre'; showsBy[name] = (showsBy[name] ?? 0) + 1; band.play(s, best.v.id); }
     }
   }
   const spot = band.nextSpot(b), wants = [spot && band.wantsSpot(b) && fameLevel(s.fame) >= spot.level ? { cost: spot.cost, buy: () => band.openSpot(s) } : null, band.slotCost(b) ? { cost: band.slotCost(b)!, buy: () => band.openSlot(s) } : null].filter(x => x != null).sort((x, y) => x.cost - y.cost);
@@ -127,7 +140,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     });
     while (claimGoal(s)) { /* rewards may complete the next one */ }
     if (!bot.shopOnly) claimNotes(s);
-    if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
+    if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t), seconds => { let at = t + seconds; while (!bot.online(at)) at += 60; return at - t; })) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.band && market(s, rnd, nextUnlock(s)?.cost ?? Infinity, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);
     const lot = nextDepartment(s); if (lot && fameLevel(s.fame) >= lot.level) mark(lot.name + ' level', t);

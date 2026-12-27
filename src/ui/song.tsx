@@ -7,7 +7,7 @@ import { sfx, tone } from '../audio/sound.ts';
 import { MEMBERS, SCORES } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
 import { game } from '../game.ts';
-import { helpers, jamScore, jamShare, onStage, type Score } from '../sim/band.ts';
+import { helpers, isAway, jamScore, jamShare, onStage, type Score } from '../sim/band.ts';
 import { state } from '../store.ts';
 import { TryPic } from './band.tsx';
 import { Pic, Title } from './bits.tsx';
@@ -51,7 +51,7 @@ export function JamSheet() {
       R(0, 0, w, h, '#241a44');
       for (let i = 0; i < 3; i++) { const x = i * lane; R(x + 1, 0, lane - 2, h, i % 2 ? '#33275e' : '#2d2254'); if (flash[i]! > 0) { g.globalAlpha = flash[i]! * .35; R(x + 1, 0, lane - 2, h, LANE[i]!); g.globalAlpha = 1; flash[i]! -= dt * 4; } R(x + 3, line - 8, lane - 6, 16, INK); R(x + 5, line - 6, lane - 10, 12, '#4a3c80'); }
       for (let i = b; i < b + 8; i++) { const y = line - (LEAD + i * BEAT - t) * speed; if (y > 0 && y < line) R(0, y, w, 1, '#ffffff18'); } R(0, line, w, 1, '#fff');
-      const on = onStage(state.band!); on.forEach((m, i) => { const x = Math.round(w / 2 + (i - (on.length - 1) / 2) * 30), hop = !calm && combo > 4 ? Math.round(Math.abs(Math.sin(t * 8)) * 3) : 0; g.globalAlpha = .9; if (state.band!.show) g.drawImage(person(MEMBERS[m.id]!.look), x - 9, 8 - hop); else player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, 34, i >= on.length / 2, hop); g.globalAlpha = 1; });
+      const on = onStage(state.band!); on.forEach((m, i) => { const x = Math.round(w / 2 + (i - (on.length - 1) / 2) * 30), hop = !calm && combo > 4 ? Math.round(Math.abs(Math.sin(t * 8)) * 3) : 0; g.globalAlpha = .9; if (isAway(state.band!)) g.drawImage(person(MEMBERS[m.id]!.look), x - 9, 8 - hop); else player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, 34, i >= on.length / 2, hop); g.globalAlpha = 1; });
       for (const n of notes) {
         if (!n.state && t - n.at > NEARLY) { n.state = 'missed'; combo = 0; } if (n.state) continue;
         const x = n.lane * lane + Math.floor(lane / 2), y = line - (n.at - t) * speed; if (y < -12) continue;

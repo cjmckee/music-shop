@@ -17,7 +17,7 @@ Decided by the owner: the guided goals stay as they are, side goals refill when 
 | Can be turned down | No | Yes, and the place stays empty for 3 hours | Yes |
 
 - The goals come to the Book when the third shop opens, so the first goals stay simple. The tab itself can be there earlier, with [albums](../songs/README.md) in it.
-- With the first find, a switcher joins at the top: **Goals** and **Collection**. The Book always opens on Goals, except from *Into the Book* after a dig, which goes to the collection. Later pages can join the switcher.
+- With the first find, a switcher joins at the top: **Goals** and **Finds**. The Book always opens on Goals, except from *Into the Book* after a dig, which goes to the collection. Later pages can join the switcher.
 - The bar above the tabs is not shown in the Book, because the page already lists every goal.
 - Nothing runs out. A count such as *Sell 30 tubas* starts when the note goes up, and goes on while the player is away.
 - Side goals only ask for what this player can do now: shops, venues, musicians and instruments they have. Never the same kind twice at once.
@@ -49,4 +49,4 @@ The last player gains the most, because goals fill the board between visits.
 
 Tried first and dropped: paying for minutes of sales. Ten minutes brought the last player to the end on day 6.
 
-**Weak spot:** somebody who has bought everything has no use for the pay until step 3 of [the plan](../next/README.md) gives fame a purpose again.
+Somebody who has bought everything still wants the fame: [levels go on](../tours/README.md) without an end.

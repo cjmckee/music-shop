@@ -4,6 +4,7 @@
 import { FINDS } from './finds.ts';
 import { GENRES } from './genres.ts';
 import { SHOPS } from './shops.ts';
+import { ALL_CARDS } from './tours.ts';
 
 export type GoalTest =
   | { kind: 'count'; stat: 'helped' | 'ordered' | 'unpacked' | 'sold' | 'tuned' | 'visitors'; n: number }
@@ -106,7 +107,11 @@ export type BandTest =
   /** A song with 5 stars. */
   | { kind: 'hit' }
   /** This many finished albums. */
-  | { kind: 'albums'; n: number };
+  | { kind: 'albums'; n: number }
+  /** Back from any tour. */
+  | { kind: 'tour' }
+  /** This many different postcards. */
+  | { kind: 'cards'; n: number };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
@@ -132,4 +137,10 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Write a hit', hint: 'Tap Write a song. A hit has 5 stars.', test: { kind: 'hit' }, cash: 150000, fame: 10000 },
   { text: 'Finish an album', hint: ALBUM, test: { kind: 'albums', n: 1 }, cash: 150000, fame: 10000 },
   { text: 'Finish 5 albums', hint: ALBUM, test: { kind: 'albums', n: 5 }, cash: 1000000, fame: 60000 },
+  { text: 'Get 4 stars at the concert hall', hint: BETTER, test: { kind: 'venue', id: 'concert' }, cash: 1500000, fame: 100000 },
+  { text: 'Get 4 stars at the stadium', hint: BETTER, test: { kind: 'venue', id: 'stadium' }, cash: 5000000, fame: 300000 },
+  { text: 'Go on a tour', hint: 'Tap Play a show, then Tours.', test: { kind: 'tour' }, cash: 5000000, fame: 300000 },
+  { text: 'Get 4 stars at the radio session', hint: BETTER, test: { kind: 'venue', id: 'radio' }, cash: 15000000, fame: 900000 },
+  { text: 'Get 4 stars at the festival', hint: BETTER, test: { kind: 'venue', id: 'festival' }, cash: 50000000, fame: 3000000 },
+  { text: `Collect all ${ALL_CARDS} postcards`, hint: 'Every tour brings two, until you have them all.', test: { kind: 'cards', n: ALL_CARDS }, cash: 50000000, fame: 3000000 },
 ];

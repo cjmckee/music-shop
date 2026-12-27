@@ -3,7 +3,7 @@ import { person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art } from '../art/sprites.ts';
 import { MAX_SPOTS, MEMBERS } from '../content/band.ts';
-import { onSofa, onStage } from '../sim/band.ts';
+import { isAway, onSofa, onStage } from '../sim/band.ts';
 import type { State } from '../sim/state.ts';
 import { timeOfDay, type Hit } from './street.ts';
 
@@ -36,7 +36,7 @@ export class Garage {
     const E = (cx: number, cy: number, rx: number, ry: number, col: string) => { for (let y = -ry; y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(cx - v, cy + y, v * 2, 1, col); } };
     const T = (t: string, x: number, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
     g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = [];
-    const floor = h - 32, away = !!b.show, sky = SKY[timeOfDay(new Date().getHours())];
+    const floor = h - 32, away = isAway(b), sky = SKY[timeOfDay(new Date().getHours())];
     R(0, 0, w, floor, '#6b4a8f'); for (let y = 8; y < floor; y += 9) R(0, y, w, 1, '#5c3e7d'); R(0, floor - 3, w, 3, '#47305f'); R(0, floor, w, h - floor, '#8a5a3c'); for (let x = 0; x < w; x += 18) R(x, floor, 1, h - floor, '#754a30'); R(0, floor, w, 1, '#a87350');
     // string lights, posters, a window and amps
     const wave = (x: number) => 5 * Math.sin(x / w * Math.PI * 3) ** 2;
@@ -58,7 +58,7 @@ export class Garage {
     // the sofa, for anyone resting
     R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86');
     // six sit down and the others stand behind them, closer together the more there are
-    const resting = onSofa(b), many = resting.length > SEATS, back = resting.slice(SEATS), gapBack = Math.min(SEAT, (SEATS * SEAT - 10) / Math.max(1, back.length - 1));
+    const resting = b.tour ? [] : onSofa(b), many = resting.length > SEATS, back = resting.slice(SEATS), gapBack = Math.min(SEAT, (SEATS * SEAT - 10) / Math.max(1, back.length - 1));
     back.forEach((m, i) => g.drawImage(person(MEMBERS[m.id]!.look), Math.round(back.length < SEATS ? 13 + i * SEAT : 2 + i * gapBack), floor - 38));
     if (back.length) { R(3, floor - 17, SOFA_W - 2, 13, INK); R(4, floor - 16, SOFA_W - 4, 12, '#2f8f86'); }
     resting.slice(0, SEATS).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); if (!many) this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });

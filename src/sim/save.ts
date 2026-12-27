@@ -4,6 +4,7 @@ import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
 import { FIND, FOUND, TABLES } from '../content/finds.ts';
 import { GENRE } from '../content/genres.ts';
+import { ROUTE, ROUTES } from '../content/tours.ts';
 import { RUSH_SECONDS, VENUES } from '../content/venues.ts';
 import { BOOST_SECONDS } from '../content/visitors.ts';
 import { MAX_GRADE, SIGNED } from '../content/grades.ts';
@@ -12,7 +13,7 @@ import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { askOf, newBoard } from './board.ts';
 import { bestFirst, canPlay, cleanName } from './band.ts';
 import { welcome } from './roster.ts';
-import { newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
+import { fameLevel, newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
@@ -62,7 +63,11 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
     const all = songs(old.band.songs).sort((a, b) => b.stars - a.stars), slots = whole(old.band.slots, 1, MAX_SLOTS);
     return { ...old, v: 16, band: { ...old.band, songs: all.slice(0, slots), kept: all.slice(slots), stats: { ...old.band.stats, hits: all.filter(x => x.stars >= HIT).length } } };
   },
+  // 17: three more venues, tours and postcards. Fame levels go on, so somebody may be many further than they were told
+  16: old => ({ ...old, v: 17, level: Math.min(TOP_LEVEL, fameLevel(num(old.fame))), band: old.band && { ...old.band, tour: null, routes: 0, cards: {}, mail: [], stats: { ...old.band.stats, tours: 0 } } }),
 };
+/** The last level there was before version 17. */
+const TOP_LEVEL = 26;
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
 const later = (goal: any, at: number) => ({ ...goal, index: goal?.index >= at ? goal.index + 1 : goal?.index });
 /** Who took over from whom in version 7. */
@@ -93,16 +98,19 @@ function parseBand(b: any, finds: FindsState): BandState | null {
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
-  const rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue);
+  const rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue), route = venue ? undefined : ROUTES.find(r => r.id == b.tour?.route), names = (v: unknown) => list(v).filter(x => typeof x == 'string');
+  const cards = Object.fromEntries(ROUTES.map(r => [r.id, whole(b.cards?.[r.id], 0, r.cards.length)])), mail = list(b.mail).filter((x, i, all) => typeof x?.route == 'string' && Object.hasOwn(ROUTE, x.route) && Number.isInteger(x.card) && x.card >= 0 && x.card < cards[x.route]! && all.findIndex(y => y?.route == x.route && y.card == x.card) == i).map(({ route, card }) => ({ route: route as string, card: card as number }));
   return {
     name: cleanName(String(b.name ?? '')) || 'The Band', members,
     spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length),
     songs: bestFirst(songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) }))).slice(0, whole(b.slots, 1, MAX_SLOTS)), kept: songs(b.kept),
-    show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5), songs: list(b.show.songs).filter(x => typeof x == 'string') } : null,
+    show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5), songs: names(b.show.songs) } : null,
+    tour: route ? { ...timer(b.tour), route: route.id, cash: num(b.tour.cash), fame: num(b.tour.fame), songs: names(b.tour.songs), mailed: b.tour.mailed === true } : null,
+    routes: whole(b.routes, 0, ROUTES.length), cards, mail,
     writing: b.writing ? timer(b.writing) : null,
     genres: unique(b.genres, GENRE), gear: levels(GEAR, b.gear),
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
-    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), hits: whole(b.stats?.hits) },
+    goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), hits: whole(b.stats?.hits), tours: whole(b.stats?.tours) },
   };
 }
 
@@ -138,7 +146,7 @@ export function parseSave(raw: unknown): State | null {
   // in two places at once: whoever plays it keeps it
   finds.windows = finds.windows.filter(p => !band?.members.some(m => m.grade == FOUND && m.product == p));
   const s: State = {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, board: parseBoard(d.board), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), level: whole(d.level, 1, fameLevel(num(d.fame))), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, board: parseBoard(d.board), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {

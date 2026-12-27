@@ -3,12 +3,14 @@ import { OPEN_HOURS } from '../content/fame.ts';
 import { runBoard, tell } from './board.ts';
 import { shelve, work } from './staff.ts';
 import { saleRate, unitPrice } from './rules.ts';
+import { sendMail } from './tours.ts';
 import { deptDef, type State } from './state.ts';
 
 export type SimEvent =
   | { type: 'sale'; dept: number; shelf: number; units: number; cash: number }
   | { type: 'delivered'; dept: number; shelf: number }
-  | { type: 'show' | 'song' };
+  /** mail: a postcard from half way. */
+  | { type: 'show' | 'song' | 'tour' | 'mail' };
 
 /** Sales stop after this long away. Deliveries and everything the band is doing always finish. */
 export const OFFLINE_CAP = OPEN_HOURS * 3600;
@@ -44,13 +46,13 @@ function step(s: State, dt: number, events: SimEvent[], held: string | null, sol
   runBand(s, dt, events); runBoard(s, dt);
 }
 
-/** Shows and songs. A finished one stays at 0 until the player collects it. */
+/** Shows, songs and tours. A finished one stays at 0 until the player collects it. */
 function runBand(s: State, dt: number, events: SimEvent[]) {
   const b = s.band;
   if (!b) return;
-  for (const [type, t] of [['show', b.show], ['song', b.writing]] as const) {
-    if (!t || t.left <= 0 || (t.left -= dt) > 1e-9) continue;
-    t.left = 0; events.push({ type });
+  for (const [type, t] of [['show', b.show], ['song', b.writing], ['tour', b.tour]] as const) {
+    if (!t || t.left <= 0) continue; const done = (t.left -= dt) <= 1e-9; if (done) t.left = 0;
+    if (type == 'tour' && sendMail(b)) events.push({ type: 'mail' }); if (done) events.push({ type });
   }
 }
 
@@ -73,7 +75,7 @@ export function advance(s: State, seconds: number, held: string | null = null, s
   return events;
 }
 
-export interface AwayReport { seconds: number; capped: boolean; /** Hours the shops stayed open, at most. */ hours: number; units: number; cash: number; crates: number; /** Orders the staff of each shop placed by themselves. */ restocked: number[] }
+export interface AwayReport { seconds: number; capped: boolean; /** Hours the shops stayed open, at most. */ hours: number; units: number; cash: number; crates: number; /** Orders the staff of each shop placed by themselves. */ restocked: number[]; /** A postcard came. */ mail: boolean }
 
 /** Catch up after time away. A clock that moved backwards counts as no time at all. */
 export function catchUp(s: State, now: number, held: string | null = null): AwayReport {
@@ -86,6 +88,6 @@ export function catchUp(s: State, now: number, held: string | null = null): Away
   return {
     seconds, capped: seconds > counted, hours: openFor(s) / 3600, units: sales.reduce((n, e) => n + e.units, 0), cash: sales.reduce((n, e) => n + e.cash, 0),
     crates: s.depts.reduce((n, d) => n + d.shelves.filter(x => x.crate > 0).length, 0),
-    restocked: trained.map((n, i) => n - solo[i]!),
+    restocked: trained.map((n, i) => n - solo[i]!), mail: events.some(e => e.type == 'mail'),
   };
 }

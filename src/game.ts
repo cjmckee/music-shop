@@ -22,6 +22,7 @@ import { bandGoal, bookGoal, claimBandGoal, claimBookGoal, claimGoal, currentGoa
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type Note, type State } from './sim/state.ts';
 import { hire, train } from './sim/staff.ts';
+import * as tours from './sim/tours.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
 import { notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
 import { money } from './ui/format.ts';
@@ -30,13 +31,13 @@ import { money } from './ui/format.ts';
 
 /** A longer gap than this is time away, not a slow frame. */
 const AWAY_AFTER = 5, REPORT_AFTER = 60, SAVE_EVERY = 5;
-let scene: Scene, garage: Garage, level = fameLevel(state.fame), lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = 0, newcomer = '';
+let scene: Scene, garage: Garage, lastClue = '', sinceSave = 0, sinceDraw = 0, wasDone = 0, newcomer = '';
 const NOBODY = 'Nobody is free. The next shop will bring someone.';
 
 /** Run after anything that changes the game. */
 function changed() {
-  const now = fameLevel(state.fame);
-  if (now > level) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%`); } level = now;
+  // several at once get a panel of their own, as soon as nothing else is open
+  const now = fameLevel(state.fame); if (now == state.level + 1) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%`); state.level = now; }
   const done = (currentGoal(state)?.done ? 1 : 0) + board.ready(state); if (done > wasDone) sfx.tap(); wasDone = done;
   save(); notify();
 }
@@ -48,7 +49,7 @@ function react(events: SimEvent[]) {
       const done = state.depts[e.dept]!.staff != null; scene.delivered(e.dept, e.shelf, done);
       if (!done || (onStreet() && scene.where(e.dept * LOT + 32 + e.shelf * 33))) sfx.thud(); continue;
     }
-    if (e.type != 'sale') { e.type == 'show' ? sfx.honk() : sfx.good(); continue; }
+    if (e.type != 'sale') { e.type == 'song' || e.type == 'mail' ? sfx.good() : sfx.honk(); if (e.type == 'mail') toast('A postcard has come.'); continue; }
     const a = scene.crowd.sold(state, e.dept, e.shelf), at = onStreet() && scene.where(a?.x ?? e.dept * LOT + 32 + e.shelf * 33);
     if (at && !ui.sheet) { pop('+' + money(e.cash), ...at); sfx.sale(); }
   }
@@ -65,7 +66,7 @@ const held = () => {
 
 function comeBack() {
   const r = catchUp(state, Date.now(), held()); changed();
-  if (r.seconds >= REPORT_AFTER && (r.units || r.crates || r.restocked.some(n => n))) open({ kind: 'away', report: r });
+  if (r.seconds >= REPORT_AFTER && (r.units || r.crates || r.mail || r.restocked.some(n => n))) open({ kind: 'away', report: r });
 }
 
 /** Something about the stage changed: shows what that does to Sound, and cheers when it makes a genre. */
@@ -93,7 +94,7 @@ export function goalHere(): Aim | null {
 export const game = {
   start(s: Scene, inside: Garage) {
     scene = s; garage = inside; comeBack(); let last = performance.now();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { state.seen = Date.now(); save(); } else { takeNewerSave(); if (ui.outdated) return; level = fameLevel(state.fame); comeBack(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { state.seen = Date.now(); save(); } else { takeNewerSave(); if (ui.outdated) return; comeBack(); } });
     addEventListener('pagehide', () => { if (!document.hidden) { state.seen = Date.now(); save(); } });
     const frame = (now: number) => {
       if (ui.outdated) return;
@@ -103,6 +104,7 @@ export const game = {
       // customers wait while the player is busy elsewhere, but the street itself never stops
       if (scene.update(dt, state, !!ui.sheet || !onStreet())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
       if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
+      if (!ui.sheet && fameLevel(state.fame) > state.level) { const from = state.level, to = state.level = fameLevel(state.fame); sfx.fanfare(); open({ kind: 'levels', from, to }); save(); }
       if (onBand()) garage.draw(state); else if (onStreet()) scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
       if ((sinceSave += dt) > SAVE_EVERY) { sinceSave = 0; save(); }
@@ -143,7 +145,7 @@ export const game = {
   invite(id: VisitorId) { scene.crowd.invite(id); open(null); scene.goHome(); toast('Someone is on their way.'); },
   /** Playtest only. */
   cheat: {
-    timers() { state.depts.forEach(d => d.orders.forEach(o => { o.left = 0; })); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; for (const n of state.board.notes) if (board.isGap(n)) n.left = Math.min(n.left, .1); state.board.next = Math.min(state.board.next, .1); open(null); changed(); },
+    timers() { state.depts.forEach(d => d.orders.forEach(o => { o.left = 0; })); const b = state.band; for (const t of [b?.show, b?.writing]) if (t && t.left > .1) t.left = .1; if (b?.tour) b.tour.left = Math.min(b.tour.left, b.tour.mailed ? .1 : b.tour.total / 2 + .1); for (const n of state.board.notes) if (board.isGap(n)) n.left = Math.min(n.left, .1); state.board.next = Math.min(state.board.next, .1); open(null); changed(); },
     cash(n: number) { state.cash += n; changed(); },
     /** As if the game had been closed all this time. */
     away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },
@@ -175,11 +177,17 @@ export const game = {
     sfx.tap();
     if (band.bandWaiting(state)) return open({ kind: 'meet' });
     if (!state.band) return toast('Locked. It smells faintly of drum wax.');
-    if (state.band.show?.left == 0) return this.collectShow();
+    if (state.band.show?.left == 0) return this.collectShow(); if (state.band.tour?.left == 0) return this.collectTour();
     show('band');
   },
   nameBand(name: string) { if (!band.formBand(state, name)) return; sfx.fanfare(); open(null); show('band'); changed(); earned(NOISE_GOAL); },
   play(venue: string) { if (!band.play(state, venue)) return; sfx.honk(); open(null); scene.leave(state.band!.gear.bus); changed(); },
+  leave(route: string) { if (!tours.leave(state, route)) return; sfx.honk(); open(null); scene.leave(state.band!.gear.bus); changed(); },
+  collectTour() { const result = tours.collectTour(state); if (!result) return; sfx.show(5); open({ kind: 'tour', result }); changed(); },
+  /** The oldest postcard in the mailbox. */
+  openMail() { const at = state.band?.mail[0]; if (!at) return; tours.read(state.band!, at); sfx.lift(1); open({ kind: 'card', at, fresh: true }); changed(); },
+  /** One from the Book. */
+  readCard(at: tours.NewCard) { tours.read(state.band!, at); sfx.tap(); open({ kind: 'card', at }); changed(); },
   // the panel opens first, so news of a new fame level shows on top of it
   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
@@ -213,5 +221,5 @@ export const game = {
   /** The song has been looked at. If an old one finished an album to make room, that comes next. */
   keepSong(song: band.NewSong) { if (song.album) sfx.fanfare(); open(song.album ? { kind: 'album', album: song.album, fresh: true } : null); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },
-  replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
+  replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); scene.goHome(); open(null); },
 };

@@ -49,6 +49,9 @@ export function possible(s: State, a: Ask): boolean {
 // ---- Choosing ----
 
 const FOR_SHOP: Kind[] = ['sell', 'help', 'repair'], KIND_IDS = Object.keys(KINDS) as Kind[];
+/** The venues that something on the goals page has to happen at. */
+export const venuesAsked = (s: State): string[] => [s.board.request, ...s.board.notes].flatMap(n => { if (!n || isGap(n)) return []; const { test: t, need } = askOf(n)!; return t.on == 'show' && t.venue && n.have < need ? [t.venue] : []; });
+
 /** What each kind could be about. Only genres and venues the player knows, so nothing is given away. */
 const about = (s: State, kind: Kind): string[] => {
   const b = s.band!;

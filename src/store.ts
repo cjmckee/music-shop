@@ -11,6 +11,7 @@ import { marketKnown, type Dig } from './sim/finds.ts';
 import type { Request } from './sim/requests.ts';
 import { isNewer, parseSave } from './sim/save.ts';
 import { newGame, type Note, type State } from './sim/state.ts';
+import { cardsHere, type NewCard, type TourResult } from './sim/tours.ts';
 import type { Offer } from './sim/visitors.ts';
 
 // The one place that holds the running game and what the interface is showing.
@@ -50,6 +51,12 @@ export type Sheet =
   | { kind: 'song'; song: NewSong }
   /** fresh: it was finished a moment ago. */
   | { kind: 'album'; album: Album; fresh?: boolean }
+  /** A postcard. fresh: it was in the mailbox. */
+  | { kind: 'card'; at: NewCard; fresh?: boolean }
+  /** Back from a tour. */
+  | { kind: 'tour'; result: TourResult }
+  /** Several Fame Levels at once. */
+  | { kind: 'levels'; from: number; to: number }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' }
   /** How to get the icon on an iPhone. */
@@ -64,7 +71,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
 /** The pages of the Book. */
-export type Page = 'goals' | 'finds' | 'albums';
+export type Page = 'goals' | 'finds' | 'albums' | 'cards';
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
@@ -117,8 +124,8 @@ export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind =
 export const onBand = () => ui.tab == 'band' && !!state.band;
 /** The Book comes with its first page. That is mostly the albums, because the first songs are soon replaced. */
 export const hasBook = () => pages().length > 0;
-/** The goals from the third shop on, or a flyer before that. The collection and the albums once there is something in them. */
-export const pages = (): Page[] => !state.band ? [] : [...(boardOpen(state) || marketKnown(state) ? ['goals' as const] : []), ...(state.finds.owned.length ? ['finds' as const] : []), ...(state.band.kept.length ? ['albums' as const] : [])];
+/** The goals from the third shop on, or a flyer before that. The finds, the albums and the postcards once there is something in them. */
+export const pages = (): Page[] => !state.band ? [] : [...(boardOpen(state) || marketKnown(state) ? ['goals' as const] : []), ...(state.finds.owned.length ? ['finds' as const] : []), ...(state.band.kept.length ? ['albums' as const] : []), ...(cardsHere(state.band) ? ['cards' as const] : [])];
 export const onBook = () => ui.tab == 'book' && hasBook();
 export const onStreet = () => !onBand() && !onBook();
 /** The Book always opens on the goals. */

@@ -8,6 +8,7 @@ import { BAND_LEVEL } from '../content/fame.ts';
 import { FIND, FOUND, RARITY, type Table } from '../content/finds.ts';
 import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { NOISE_GOAL } from '../content/goals.ts';
+import { ROUTES, type Route } from '../content/tours.ts';
 import { FIRST_SHOW, OPENS_NEXT, RUSH_SECONDS, RUSH_STARS, STAR_BONUS, VENUES, type Venue } from '../content/venues.ts';
 import { pay } from './actions.ts';
 import { tell } from './board.ts';
@@ -29,11 +30,15 @@ export function formBand(s: State, typed: string): boolean {
   if (!bandWaiting(s) || !name) return false;
   s.band = {
     name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1, plays: 0 }], kept: [], genres: [],
-    show: null, writing: null, gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0 },
+    show: null, writing: null, tour: null, routes: 0, cards: noCards(), mail: [], gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0, tours: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
 }
+
+/** At a show or on a tour, until somebody unloads the van. */
+export const isAway = (b: BandState) => !!b.show || !!b.tour;
+export const noCards = () => Object.fromEntries(ROUTES.map(r => [r.id, 0]));
 
 // ---- Sound, stars and rewards ----
 
@@ -76,32 +81,38 @@ export const showTime = (b: BandState, v: Venue) => b.stats.shows ? Math.round(v
 
 export function play(s: State, venue: string): boolean {
   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
-  if (!b || !v || i >= b.venues || b.show) return false;
+  if (!b || !v || i >= b.venues || isAway(b)) return false;
   const total = showTime(b, v);
   b.show = { venue, stars: starsAt(b, v), songs: b.songs.map(x => x.name), total, left: total };
   return true;
 }
 
-export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null; /** Songs that lost a star, as they are now. */ tired: Song[] }
+export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** A tour that opened. */ route: Route | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null; /** Songs that lost a star, as they are now. */ tired: Song[] }
+
+/** What everybody on stage learns from playing this long. Returns whose skill went up. */
+export function practise(b: BandState, seconds: number): string[] {
+  const on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
+  return on.flatMap(m => {
+    const before = m.skill; m.practice += seconds / PRACTICE_SECONDS * coach;
+    while (m.skill < MAX_SKILL && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
+    if (m.skill >= MAX_SKILL) m.practice = 0;
+    return m.skill > before ? [m.id] : [];
+  });
+}
 
 /** Everything a show brings is given here, so nothing is missed while away. */
 export function collectShow(s: State): ShowResult | null {
   const b = s.band, show = b?.show;
   if (!b || !show || show.left > 0) return null;
-  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, improved: string[] = [], on = onStage(b), coach = Math.max(1, ...on.map(m => MEMBERS[m.id]!.quirk.coach ?? 1));
-  for (const m of on) {
-    const before = m.skill; m.practice += venue.time / PRACTICE_SECONDS * coach;
-    while (m.skill < MAX_SKILL && m.practice >= PRACTICE[m.skill - 1]!) { m.practice -= PRACTICE[m.skill - 1]!; m.skill++; }
-    if (m.skill >= MAX_SKILL) m.practice = 0;
-    if (m.skill > before) improved.push(m.id);
-  }
+  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, on = onStage(b), improved = practise(b, venue.time);
   let rush: BandState['rush'] = null;
   if (stars >= RUSH_STARS) b.rush = rush = { products: [...new Set(on.map(m => m.product))], left: RUSH_SECONDS * on.reduce((n, m) => n * (MEMBERS[m.id]!.quirk.rush ?? 1), 1) };
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
+  let route: Route | null = null; if (stars >= OPENS_NEXT && ROUTES[b.routes]?.opens == venue.id) route = ROUTES[b.routes++]!;
   s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; const tired = wear(b, show.songs); if (found) b.genres.push(found.id);
   tell(s, { on: 'show', venue: venue.id, stars, genre: genre?.id ?? null, stage: on });
-  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found, flyer: flyer(s, venue.id, stars), tired };
+  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, route, found, flyer: flyer(s, venue.id, stars), tired };
 }
 
 // ---- Songs ----
@@ -115,7 +126,7 @@ export function write(s: State): boolean {
 }
 
 /** One more show for everything they played. Returns what lost a star. Songs written while they were away are still new. */
-function wear(b: BandState, played: string[]): Song[] {
+export function wear(b: BandState, played: string[]): Song[] {
   const tired = b.songs.filter(x => { if (!played.includes(x.name)) return false; const before = starsNow(x); x.plays++; return starsNow(x) < before; });
   b.songs = bestFirst(b.songs); return tired.map(x => ({ ...x }));
 }
@@ -195,7 +206,7 @@ export function buyGear(s: State, id: GearId): boolean {
 
 const find = (b: BandState | null, id: string) => b?.members.find(m => m.id == id);
 /** The band can only be changed while everyone is in the garage. */
-export const canChange = (b: BandState | null): b is BandState => !!b && !b.show;
+export const canChange = (b: BandState | null): b is BandState => !!b && !isAway(b);
 
 /** The shelf a product comes from, open or not. */
 const shelfOf = (s: State, id: string, product: string) => { const i = shopOf(id); return s.depts[i]?.shelves[DEPARTMENTS[i]!.products.findIndex(p => p.id == product)]; };

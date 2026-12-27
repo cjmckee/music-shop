@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GOALS } from '../src/content/goals.ts';
-import { newDept, newGame, type State } from '../src/sim/state.ts';
+import { fameLevel, newDept, newGame, type State } from '../src/sim/state.ts';
 
 // What every browser test needs: a prepared save, taps on the street, and a check that nothing broke.
 export { expect, test };
@@ -25,6 +25,8 @@ export async function start(page: Page, change?: (s: State) => void) {
   if (change) {
     const s = newGame(Date.now());
     change(s);
+    // nobody has to be told about these
+    s.level = fameLevel(s.fame);
     await page.addInitScript(([key, value]) => {
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');

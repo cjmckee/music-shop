@@ -4,3 +4,7 @@ export function duration(s: number): string {
   s = Math.max(1, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : m ? `${m} min${sec && m < 5 ? ` ${sec} s` : ''}` : `${sec} s`;
 }
+/** For anything as long as a tour, where nobody counts the seconds. */
+export const hours = (s: number) => s >= 3600 && s % 3600 < 60 ? `${Math.floor(s / 3600)} h` : duration(s);
+/** Fame, which has no end: 893,925 and then 27.7M. */
+export const big = (n: number) => { const [k, unit] = n >= 1e12 ? [1e12, 'T'] : n >= 1e9 ? [1e9, 'B'] : n >= 1e6 ? [1e6, 'M'] : [1, '']; const m = n / k; return unit ? m.toFixed(m < 9.995 ? 2 : m < 99.95 ? 1 : 0) + unit : Math.floor(n).toLocaleString('en-US'); };

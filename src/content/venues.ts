@@ -49,6 +49,18 @@ export const VENUES: Venue[] = [
     id: 'concert', name: 'Concert hall', crowd: 10000, time: 3600, cash: 350000, fame: 145000, sound: [0, 110, 118, 127, 138], sign: ['Sold', 'out!'],
     reviews: [['I coughed, and it was the best part.', 'Row three'], ['The chairs were velvet. I remember the chairs.', 'A critic in a cape'], ['I lowered my tiny glasses to see them better.', 'A lady in a box'], ['We stood up. Some of us had not stood in years.', 'The whole front row'], ['I threw roses. Then my hat. Then my shoes.', 'A critic in one sock']],
   },
+  {
+    id: 'stadium', name: 'Stadium', crowd: 40000, time: 4500, cash: 1100000, fame: 450000, sound: [0, 128, 134, 141, 148], sign: ['Home', 'game'],
+    reviews: [['We came for the football. We still want the football.', 'A man with a scarf'], ['I went for a snack at the best part. Both times.', 'Seat 14,202'], ['The wave went around twice. Once on purpose.', 'The scoreboard lady'], ['Nobody scored. Nobody noticed.', 'The goalkeeper'], ['I blew the whistle for the end. Forty thousand people said no.', 'The referee']],
+  },
+  {
+    id: 'radio', name: 'Radio session', crowd: 500000, time: 5400, cash: 3300000, fame: 1400000, sound: [0, 142, 149, 157, 166], sign: ['On', 'air'],
+    reviews: [['I thought it was the weather report. Bad weather.', 'A taxi driver'], ['One person called. Wrong number. He stayed on.', 'The radio host'], ['I burned the soup. No regrets.', "Somebody's grandmother"], ['Every car pulled over to listen. That was my whole evening.', 'The traffic lady'], ['We played it again instead of the news. Nothing happened today anyway.', 'The news reader']],
+  },
+  {
+    id: 'festival', name: 'Festival', crowd: 1000000, time: 7200, cash: 11000000, fame: 4500000, sound: [0, 160, 165, 172, 178], sign: ['In a', 'field'],
+    reviews: [['We were in the wrong field. It was better there.', 'Two lost campers'], ['I lost a boot in the second song. I was trying to leave.', 'A man in one boot'], ['My tent blew away. I let it.', 'A happy camper'], ['It rained. Nobody can say when it started.', 'The umbrella seller'], ['They are naming the field after them. It used to be called Field.', 'The farmer']],
+  },
 ];
 /** This many stars opens the next venue. */
 export const OPENS_NEXT = 4;

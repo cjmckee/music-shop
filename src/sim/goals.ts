@@ -1,7 +1,9 @@
 import { BAND_GOALS, BOOK_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
+import { ROUTES } from '../content/tours.ts';
 import { VENUES } from '../content/venues.ts';
 import { albums } from './band.ts';
 import { upgradesOwned } from './rules.ts';
+import { cardsHere } from './tours.ts';
 import { deptDef, fameLevel, type State } from './state.ts';
 
 export interface GoalView { goal: Goal; have: number; need: number; done: boolean }
@@ -48,7 +50,10 @@ export function bandGoal(s: State): { goal: BandGoal; have: number; need: number
   const t = goal.test, view = (have: number, need = 1) => ({ goal, have: Math.min(have, need), need, done: have >= need });
   switch (t.kind) {
     case 'count': return view(b.stats[t.stat]);
-    case 'venue': return view(b.venues > VENUES.findIndex(v => v.id == t.id) + 1 ? 1 : 0);
+    // the last venue opens nothing but a tour
+    case 'venue': return view(b.venues > VENUES.findIndex(v => v.id == t.id) + 1 || ROUTES.slice(0, b.routes).some(r => r.opens == t.id) ? 1 : 0);
+    case 'tour': return view(b.stats.tours);
+    case 'cards': return view(cardsHere(b), t.n);
     case 'gear': return view(Object.values(b.gear).some(n => n > 0) ? 1 : 0);
     case 'genres': return view(b.genres.length, t.n);
     case 'hit': return view(b.stats.hits);

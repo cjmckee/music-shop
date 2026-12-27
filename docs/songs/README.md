@@ -90,8 +90,7 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 
 ## Watch out
 
-- **City venues must be easier.** [Step 3](../next/README.md#step-3-city-venues-and-tours) counts on five songs with 5 stars. With a usual setlist, a band with all six legendary finds has about 178 to 190 Sound instead of 192, and four stars at the festival needs 184. The radio session has the same problem. Set those numbers again before building it.
-- **Album fame needs more Fame Levels too.** The last one is reached before most albums are finished. Step 3 adds more.
+- **City venues** ask for less Sound than first planned, because a setlist is rarely all hits. See [docs/tours](../tours/README.md#three-venues).
 - **The jukebox guy** asks for a song with 4 stars. He only comes when the average skill on stage is 3 or more.
 
 ## Later

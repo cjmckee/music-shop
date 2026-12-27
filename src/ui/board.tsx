@@ -12,18 +12,19 @@ import { Face, Gets, Pic, Title } from './bits.tsx';
 import { Albums } from './albums.tsx';
 import { Collection } from './finds.tsx';
 import { duration } from './format.ts';
+import { Postcards } from './tours.tsx';
 
-// The Book tab: the goals page, and beside it the collection and the albums once there is something in them.
+// The Book tab: the goals page, and beside it the finds, the albums and the postcards once there is something in them.
 
 /** Something on the goals page can be claimed that no other tab shows. */
 export const bookCalls = () => ready(state) > 0 || (marketKnown(state) && !!bookGoal(state)?.done);
 
-const PAGES: Record<Page, string> = { goals: 'Goals', finds: 'Collection', albums: 'Albums' };
-const Pages = () => <div class={'tabs pages' + (pages().length > 2 ? ' three' : '')} role="tablist">{pages().map(id => <button key={id} role="tab" aria-selected={ui.page == id} onClick={() => { sfx.tap(); ui.page = id; notify(); }}>{PAGES[id]}{id == 'goals' && ui.page != id && bookCalls() && <i role="img" aria-label=" is ready" />}</button>)}</div>;
+const PAGES: Record<Page, string> = { goals: 'Goals', finds: 'Finds', albums: 'Albums', cards: 'Postcards' };
+const Pages = () => <div class={'tabs pages' + ['', '', '', ' three', ' four'][pages().length]} role="tablist">{pages().map(id => <button key={id} role="tab" aria-selected={ui.page == id} onClick={() => { sfx.tap(); ui.page = id; notify(); }}>{PAGES[id]}{id == 'goals' && ui.page != id && bookCalls() && <i role="img" aria-label=" is ready" />}</button>)}</div>;
 
 export function BookPanel() {
   const all = pages(), page = all.includes(ui.page) ? ui.page : all[0]!, goals = page == 'goals';
-  return <section class={goals ? 'book cork' : 'book'} aria-label={PAGES[page]}>{all.length > 1 ? <Pages /> : <div class="top"><h2>{PAGES[page]}</h2></div>}{goals ? <Goals /> : page == 'finds' ? <Collection /> : <Albums />}</section>;
+  return <section class={goals ? 'book cork' : 'book'} aria-label={PAGES[page]}>{all.length > 1 ? <Pages /> : <div class="top"><h2>{PAGES[page]}</h2></div>}{goals ? <Goals /> : page == 'finds' ? <Collection /> : page == 'albums' ? <Albums /> : <Postcards />}</section>;
 }
 
 const PLACE = { shop: 'crate', band: 'note', book: 'album', noise: 'note' };

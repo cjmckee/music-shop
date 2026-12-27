@@ -4,7 +4,7 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export interface ShelfState {
   open: boolean;
@@ -66,7 +66,6 @@ export interface BandState {
   spots: number;
   slots: number;
   venues: number;
-  /** The best ones there are now, best first. The first few are the setlist. */
   /** The setlist, best first. Never more than there are slots. */
   songs: Song[];
   /** Old songs in the order they were replaced. Every five of them are an album. */
@@ -76,19 +75,29 @@ export interface BandState {
   /** Stars are settled when they leave. Everything is paid on collecting. songs: the names of those they left with. */
   show: (Timer & { venue: string; stars: number; songs: string[] }) | null;
   writing: Timer | null;
+  /** Away for longer, never during a show. What it pays is settled when they leave. mailed: the postcard from half way has been sent. */
+  tour: (Timer & { route: string; cash: number; fame: number; songs: string[]; mailed: boolean }) | null;
+  /** How many tours are open, in order. */
+  routes: number;
+  /** Postcards received from each route. */
+  cards: Record<string, number>;
+  /** The ones still in the mailbox, oldest first. card: its place on the route. */
+  mail: { route: string; card: number }[];
   /** Levels of what was bought for the garage. */
   gear: Record<GearId, number>;
   /** What the last crowd wants to buy. */
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */
   goal: number;
-  stats: { shows: number; songs: number; gifts: number; /** Songs with 5 stars. */ hits: number };
+  stats: { shows: number; songs: number; gifts: number; /** Songs with 5 stars. */ hits: number; tours: number };
 }
 
 export interface State {
   v: number;
   cash: number;
   fame: number;
+  /** The last Fame Level the player was told about. */
+  level: number;
   depts: DeptState[];
   goal: { index: number; base: Stats };
   stats: Stats;
@@ -116,13 +125,15 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, board: newBoard(), seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, level: 1, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, board: newBoard(), seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;
 
+/** Asked for many times a second and nearly always the same, so looking starts at the last answer. */
+let last = 1;
 export function fameLevel(fame: number): number {
-  let l = 0;
-  while (l < FAME_LEVELS.length && fame >= FAME_LEVELS[l]!) l++;
-  return l;
+  while (last < FAME_LEVELS.length && fame >= FAME_LEVELS[last]!) last++;
+  while (last > 0 && fame < FAME_LEVELS[last - 1]!) last--;
+  return last;
 }

@@ -141,6 +141,7 @@ export function AwaySheet({ report: r }: { report: AwayReport }) {
   const line = useMemo(() => pick(AWAY), []);
   return <><Title>While you were away</Title><div class="ask"><Pic id="coin" size={72} /><div class="say">{r.units ? `${r.units} instrument${r.units > 1 ? 's' : ''} found a new home.` : 'The shelves were empty.'}{r.cash > 0 && <div class="pay">+{money(r.cash)}</div>}</div></div>
     {r.restocked.some(n => n) && <div class="crew">{r.restocked.map((n, i) => n > 0 && <span key={i} role="img" aria-label={`${STAFF[i]!.name} restocked ${n} times`}><Face look={{ ...STAFF[i]!.look, apron: deptDef(state.depts[i]!).colors.trim }} alt="" size={2} /><Pic id="crate" size={24} />{n}</span>)}</div>}
+    {r.mail && <div class="row fresh"><Pic id="postcard" /><h3>A postcard</h3><b>New!</b></div>}
     <p>{r.crates ? `${r.crates} crate${r.crates > 1 ? 's' : ''} to unpack. ` : ''}{r.capped ? `The cat closed up after ${r.hours} hours.` : line}</p><button class="btn wide" onClick={() => open(null)}>Open the shop</button></>;
 }
 

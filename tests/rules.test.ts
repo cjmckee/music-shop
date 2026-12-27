@@ -5,7 +5,7 @@ import { SHOP_ART } from '../src/art/shops.ts';
 import { CAST } from '../src/content/band.ts';
 import { SHOPS } from '../src/content/shops.ts';
 import { hasArt, hasFinishes } from '../src/art/sprites.ts';
-import { FAME_LEVELS } from '../src/content/fame.ts';
+import { FAME_LEVELS, fameStrollers } from '../src/content/fame.ts';
 import { KIOSK } from '../src/content/extras.ts';
 import { GRADES, MAX_GRADE } from '../src/content/grades.ts';
 import { GOALS } from '../src/content/goals.ts';
@@ -228,6 +228,8 @@ describe('content', () => {
     const all = DEPARTMENTS.flatMap(d => d.products); expect(new Set(all.map(p => p.id)).size).toBe(all.length);
     for (const d of DEPARTMENTS) { expect(d.products).toHaveLength(3); expect(d.products[0]!.unlock).toBe(0); expect(hasMat(d.id), d.id).toBe(true); } for (const p of all) { expect(p.sell).toBeGreaterThan(p.buy); expect(p.clues.length).toBeGreaterThan(2); }
   });
-  it('keeps every fame level further away than the last', () => { for (let i = 2; i < FAME_LEVELS.length; i++) expect(FAME_LEVELS[i]! - FAME_LEVELS[i - 1]!).toBeGreaterThanOrEqual(FAME_LEVELS[i - 1]! - FAME_LEVELS[i - 2]!); expect(fameLevel(1e9)).toBe(FAME_LEVELS.length); });
+  it('keeps every fame level further away than the last', () => { for (let i = 2; i < FAME_LEVELS.length; i++) expect(FAME_LEVELS[i]! - FAME_LEVELS[i - 1]!).toBeGreaterThanOrEqual(FAME_LEVELS[i - 1]! - FAME_LEVELS[i - 2]!); expect(FAME_LEVELS[25]).toBe(1100000); expect(FAME_LEVELS.slice(26, 29)).toEqual([1500000, 2100000, 2900000]);
+    // asked in any order, it always says the same
+    for (const [fame, level] of [[1e6, 25], [0, 1], [1100000, 26], [1099999, 25], [1e40, FAME_LEVELS.length], [FAME_LEVELS[1]!, 2]] as const) expect(fameLevel(fame), `${fame}`).toBe(level); expect(fameStrollers(1000)).toBe(fameStrollers(26)); expect(fameStrollers(10)).toBe(5); });
   it('starts at fame level 1', () => expect(fameLevel(0)).toBe(1));
 });

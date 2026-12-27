@@ -50,7 +50,7 @@ export interface Table { id: string; name: string; rarity: Rarity; price: number
 export const TABLES: Table[] = [
   { id: 'shoebox', name: 'Shoebox', rarity: 'common', price: 50_000, venues: ['coffee', 'bar'] },
   { id: 'clearance', name: 'Garage clearance', rarity: 'rare', price: 1_000_000, venues: ['club', 'hall', 'fair'] },
-  { id: 'estate', name: 'Estate sale', rarity: 'legendary', price: 20_000_000, venues: ['concert'] },
+  { id: 'estate', name: 'Estate sale', rarity: 'legendary', price: 20_000_000, venues: ['concert', 'stadium', 'radio', 'festival'] },
 ];
 /** Whoever is behind the table. */
 export const SELLER = { skin: '#8f5636', hair: '#d8d4e8', style: 1, top: '#ff8fb8', legs: '#5b3a4a' };

@@ -39,7 +39,7 @@ test('every song name fits on one line of the setlist', async ({ page }) => {
 
 test('all three pages of the Book fit in the switcher', async ({ page }) => {
   await start(page, s => { known(s); s.finds.owned = ['tuba']; s.band!.kept.push(...SONGS.slice(0, 30).map((name, i) => ({ name, stars: i % 5 + 1 }))); });
-  await tab(page, 'Book'); await expect(page.getByRole('tab')).toHaveText(['Goals', 'Collection', 'Albums']); const tops = await page.getByRole('tab').evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().top))); expect(new Set(tops).size).toBe(1);
+  await tab(page, 'Book'); await expect(page.getByRole('tab')).toHaveText(['Goals', 'Finds', 'Albums']); const tops = await page.getByRole('tab').evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().top))); expect(new Set(tops).size).toBe(1);
   await page.getByRole('tab', { name: 'Albums' }).click(); await expect(page.locator('[data-album]')).toHaveCount(6); await shot(page, 'row');
 });
 

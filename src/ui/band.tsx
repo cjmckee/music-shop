@@ -3,20 +3,22 @@ import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
 import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, SCORES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
-import { GENRES, genrePay } from '../content/genres.ts';
+import { GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
-import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
+import { OPENS_NEXT, RUSH_SPEED, VENUES, type Venue } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, starsAt, starsNow, type NewSong, type ShowResult, type Try } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, starsAt, starsNow, type NewSong, type ShowResult, type Try } from '../sim/band.ts';
+import { venuesAsked } from '../sim/board.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
-import { fameLevel, type BandMember } from '../sim/state.ts';
+import { fameLevel, type BandMember, type Song } from '../sim/state.ts';
 import { open, state } from '../store.ts';
 import { AlbumIcon } from './albums.tsx';
 import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
+import { Trip } from './tours.tsx';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
@@ -37,11 +39,11 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing } = b, genre = playing(b);
-  return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
-    <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>
-    <div class="two">
-      {!show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
+  const b = state.band!, { show, writing, tour } = b, genre = playing(b), touring = !!tour && tour.left > 0;
+  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
+    {touring ? <Trip /> : <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>}
+    <div class={touring ? 'one' : 'two'}>
+      {touring ? null : tour ? <button class="btn hot" onClick={() => game.collectTour()}>They are back!</button> : !show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
         : show.left ? <button class="btn" disabled aria-label={`Playing a show, ${duration(show.left)}`}><Pic id="van" size={24} /><small><Time s={show.left} /></small></button>
           : <button class="btn hot" onClick={() => game.collectShow()}>They are back!</button>}
       {!writing ? <button class="btn gold" onClick={() => game.write()}>Write a song<small><Time s={SONG_SECONDS} /></small></button>
@@ -79,27 +81,36 @@ export function GenresSheet() {
 }
 
 const ROWS = 5;
+/** A few at a time: the newest ones and what comes next. Below them the older ones that a goal asks for, or that bring a table nobody else does. */
+function venuesToShow() {
+  const b = state.band!, first = Math.max(0, Math.min(VENUES.length, b.venues + 2) - ROWS), newest = VENUES.slice(first, first + ROWS), older = VENUES.slice(0, Math.min(first, b.venues)), asked = venuesAsked(state), brings = (v: Venue) => tableFrom(state, v.id)?.id;
+  return [...newest, ...older.filter((v, i) => asked.includes(v.id) || brings(v) && ![...older.slice(i + 1), ...newest].some(w => brings(w) == brings(v)))];
+}
 export function ShowsSheet() {
-  const b = state.band!, first = Math.max(0, Math.min(VENUES.length, b.venues + 2) - ROWS);
-  return <><Title>Play a show</Title><div class="ladder">{VENUES.map((v, i) => {
-    // a few at a time: the newest ones, and what comes next
-    if (i < first || i >= first + ROWS) return null;
+  const b = state.band!;
+  return <><Title>Play a show</Title><div class="ladder">{venuesToShow().map(v => {
+    const i = VENUES.indexOf(v);
     const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues, table = open && tableFrom(state, v.id);
     return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><span class="flyer"><Pic id={v.id} locked={!open} />{table && <Pic id={table.id} size={28} locked={stars < FLYER_STARS} alt={stars < FLYER_STARS ? '' : `Brings the flea market: ${table.name}`} />}</span><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
-      {open ? <Act kind="hot" time={showTime(b, v)} disabled={!!b.show} aria-label={`Go to the ${v.name.toLowerCase()}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
+      {open ? <Act kind="hot" time={showTime(b, v)} disabled={isAway(b)} aria-label={`Go to the ${v.name.toLowerCase()}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
         : i == b.venues && <button class="btn act" disabled aria-label={`Opens after ${OPENS_NEXT} stars at the ${VENUES[i - 1]!.name.toLowerCase()}`}><span class="key">{Array.from({ length: OPENS_NEXT }, (_, n) => <Pic key={n} id="star" size={20} />)}</span><small>{VENUES[i - 1]!.name}</small></button>}</div>;
   })}</div></>;
 }
+
+// What a show and a tour both bring home, besides cash and fame.
+export const Tired = ({ songs }: { songs: Song[] }) => songs.length ? <div class="lines tired">{songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}</div> : null;
+export const Improved = ({ ids }: { ids: string[] }) => ids.length ? <div class="row grew">{ids.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div> : null;
+export const FoundGenre = ({ genre }: { genre: Genre }) => <div class="row fresh"><Pic id="record" /><div><h3>{genre.name}</h3><Bonus share={genrePay(genre)} /></div><b>New!</b></div>;
 
 export function ReviewSheet({ result: r }: { result: ShowResult }) {
   const [line, who] = r.venue.reviews[r.stars - 1]!;
   return <><h2 id="sheet-title">The band is back!</h2><div class="center"><Stars n={r.stars} size={44} /></div><div class="say">"{line}"<br /><small>{who}</small></div>
     <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
     {r.rush && <div class="row rush"><span>{r.rush.products.map(id => <Pic key={id} id={id} size={r.rush!.products.length > 2 ? 32 : 48} grade={gradeOfProduct(state, id)} />)}</span><div class="pay"><Pic id="coin" size={24} alt="Sales " />x{RUSH_SPEED} <Time s={r.rush.left} /></div></div>}
-    {r.tired.length > 0 && <div class="lines tired">{r.tired.map(x => <div key={x.name}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}</div>}
-    {r.improved.length > 0 && <div class="row grew">{r.improved.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div>}
-    {r.found && <div class="row fresh"><Pic id="record" /><div><h3>{r.found.name}</h3><Bonus share={genrePay(r.found)} /></div><b>New!</b></div>}
+    <Tired songs={r.tired} /><Improved ids={r.improved} />
+    {r.found && <FoundGenre genre={r.found} />}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
+    {r.route && <div class="row fresh"><Pic id={r.route.id} /><div><h3>{r.route.name}</h3><small>Tour, {r.route.hours} h</small></div><b>New!</b></div>}
     {r.flyer && <div class="row fresh"><span class="flyer"><Pic id="flyer" /><Pic id={r.flyer.id} size={28} /></span><div><h3>Flea market</h3><small>{r.flyer.name}</small></div><b>In town!</b></div>}
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }

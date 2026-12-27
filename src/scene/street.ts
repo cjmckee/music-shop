@@ -10,6 +10,7 @@ import { GRADES } from '../content/grades.ts';
 import { KEEPER } from '../content/extras.ts';
 import { STAFF } from '../content/staff.ts';
 import { MEMBERS } from '../content/band.ts';
+import { ROUTE } from '../content/tours.ts';
 import { VENUES } from '../content/venues.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { bandWaiting, onStage } from '../sim/band.ts';
@@ -17,15 +18,16 @@ import { deptDef, fameLevel, type State } from '../sim/state.ts';
 import { comingTo, kioskOpen, orderSize, vanFree } from '../sim/rules.ts';
 import { inTown, inWindow, marketKnown } from '../sim/finds.ts';
 import { asleep, staffOffered } from '../sim/staff.ts';
+import { cardsHere } from '../sim/tours.ts';
 import { money } from '../ui/format.ts';
 import { LOT, type Actor, type Crowd } from './crowd.ts';
 
 /** Left edges of what stands before the first shop. */
-export const GARAGE = -112, STALL = -330, GROUND = 46;
+export const GARAGE = -112, STALL = -330, MAILBOX = -12, GROUND = 46;
 
 export interface Taps {
   dept(i: number): void; staff(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
-  build(): void; garage(): void; kiosk(): void; market(): void; glide(dept: number): void;
+  build(): void; garage(): void; kiosk(): void; market(): void; mail(): void; glide(dept: number): void;
 }
 export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
 export interface Frame {
@@ -82,7 +84,7 @@ function backdrop(f: Frame, gy: number) {
 }
 
 /** Something in the garage wants a tap: a strange noise, or a van full of money. */
-const garageCalls = (s: State) => bandWaiting(s) || s.band?.show?.left == 0;
+const garageCalls = (s: State) => bandWaiting(s) || s.band?.show?.left == 0 || s.band?.tour?.left == 0;
 
 /** A table in town, for somebody who can pay for it. */
 export const marketCalls = (s: State) => { const t = inTown(s); return !!t && (s.finds.paid || s.cash >= t.price); };
@@ -95,6 +97,7 @@ export function callFrom(s: State, crowd: Crowd, side: -1 | 1, cam: number, w: n
   for (const a of crowd.actors) if (a.mode == 'ask' && hidden(a.x)) all.push({ lot: a.dept, x: a.x, seconds: a.limit - a.wait, left: 1 - a.wait / a.limit });
   s.depts.forEach((d, lot) => d.shelves.forEach((sh, j) => { const x = lot * LOT + vanX(j); if (sh.crate && hidden(x)) all.push({ lot, x, seconds: Infinity, left: 1 }); }));
   if (side < 0 && garageCalls(s) && hidden(GARAGE + 64)) all.push({ lot: -1, x: GARAGE + 64, seconds: Infinity, left: 1 });
+  if (side < 0 && s.band?.mail.length && hidden(MAILBOX + 13)) all.push({ lot: -1, x: MAILBOX + 13, seconds: Infinity, left: 1 });
   if (side < 0 && marketCalls(s) && hidden(STALL + 48)) all.push({ lot: -2, x: STALL + 48, seconds: Infinity, left: 1 });
   if (!all.length) return null;
   const { lot, left } = all.reduce((a, b) => b.seconds < a.seconds || (b.seconds == a.seconds && (b.x - a.x) * side < 0) ? b : a);
@@ -113,7 +116,7 @@ function callBubble(f: Frame, side: -1 | 1, { lot, left, more }: Call, y: number
 
 /** Shut until fame level 5. Then eyes in the dark, and after that the band's home. A sign says where they are playing. */
 function garage(f: Frame, x: number, gy: number) {
-  const { g, state: s, time, still } = f, b = s.band, show = b?.show;
+  const { g, state: s, time, still } = f, b = s.band, show = b?.show ?? b?.tour;
   R(g, x, gy - 72, 100, 72, INK); R(g, x + 1, gy - 71, 98, 71, '#8a5fb0'); for (let y = 6; y < 70; y += 7) R(g, x + 1, gy - 71 + y, 98, 1, '#77509c');
   for (let i = 0; i < 22; i++) R(g, x - 5 + i * 2.4, gy - 72 - i, 110 - i * 4.8, 1, i > 19 ? INK : '#d63d3f'); R(g, x - 6, gy - 73, 112, 3, INK); R(g, x + 8, gy - 54, 84, 54, INK);
   if (bandWaiting(s)) { R(g, x + 10, gy - 52, 80, 52, '#2a2038'); for (const q of [34, 66]) { R(g, x + q - 5, gy - 22, 11, 22, '#4a3a62'); if (still || (time + q) % 4 > .15) { R(g, x + q - 3, gy - 18, 2, 2, '#ffe08a'); R(g, x + q + 2, gy - 18, 2, 2, '#ffe08a'); } } notes(f, x + 46, gy - 34); }
@@ -124,12 +127,19 @@ function garage(f: Frame, x: number, gy: number) {
     if (b.writing && b.writing.left > 0) notes(f, x + 46, gy - 34);
   } else {
     for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
-    if (show && show.left > 0) { const [one, two] = VENUES.find(v => v.id == show.venue)!.sign; R(g, x + 38, gy - 46, 1, 8, INK); R(g, x + 62, gy - 46, 1, 8, INK); R(g, x + 19, gy - 39, 62, 25, INK); R(g, x + 20, gy - 38, 60, 23, '#ffe08a'); text(g, one, x + 50, gy - 32, 11, INK); text(g, two, x + 50, gy - 22, 11, INK); }
+    if (show && show.left > 0) { const [one, two] = ('route' in show ? ROUTE[show.route]! : VENUES.find(v => v.id == show.venue)!).sign; R(g, x + 38, gy - 46, 1, 8, INK); R(g, x + 62, gy - 46, 1, 8, INK); R(g, x + 19, gy - 39, 62, 25, INK); R(g, x + 20, gy - 38, 60, 23, '#ffe08a'); text(g, one, x + 50, gy - 32, 11, INK); text(g, two, x + 50, gy - 22, 11, INK); }
   }
   R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
   // the van drives in during the last seconds, and waits outside with a star until it is unloaded
   if (show && show.left < 4) g.drawImage(bus(b!.gear.bus), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
   if (show?.left == 0) { g.drawImage(art('star'), x + 32, Math.round(gy - 132 + (still ? 0 : Math.sin(time * 4) * 3)), 36, 36); f.hits.push([x + 20, gy - 140, 60, 176, () => f.taps.garage()]); }
+}
+
+/** Beside the garage, from the first tour on. With a postcard in it the flag is up. */
+function mailbox(f: Frame, x: number, gy: number) {
+  const { g, state: s, time, still } = f, full = !!s.band!.mail.length; g.drawImage(art(full ? 'mailbox' : 'mailboxempty'), x, gy - 25, 26, 26); if (!full) return;
+  const y = gy - 58 + (still ? 0 : Math.round(Math.sin(time * 3) * 1.4)); R(g, x - 1, y, 28, 26, INK); R(g, x, y + 1, 26, 24, '#ffe08a'); R(g, x + 11, y + 26, 4, 3, INK); R(g, x + 12, y + 25, 2, 3, '#ffe08a'); g.drawImage(art('postcard'), x + 1, y + 1);
+  f.hits.push([x - 5, gy - 64, 36, 66, () => f.taps.mail()]);
 }
 
 /** A small hut left of the garage. The counter fills up with every level of snacks. */
@@ -220,6 +230,7 @@ export function drawStreet(f: Frame) {
     if (hasBench(s, i)) g.drawImage(art('benches'), x + 151, gy - 21); if (hasLamp(s, i)) streetLamp(f, x - 1, gy);
     for (const o of d.orders) if (o.left < 4) g.drawImage(van(), Math.round(x + vanX(o.shelf) - o.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });
+  if (s.band && (s.band.tour || cardsHere(s.band)) && X(MAILBOX) > -30) mailbox(f, X(MAILBOX), gy);
   for (const v of f.fx.vans) g.drawImage(v.bus == null ? van() : bus(v.bus), Math.round(X(v.x) + Math.max(0, v.t - .6) ** 2 * 40), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   // the empty lot
   const next = nextDepartment(s), lot = X(n * LOT);

@@ -130,8 +130,8 @@ Every venue lists the Sound it needs for each star. Stars set the cash, the fame
 |---|---|---|
 | 1. Local | Shop floor, backyard party, coffee shop, corner bar, music club | 5–30 min |
 | 2. Town | Town hall, county fair, concert hall | 30 min–2 h |
-| 3. City | Theater, radio session, festival side stage | 2–6 h |
-| 4. Tours | Routes of several towns, sent off as a background job | 30 min, 2 h, 8 h and up |
+| 3. City | Stadium, radio session, festival | 75 min–2 h |
+| 4. Tours | [Three routes](tours/README.md) with postcards, sent off as a background job | 2 h, 8 h, 24 h |
 | 5. Later | National and world tours, albums, awards night | To be designed |
 
 Every venue starts at 1 star. Four stars opens the next one, and venues themselves do not grow.
