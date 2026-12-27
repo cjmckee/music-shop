@@ -89,6 +89,13 @@ export const soldOut = () => bareShelf ??= sprite(17, 17, p => {
   for (let i = 0; i < 9; i++) { p.r(3 + i, 4 + i, 3, 1, '#e8344e'); p.r(11 - i, 4 + i, 3, 1, '#e8344e'); }
 });
 
+let emptyShelf: HTMLCanvasElement | undefined;
+/** For the bubble over a shelf that has run out: the same bookcase, dark and bare, with a cobweb instead of a cross. */
+export const outOfStock = () => emptyShelf ??= sprite(16, 14, p => {
+  p.r(1, 1, 14, 12, '#b8743a'); p.r(1, 1, 14, 1, '#f2b872'); p.r(3, 3, 10, 5, '#6b3f2a'); p.r(3, 9, 10, 3, '#6b3f2a'); p.r(3, 3, 10, 1, '#4a2a20'); p.r(3, 9, 10, 1, '#4a2a20');
+  for (const [x, y] of [[12, 3], [11, 4], [10, 5], [9, 6], [10, 3], [10, 4], [11, 5], [12, 5], [8, 3], [8, 4], [8, 5], [10, 7], [11, 7], [12, 7]] as const) p.r(x, y, 1, 1, '#f4f1ff');
+});
+
 // Better grades repaint the same drawing: Standard gets a new color, Pro is pearl and gold,
 // and Custom is midnight purple with gold stars. The first list holds the original colors.
 const FINISH: Record<string, Finish> = {

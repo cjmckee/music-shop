@@ -3,7 +3,7 @@ import { building, bus, lamp, mat, MAT_W, outline, tree, van } from '../art/buil
 import { SHOP_ART } from '../art/shops.ts';
 import { ASLEEP, person } from '../art/people.ts';
 import { player } from '../art/player.ts';
-import { art, grumpy, soldOut } from '../art/sprites.ts';
+import { art, grumpy, outOfStock, soldOut } from '../art/sprites.ts';
 import { NEXT_LOT } from '../content/departments.ts';
 import { FOUND, SELLER } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
@@ -189,7 +189,7 @@ function shelf(f: Frame, i: number, j: number, x: number, gy: number) {
     g.drawImage(art('crate'), x - 12, Math.round(top - 21 + (fall < 1 ? -(1 - fall) * 26 : still ? 0 : -Math.abs(Math.sin(time * 4)) * 3)));
     f.crateHits.push([x - 15, top - 30, 30, H + 30, (px, py) => f.taps.unpack(i, j, px, py)]);
   } else if (f.fx.shelving.has(i + ':' + j)) { const t = f.fx.shelving.get(i + ':' + j)!; g.drawImage(art('crate'), x - 12, Math.round(top - 21 - Math.max(0, 1 - t * 3) * 26)); }
-  else if (sh.open && !sh.stock && !coming && vanFree(d)) bubble(g, x, top - 16, '!', '#ffe08a');
+  else if (sh.open && !sh.stock && !coming && vanFree(d)) { bubble(g, x, top - 16, '', '#ffe08a'); g.drawImage(outOfStock(), x - 8, top - 35); }
 }
 
 function customer(f: Frame, a: Actor, x: number, y: number) {
