@@ -16,6 +16,15 @@ Set `VITE_PLAYTEST=1` when building to add playtest buttons to Settings: speed, 
 
 Every push to `main` is tested, built without those buttons and put on GitHub Pages at https://cjmckee.github.io/music-shop/ by `.github/workflows/pages.yml`.
 
+### Versions
+
+The bottom of Settings shows the version, which comes from `package.json`. Every push to `main` that changes the game raises it, in the same push:
+
+- `npm version patch --no-git-tag-version` for fixes and small changes: v0.1.0 becomes v0.1.1.
+- `npm version minor --no-git-tag-version` for new features: v0.1.1 becomes v0.2.0.
+
+Pushes that only touch docs, tests or tools leave it alone. It stays at v0.X.Y until the owner decides on 1.0.
+
 ## Where things are
 
 - `src/content/`: products, prices, clues, goals, upgrades, staff, band members, venues, tunes. Most additions start here.

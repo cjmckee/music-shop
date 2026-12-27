@@ -4,13 +4,14 @@ import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 import { build } from 'vite';
+import pack from '../package.json' with { type: 'json' };
 import { toCode } from '../src/sim/save.ts';
 import { newGame, SAVE_VERSION, type State } from '../src/sim/state.ts';
 
 // The game as players get it: kept on the phone, updated between two visits, and with an icon. The other tests use the
 // playtest build, which has none of this. Here each version is really built, and served from a folder as on GitHub Pages.
 
-const SAVE = 'music-shop-save', TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const { version } = pack, SAVE = 'music-shop-save', TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 type Build = 'now' | 'next' | 'gone';
 interface Site { url: string; /** What is live. null: no connection. */ live: Build | null }
 
@@ -18,6 +19,7 @@ interface Site { url: string; /** What is live. null: no connection. */ live: Bu
 const next = { name: 'next', enforce: 'pre' as const, transform(code: string, id: string) {
   if (id.endsWith('sim/state.ts')) return code.replace(`SAVE_VERSION = ${SAVE_VERSION}`, `SAVE_VERSION = ${SAVE_VERSION + 1}`);
   if (id.endsWith('sim/save.ts')) return code.replace('= {\n', `= {\n  ${SAVE_VERSION}: old => ({ ...old, v: ${SAVE_VERSION + 1} }),\n`);
+  if (id.endsWith('/package.json')) return code.replace(`"version": "${version}"`, '"version": "0.99.0"');
   if (id.endsWith('ui/App.tsx')) return code.replace('<header id="hud">', '<header id="hud" data-next>');
 } };
 
@@ -92,6 +94,13 @@ test('an update never comes in the middle of play, but the next time the game op
   // the files of the old version are gone, and the new one works offline
   expect(new Set((await caches_(page)).map(f => f.split(' ')[0])).size).toBe(1);
   site.live = null; await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+test('Settings shows the version, and the new one after an update', async ({ page, site }) => {
+  const shown = async (text: string) => { await page.getByRole('button', { name: 'Settings' }).click(); await expect(page.locator('#version')).toHaveText(text); };
+  await play(page, site); await shown(`v${version}`); site.live = 'next';
+  await page.reload(); await waiting(page); await shown(`v${version}`);
+  await page.reload(); await shown('v0.99.0');
 });
 
 test('two tabs: the new version stops the old one, whose Update button fetches it', async ({ page, context, site }) => {

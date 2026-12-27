@@ -26,6 +26,7 @@ import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title }
 import { duration, money } from './format.ts';
 import { CopyCode, PasteCode } from './home.tsx';
 import { addHome, askHome } from '../offline/home.ts';
+import { version } from '../../package.json';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
@@ -175,5 +176,6 @@ export function SettingsSheet() {
       <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button></div>
       <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
     <h3>Start over</h3>{sure ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure(true)}>Delete my shop</button>}
+    <p id="version">v{version}</p>
   </>;
 }
