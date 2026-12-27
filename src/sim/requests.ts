@@ -9,6 +9,7 @@ import { deptDef, type State } from './state.ts';
  * The first few come quickly so a new player has something to tap.
  */
 export const REQUEST_EVERY = 18;
+/** The first is when somebody stands there, the others are the time until the next one is on their way. */
 export const FIRST_REQUESTS = [2.5, 9, 14];
 /** Chance that a customer brings a repair instead of a question, from fame level 2. */
 export const REPAIR_CHANCE = .3;

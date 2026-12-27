@@ -193,15 +193,15 @@ The live numbers are in `src/content/`. Run `npm run balance` after changing any
 
 - A normal sale gives 1 fame and helping a customer gives 3. Fame Levels 2–5 need 40, 130, 340 and 740 total fame.
 - Each department has three upgrades with five levels: a faster van, bigger deliveries and a better window.
-- **Every order is a full restock.** If cash is short, the button is greyed out and shows only the cost. If the shop has no stock, no deliveries and not enough cash for any restock, the supplier sends a full order of the first product for free. **The player can never get stuck.**
+- **An order is a full restock, or as much of one as there is cash for.** The button says how many. It is never less than the first order of that instrument, and only below that is it greyed out. A smaller order arrives sooner. If the shop has no stock, no deliveries and not enough cash for even the smallest order, the supplier sends a full order of the first product for free. **The player can never get stuck.**
 
 Robot players using the real rules, goals and upgrades reach:
 
 | Player | Electric guitar | Percussion | **Band ready** |
 |---|---|---|---|
-| Plays constantly, helps customers | 6 min | 15 min | **23 min** |
-| Plays constantly, never helps | 12 min | 25 min | **44 min** |
-| 10 minutes, then 3 minutes every 45 | 6 min | 14 min | **22 min** (3.8 h by the clock) |
+| Plays constantly, helps customers | 6 min | 16 min | **25 min** |
+| Plays constantly, never helps | 12 min | 28 min | **46 min** |
+| 10 minutes, then 3 minutes every 45 | 6 min | 13 min | **21 min** |
 
 Every newly unlocked product comes with one full order for free. That makes the first hour faster than it was, on purpose: a new shelf that sold out within minutes felt like it started at 0.
 

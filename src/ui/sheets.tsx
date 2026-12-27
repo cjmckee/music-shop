@@ -18,7 +18,7 @@ import { nextDepartment } from '../sim/actions.ts';
 import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
@@ -47,8 +47,8 @@ function Stock({ dept }: { dept: number }) {
       const sh = d.shelves[i]!, coming = comingTo(d, i);
       if (!sh.open) return <div class="row" key={p.id}><Pic id={p.id} locked /><div><h3>{p.name}</h3></div>
         <Act kind="gold" cost={money(p.unlock)} disabled={!d.shelves[i - 1]!.open || state.cash < p.unlock} onClick={() => game.unlock(dept, i)}>Unlock</Act></div>;
-      const q = quote(state, d, p), time = deliveryTime(d, p);
-      return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} /><div><h3>{p.name}</h3><small>{money(unitPrice(p, sh.grade))} each</small><span class="meter"><span><i style={{ width: Math.min(100, sh.stock / q.units * 100) + '%' }} /></span><b aria-label={`${sh.stock} left`}>{sh.stock}</b></span></div>
+      const q = quote(state, d, p), time = deliveryTime(d, p, q.units);
+      return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} /><div><h3>{p.name}</h3><small>{money(unitPrice(p, sh.grade))} each</small><span class="meter"><span><i style={{ width: Math.min(100, sh.stock / orderSize(d, p) * 100) + '%' }} /></span><b aria-label={`${sh.stock} left`}>{sh.stock}</b></span></div>
         {sh.crate ? <Act kind="gold" onClick={() => game.unpack(dept, i)}>Unpack {sh.crate}</Act>
           : coming ? <Act kind="van" time={coming.left} aria-label={`On its way, ${duration(coming.left)}`} disabled><Pic id="van" size={24} /></Act>
             : <Act cost={q.free ? 'Free' : money(q.cost)} time={time} disabled={!vanFree(d) || q.cost > state.cash} onClick={() => game.order(dept, i)}>{q.free ? 'Beg for' : 'Order'} {q.units}</Act>}

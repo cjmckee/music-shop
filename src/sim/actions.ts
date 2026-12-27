@@ -17,7 +17,7 @@ export function order(s: State, dept: number, shelf: number): boolean {
   const p = deptDef(d).products[shelf]!;
   const { units, cost } = quote(s, d, p);
   if (!pay(s, cost)) return false;
-  const total = deliveryTime(d, p);
+  const total = deliveryTime(d, p, units);
   d.orders.push({ shelf, units, total, left: total }); s.stats.ordered++;
   return true;
 }

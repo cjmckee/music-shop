@@ -65,6 +65,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   },
   // 17: three more venues, tours and postcards, with a goal to go on one in thirteenth place of the band's list. Fame levels go on, so somebody may be many further than they were told
   16: old => ({ ...old, v: 17, level: Math.min(TOP_LEVEL, fameLevel(num(old.fame))), band: old.band && { ...old.band, tour: null, cards: {}, mail: [], goal: old.band.goal >= 12 ? old.band.goal + 1 : old.band.goal, stats: { ...old.band.stats, tours: 0, finale: 0 } } }),
+  // 18: Percussion and the bongos come before helping customers and welcoming a visitor. Whoever was in between goes to the first of them they have not done, and may be paid for a small one again
+  17: old => ({ ...old, v: 18, goal: { ...old.goal, index: ({ 13: 12, 14: 12, 15: 13, 16: 15 } as Record<number, number>)[old.goal?.index] ?? old.goal?.index } }),
 };
 /** The last level there was before version 17. */
 const TOP_LEVEL = 26;

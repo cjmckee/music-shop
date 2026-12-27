@@ -82,7 +82,7 @@ These go after the last shop goal, so the bar comes back when there is something
 | Goal | Cash | Fame |
 |---|---|---|
 | Repair 5 things | $1,000 | 40 |
-| Help 25 customers | $1,500 | 40 |
+| Help 15 customers | $1,500 | 40 |
 | Buy 24 upgrades | $2,000 | 50 |
 | Open the Brass shop | $3,000 | 60 |
 | Repair something in every shop | $3,000 | 60 |

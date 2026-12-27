@@ -27,6 +27,10 @@ it('never keeps anyone for good, whatever happens to the stock or the panels', (
   expect(oldest).toBeLessThan(PATIENCE + 1); expect([...stood.keys()].filter(asks).length).toBeGreaterThan(100);
 });
 
+it('brings the first customer to the counter of a new shop within seconds', () => {
+  for (let i = 0; i < 300; i++) { const c = new Crowd(true), s = newGame(0); let t = 0; while (!c.actors.some(a => a.mode == 'ask') && t < 20) { c.update(DT, s, false); t += DT; } expect(t).toBeLessThan(4); }
+});
+
 it('brings everyone in from the ends of the street, and nobody jumps', () => {
   const c = new Crowd(false, 2), s = shop(5), [lo, hi] = ends(2), known = new Map(c.actors.map(a => [a, a.x]));
   run(c, s, 1800, () => {

@@ -13,7 +13,7 @@ function look(s: State, goal: Goal | undefined): GoalView | null {
   if (!goal) return null;
   const t = goal.test, view = (have: number, need: number) => ({ goal, have: Math.min(have, need), need, done: have >= need });
   switch (t.kind) {
-    case 'count': return view(s.stats[t.stat] - s.goal.base[t.stat], t.n);
+    case 'count': return view(s.stats[t.stat] - (t.ever ? 0 : s.goal.base[t.stat]), t.n);
     case 'product': return view(s.depts.some(d => d.shelves.some((sh, i) => sh.open && deptDef(d).products[i]!.id == t.id)) ? 1 : 0, 1);
     case 'department': return view(s.depts.some(d => d.id == t.id) ? 1 : 0, 1);
     case 'upgrades': return view(upgradesOwned(s), t.n);

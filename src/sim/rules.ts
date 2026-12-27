@@ -19,18 +19,24 @@ const gradeOf = (d: DeptState, p: Product) => d.shelves[deptDef(d).products.inde
 
 export const orderSize = (d: DeptState, p: Product) => Math.round(p.batch * (1 + 0.4 * d.upgrades.shelves));
 export const orderCost = (d: DeptState, p: Product) => orderSize(d, p) * unitCost(p, gradeOf(d, p));
+/** The smallest order there is: what a full one was before any bigger deliveries. */
+const leastUnits = (d: DeptState, p: Product) => Math.min(orderSize(d, p), p.batch);
+const leastCost = (d: DeptState, p: Product) => leastUnits(d, p) * unitCost(p, gradeOf(d, p));
 
 /** Nothing to sell, nothing on the way and no restock affordable. */
-const isBroke = (s: State) => s.depts.every(d => !d.orders.length && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= orderCost(d, deptDef(d).products[i]!)))));
-/** Every order is a full restock. It is free for a player who has nothing left, so nobody can get stuck. */
+const isBroke = (s: State) => s.depts.every(d => !d.orders.length && d.shelves.every((sh, i) => !sh.crate && !(sh.open && (sh.stock > 0 || s.cash >= leastCost(d, deptDef(d).products[i]!)))));
+/** An order is a full restock, or as much of one as there is cash for, down to the smallest order. It is free for a player who has nothing left, so nobody can get stuck. */
 export function quote(s: State, d: DeptState, p: Product): { units: number; cost: number; free: boolean } {
   const free = p == deptDef(d).products[0] && isBroke(s);
-  return { units: orderSize(d, p), cost: free ? 0 : orderCost(d, p), free };
+  if (free) return { units: orderSize(d, p), cost: 0, free };
+  const each = unitCost(p, gradeOf(d, p)), units = Math.max(leastUnits(d, p), Math.min(orderSize(d, p), Math.floor(s.cash / each)));
+  return { units, cost: units * each, free };
 }
 export const vanFree = (d: DeptState) => d.orders.length < d.vans;
 /** What is on its way to a shelf. */
 export const comingTo = (d: DeptState, shelf: number) => d.orders.find(o => o.shelf == shelf);
-export const deliveryTime = (d: DeptState, p: Product) => p.delivery * (1 - 0.1 * d.upgrades.van);
+/** Less than a full restock takes less time, or a small order would keep the van from everything else. A third takes a little over half. */
+export const deliveryTime = (d: DeptState, p: Product, units = orderSize(d, p)) => p.delivery * (1 - 0.1 * d.upgrades.van) * Math.sqrt(units / orderSize(d, p));
 /** How much faster a shop sells because of the find in its window. */
 export const windowSpeed = (s: State, d: DeptState) => { const on = s.finds.windows.length ? s.finds.windows.find(p => deptDef(d).products.some(x => x.id == p)) : null; return on ? RARITY[FIND[on]!.rarity].window / 100 : 0; };
 /** Sales per second while in stock. */

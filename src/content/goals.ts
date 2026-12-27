@@ -1,5 +1,5 @@
 // One goal is shown at a time. The list is the tutorial first and a source of rewards later.
-// 'count' goals start counting when they appear. The others look at the shop, so work already done counts.
+// 'count' goals start counting when they appear, except with 'ever'. The others look at the shop, so work already done counts.
 
 import { FINDS } from './finds.ts';
 import { GENRES } from './genres.ts';
@@ -7,7 +7,7 @@ import { SHOPS } from './shops.ts';
 import { ALL_CARDS } from './tours.ts';
 
 export type GoalTest =
-  | { kind: 'count'; stat: 'helped' | 'ordered' | 'unpacked' | 'sold' | 'tuned' | 'visitors'; n: number }
+  | { kind: 'count'; stat: 'helped' | 'ordered' | 'unpacked' | 'sold' | 'tuned' | 'visitors'; n: number; /** Counts from the start of the game, so work already done counts too. */ ever?: true }
   | { kind: 'product'; id: string }
   | { kind: 'department'; id: string }
   | { kind: 'upgrades'; n: number }
@@ -54,11 +54,11 @@ export const GOALS: Goal[] = [
   { text: 'Tune a guitar', hint: 'Look for a customer holding a sad guitar.', test: { kind: 'count', stat: 'tuned', n: 1 }, cash: 80, fame: 8 },
   { text: 'Reach fame level 4', hint: 'Every sale earns fame. Helping people earns more.', test: { kind: 'fame', level: 4 }, cash: 150, fame: 10 },
   { text: 'Buy 3 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 3 }, cash: 200, fame: 10 },
-  { text: 'Help 10 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 10 }, cash: 200, fame: 10 },
-  { text: 'Welcome a special visitor', hint: 'Look for a gold star above someone on the street. They drop by every few minutes.', test: { kind: 'count', stat: 'visitors', n: 1 }, cash: 250, fame: 10 },
   { text: 'Open the Percussion shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'percussion' }, cash: 400, fame: 20 },
   { text: 'Start selling bongos', hint: 'Tap a shelf in Percussion, then unlock them.', test: { kind: 'product', id: 'bongos' }, cash: 300, fame: 15 },
+  { text: 'Help 5 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 5 }, cash: 200, fame: 10 },
   { text: 'Reach fame level 5', hint: 'Every sale earns fame. Helping people earns more.', test: { kind: 'fame', level: 5 }, cash: 400, fame: 15 },
+  { text: 'Welcome a special visitor', hint: 'Look for a gold star above someone on the street. They drop by every few minutes.', test: { kind: 'count', stat: 'visitors', n: 1, ever: true }, cash: 250, fame: 10 },
   { text: 'Sell 100 instruments', hint: 'Keep the shelves full and customers do the rest.', test: { kind: 'count', stat: 'sold', n: 100 }, cash: 500, fame: 20 },
   { text: 'Start selling drum kits', hint: 'Tap a shelf in Percussion, then unlock the drum kit.', test: { kind: 'product', id: 'drums' }, cash: 800, fame: 25 },
   { text: 'Buy 12 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 12 }, cash: 1500, fame: 30 },
@@ -66,7 +66,7 @@ export const GOALS: Goal[] = [
   { text: 'Raise 3 instruments to Pro', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 2, n: 3 }, cash: 2500, fame: 40 },
   { text: 'Offer a Custom instrument', hint: 'Custom is the best quality money can buy. Klaus is waiting.', test: { kind: 'grade', grade: 3, n: 1 }, cash: 4000, fame: 50 },
   { text: 'Repair 5 things', hint: 'Look for customers holding something broken.', test: { kind: 'count', stat: 'tuned', n: 5 }, cash: 1000, fame: 40 },
-  { text: 'Help 25 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 25 }, cash: 1500, fame: 40 },
+  { text: 'Help 15 customers', hint: HELP, test: { kind: 'count', stat: 'helped', n: 15 }, cash: 1500, fame: 40 },
   { text: 'Buy 24 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 24 }, cash: 2000, fame: 50 },
   { text: 'Open the Brass shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'brass' }, cash: 3000, fame: 60 },
   { text: 'Wake somebody up', hint: 'Tap somebody asleep at the counter.', test: { kind: 'staff', n: 1 }, cash: 3000, fame: 60 },

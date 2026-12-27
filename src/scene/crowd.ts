@@ -53,6 +53,8 @@ const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 export const ends = (shops: number): [number, number] => [shops < KIOSK_SHOPS ? -136 : -236, shops < DEPARTMENTS.length || NEXT_LOT ? (shops + 1) * LOT + 24 : shops * LOT + 34];
 /** Chance that the next person to walk in is one of the regulars, if none is around. */
 const REGULAR = .12;
+/** How fast the very first customer walks. */
+const FIRST_PACE = 25;
 /** How many people are strolling by at any time. */
 const strollers = (shops: number, level: number) => 3 + shops * 2 + (shops < KIOSK_SHOPS ? 0 : 1) + fameStrollers(level);
 
@@ -67,10 +69,12 @@ export class Crowd {
   private visitorIn = FIRST_VISITOR * between(.7, 1.3); private lastVisitor: VisitorId | null = null; private invited: VisitorId | null = null;
 
   constructor(newPlayer: boolean, shops = 1, level = 1) {
-    this.askIn = newPlayer ? FIRST_REQUESTS[0]! : 4; if (!newPlayer) this.asked = FIRST_REQUESTS.length;
+    // a new player sees somebody walk straight to the counter
+    this.askIn = newPlayer ? 0 : 4; if (!newPlayer) this.asked = FIRST_REQUESTS.length;
     // the street is already busy when the game opens, with someone close to the first shop
     const [lo, hi] = ends(shops);
-    for (let i = 0; i < strollers(shops, level); i++) this.stroll(shops, i ? between(lo, hi) : -20, i ? undefined : 1);
+    for (let i = 0; i < strollers(shops, level); i++) this.stroll(shops, i ? between(lo, hi) : newPlayer ? SPOT_X[0]! - FIRST_PACE * FIRST_REQUESTS[0]! : -20, i ? undefined : 1);
+    if (newPlayer) this.actors[0]!.speed = FIRST_PACE;
   }
 
   private stroll(shops: number, x?: number, dir: 1 | -1 = Math.random() < .5 ? 1 : -1, regular: string | null = null) {
