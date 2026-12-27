@@ -45,6 +45,8 @@ Chance of a hit with a *Good* score:
 
 ## Before building
 
+- [prototype.diff](prototype.diff) is the version the pictures and the numbers come from. It still holds the ideas that were dropped (`tea`, `PITY`) and helpers for measuring (`LOG`, `last`), and leaves out the save step and tests. Take the art and the screens from it, and write the rest properly.
+- The numbers above are from before the first-hour fixes. Run the robots again, before and after.
 - Writing a song with Wim and both takes puts four boxes beside the meter. Check that on the small phone.
 - Raise `SAVE_VERSION`. Saves without the two start at level 0.
 - Teach the robots nothing new: they already buy whatever is in `GEAR`.

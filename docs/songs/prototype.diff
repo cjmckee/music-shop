@@ -1,0 +1,191 @@
+--- a/src/art/sprites.ts
++++ b/src/art/sprites.ts
+@@ -46,6 +46,8 @@
+   bus: (p: Pen) => { p.r(1, 5, 22, 13, '#a06bf0'); p.r(1, 5, 22, 2, '#cbb8ff'); for (const x of [3, 8, 13]) p.r(x, 9, 4, 4, '#bff0ff'); p.r(18, 9, 5, 5, '#bff0ff'); p.r(1, 15, 22, 1, GOLD); p.e(6, 19, 2.6, 2.6, '#3f3858'); p.e(18, 19, 2.6, 2.6, '#3f3858'); },
+   snacks: (p: Pen) => { p.r(6, 9, 12, 12, '#fff'); for (const x of [6, 10, 14]) p.r(x, 9, 2, 12, '#e8344e'); for (const [x, y] of [[7, 7], [11, 5], [15, 7], [9, 4], [13, 8]] as [number, number][]) p.e(x, y, 2.6, 2.6, '#ffe9a8'); },
+   benches: (p: Pen) => { p.r(2, 7, 20, 3, '#d9924a'); p.r(2, 12, 20, 3, '#f2b872'); p.r(4, 15, 2, 6, '#5f5578'); p.r(18, 15, 2, 6, '#5f5578'); p.r(4, 5, 2, 10, '#5f5578'); p.r(18, 5, 2, 10, '#5f5578'); },
++  rhymes: (p: Pen) => { p.r(4, 3, 16, 18, '#d63d3f'); p.r(4, 3, 3, 18, '#8f2438'); p.r(9, 6, 9, 6, '#fff1d0'); p.r(10, 7, 5, 1, INK); p.r(10, 9, 7, 1, INK); p.r(19, 5, 1, 15, '#fff1d0'); p.r(13, 14, 2, 8, GOLD); },
++  tape: (p: Pen) => { p.r(2, 5, 20, 15, '#5f5578'); p.r(3, 6, 18, 1, '#8d82a8'); p.e(8, 11, 3.6, 3.6, '#fff1d0'); p.e(16, 11, 3.6, 3.6, '#fff1d0'); p.e(8, 11, 1.4, 1.4, INK); p.e(16, 11, 1.4, 1.4, INK); p.r(5, 17, 3, 2, '#ff6a5a'); p.r(9, 17, 3, 2, '#fff'); p.r(13, 17, 3, 2, '#fff'); },
+   lamps: (p: Pen) => { p.r(11, 9, 2, 13, '#5f5578'); p.r(8, 21, 8, 2, '#5f5578'); p.r(8, 2, 8, 8, '#ffe08a'); p.r(7, 1, 10, 2, '#5f5578'); p.r(10, 4, 4, 4, '#fff'); },
+   record: (p: Pen) => { p.e(12, 12, 10, 10, INK); p.e(12, 12, 7.5, 7.5, '#4a3f5c'); p.e(12, 12, 6.5, 6.5, INK); p.e(12, 12, 3.6, 3.6, '#ff6a5a'); p.r(11, 11, 2, 2, '#fff'); },
+   // venues, each visibly bigger than the last
+--- a/src/content/extras.ts
++++ b/src/content/extras.ts
+@@ -16,7 +16,8 @@
+   of: string;
+ }
+ 
+-export type GearId = 'bus' | 'amps' | 'posters';
++export const ON: string[] = 'rhymes,tape'.split(',').filter(Boolean);
++export type GearId = 'bus' | 'amps' | 'posters' | 'tape' | 'rhymes' | 'tea';
+ /** Shows take this share less time, get this much more Sound, and bring this share more fame, for each level. */
+ export const BUS_TIME = .06, AMP_SOUND = 2, POSTER_FAME = .1;
+ export const GEAR_GROWTH = 3.2;
+@@ -26,7 +27,8 @@
+   { id: 'amps', name: 'Amps', cost: 12000, levels: 5, gain: l => plus(`${AMP_SOUND * l}`), of: 'Sound' },
+   { id: 'posters', name: 'Posters', cost: 10000, levels: 5, gain: l => plus(percent(POSTER_FAME * l)), of: 'fame' },
+ ];
+-export const NO_GEAR: Record<GearId, number> = { bus: 0, amps: 0, posters: 0 };
++GEAR.push(...([{ id: 'rhymes', name: 'Rhyme book', cost: 12000, levels: 5, gain: l => plus(percent(.05 * l)), of: 'chance' }, { id: 'tape', name: 'Tape recorder', cost: 60000, levels: 2, growth: 10, gain: l => `${l + 1}`, of: 'tries' }, { id: 'tea', name: 'Tea', cost: 30000, levels: 2, gain: l => `${l}`, of: '' }] as any[]).filter(x => ON.includes(x.id)));
++export const NO_GEAR: Record<GearId, number> = { bus: 0, amps: 0, posters: 0, tape: 0, rhymes: 0, tea: 0 };
+ 
+ export type KioskId = 'snacks' | 'benches' | 'lamps';
+ /** For each level: this much more of the price as a tip when the player helps, this many seconds more patience, and this many more hours open while the player is away. */
+--- a/src/sim/band.ts
++++ b/src/sim/band.ts
+@@ -45,7 +45,8 @@
+ export const onStage = (b: BandState) => b.members.filter(m => m.stage);
+ export const onSofa = (b: BandState) => b.members.filter(m => !m.stage);
+ /** Stars a song has left. The last one never goes. */
+-export const starsNow = (x: Song) => Math.max(1, x.stars - Math.min(MAX_WEAR, Math.floor(x.plays / WEAR_SHOWS)));
++export let tea = 0; export const setTea = (n: number) => { tea = n; };
++export const starsNow = (x: Song) => Math.max(1, x.stars - Math.min(MAX_WEAR, Math.floor(x.plays / (WEAR_SHOWS + 2 * tea))));
+ /** The shop someone belongs to, which sells everything they can play. */
+ const shopOf = (id: string) => DEPARTMENTS.findIndex(d => d.products.some(p => p.id == MEMBERS[id]!.plays));
+ export const canPlay = (id: string, product: string) => DEPARTMENTS[shopOf(id)]!.products.some(p => p.id == product);
+@@ -133,7 +134,7 @@
+ 
+ /** Who had a go at a song, and how good it was. */
+ /** id: a member with a try of their own. Without it, it is the whole band's. */
+-export interface Try { id?: string; stars: number }
++export interface Try { id?: string; take?: number; stars: number }
+ /** Which of SCORES the songwriting game ended with. */
+ export type Score = 0 | 1 | 2;
+ export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The game added a star. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+@@ -152,6 +153,7 @@
+ export const jamScore = (share: number) => SCORES.findLastIndex(x => share >= x.from) as Score;
+ export function songTries(b: BandState, rnd: () => number): Try[] {
+   const who: Omit<Try, 'stars'>[] = [{}, ...helpers(b).flatMap(m => Array.from({ length: MEMBERS[m.id]!.quirk.songs! }, () => ({ id: m.id })))];
++  for (let i = 0; i < b.gear.tape; i++) who.push({ take: i + 2 });
+   return who.map(x => ({ ...x, stars: attempt(stageSkill(b), rnd) }));
+ }
+ 
+@@ -161,14 +163,17 @@
+   for (let part = 1; ; part++) { const free = SONGS.map(n => part > 1 ? `${n} ${part}` : n).filter(n => !used.has(n)); if (free.length) return free[Math.floor(rnd() * free.length)]!; }
+ }
+ 
++const PITY = 0; let pity = 0;
++export const LOG: { stars: number; made: boolean; slots: number; t: number }[] = [];
+ export function collectSong(s: State, rnd: () => number, score: Score): NewSong | null {
+   const b = s.band;
+   if (!b?.writing || b.writing.left > 0) return null;
+-  const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), extra = best < HIT && rnd() * 100 < SCORES[score]!.chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
++  const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), extra = best < HIT && rnd() * 100 < SCORES[score]!.chance + 5 * b.gear.rhymes + pity * PITY, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
+   // on a tie the newer one goes first, so new songs get heard. Whichever is last then has no place: the new one is forgotten, and an old one goes on an album
+   const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length;
+   b.songs = all.slice(0, b.slots); b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
+-  tell(s, { on: 'song', stars: song.stars });
++  if (b.stats.songs == 1) pity = 0; pity = b.songs.includes(song) ? 0 : pity + 1;
++  tell(s, { on: 'song', stars: song.stars }); LOG.push({ stars: song.stars, made: b.songs.includes(song), slots: b.slots, t: s.stats.seconds });
+   return { name: song.name, stars: song.stars, tries, score, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
+ }
+ 
+@@ -193,12 +198,12 @@
+ 
+ // ---- Gear ----
+ 
+-export const gearCost = (b: BandState, id: GearId): number | null => extraCost(GEAR.find(x => x.id == id)!, b.gear[id], GEAR_GROWTH);
++export const gearCost = (b: BandState, id: GearId): number | null => extraCost(GEAR.find(x => x.id == id)!, b.gear[id], (GEAR.find(x => x.id == id) as any).growth ?? GEAR_GROWTH);
+ /** Works on every show from now on. Also sold while they are away. */
+ export function buyGear(s: State, id: GearId): boolean {
+   const b = s.band, cost = b && gearCost(b, id);
+   if (!b || cost == null || !pay(s, cost)) return false;
+-  b.gear[id]++;
++  b.gear[id]++; if (id == 'tea') tea = b.gear.tea;
+   return true;
+ }
+ 
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -196,8 +196,6 @@
+ /* taller to a finger than it looks, without spreading the lines */
+ .credit a{position:relative;padding:13px 4px;margin:0 -4px;color:inherit;white-space:nowrap}
+ 
+-#version{font-size:14px;color:var(--soft);text-align:center}
+-
+ /* home screen: clear of the notch above and the home bar below */
+ #hud{padding-top:calc(6px + var(--high))}
+ #toast{top:calc(68px + var(--high))}
+--- a/src/ui/band.tsx
++++ b/src/ui/band.tsx
+@@ -66,7 +66,7 @@
+ 
+ export function GearSheet() {
+   const b = state.band!;
+-  return <><Title>The garage</Title><h3>Every show</h3><Extras all={GEAR} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} /></>;
++  return <><Title>The garage</Title><h3>Every show</h3><Extras all={GEAR.slice(0, 3)} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} /><h3>Every song</h3><Extras all={GEAR.slice(3)} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} /></>;
+ }
+ 
+ /** Everything the open shops could play. Not played yet: no name, and only what the newest shop sells is not a shadow. */
+@@ -116,12 +116,12 @@
+ }
+ 
+ /** Who had a go at a song: everybody together, or somebody with a try of their own. */
+-export const TryPic = ({ id, size = 26 }: Pick<Try, 'id'> & { size?: number }) => id ? <Portrait id={id} size={size + 8} /> : <Pic id="note" size={size} />;
++export const TryPic = ({ id, take, size = 26 }: Pick<Try, 'id' | 'take'> & { size?: number }) => take ? <Pic id="tape" size={size} /> : id ? <Portrait id={id} size={size + 8} /> : <Pic id="note" size={size} />;
+ 
+ export function NewSongSheet({ song }: { song: NewSong }) {
+-  const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { name, chance } = SCORES[song.score]!;
++  const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { name } = SCORES[song.score]!, chance = SCORES[song.score]!.chance + 5 * state.band!.gear.rhymes;
+   return <><div class="center">{song.stars >= HIT && <u class="stamp">It's a hit!</u>}<h2 id="sheet-title">{song.name}</h2></div>
+-    <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{t.id ? MEMBERS[t.id]!.name : 'The band'}</b><Stars n={t.stars} /></div>)}
++    <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{t.take ? ['', '', 'Take two', 'Take three'][t.take] : t.id ? MEMBERS[t.id]!.name : 'The band'}</b><Stars n={t.stars} /></div>)}
+       <div class={song.extra ? 'best' : ''}><Pic id="hand" size={24} /><b>You</b><span class="score">{name}{top < HIT && <span role="img" aria-label={`${chance}% chance of one more star: ${song.extra ? 'yes' : 'no'}`}>{chance}%<Pic id="star" size={18} locked={!song.extra} /></span>}</span></div></div>
+     <div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
+     {song.kept.length > 0 && <div class="row kept"><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" goes on an album" /><AlbumIcon /></div>}
+--- a/src/ui/sheets.tsx
++++ b/src/ui/sheets.tsx
+@@ -26,7 +26,6 @@
+ import { duration, money } from './format.ts';
+ import { CopyCode, PasteCode } from './home.tsx';
+ import { addHome, askHome } from '../offline/home.ts';
+-import { version } from '../../package.json';
+ 
+ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
+ 
+@@ -176,6 +175,5 @@
+       <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button></div>
+       <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
+     <h3>Start over</h3>{sure ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure(true)}>Delete my shop</button>}
+-    <p id="version">v{version}</p>
+   </>;
+ }
+--- a/src/ui/song.tsx
++++ b/src/ui/song.tsx
+@@ -30,7 +30,7 @@
+     let t = 0, hits = 0, wrong = 0, score: Score = 0, combo = 0, word = '', wordFor = 0, beat = -1, last = performance.now(), id = 0;
+     const count = () => {
+       const share = jamShare(hits, wrong, notes.length), now = jamScore(share); if (meter.current) meter.current.style.width = share * 100 + '%'; if (now == score) return;
+-      if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = SCORES[now]!.chance + '%'; if (star.current) star.current.dataset.score = `${now}`;
++      if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = SCORES[now]!.chance + 5 * state.band!.gear.rhymes + '%'; if (star.current) star.current.dataset.score = `${now}`;
+     };
+     strike.current = lane => {
+       flash[lane] = 1; const n = notes.find(n => !n.state && n.lane == lane && Math.abs(n.at - t) < NEARLY);
+@@ -63,7 +63,7 @@
+     id = requestAnimationFrame(frame); return () => { cancelAnimationFrame(id); removeEventListener('keydown', keys); };
+   }, [tune]);
+   return <><Title leave={() => game.finishSong(0)}>Write a song</Title>
+-    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic /></i>{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} />{SCORES.slice(1).map(x => <u key={x.name} style={{ left: x.from * 100 + '%' }} />)}</span></span><i ref={star} class="more" role="img" aria-label="A chance of one more star"><Pic id="star" size={22} /><b ref={chance}>{SCORES[0]!.chance}%</b></i></div>
++    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic /></i>{Array.from({ length: state.band!.gear.tape }, (_, i) => <i key={i}><TryPic take={i + 2} /></i>)}{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} />{SCORES.slice(1).map(x => <u key={x.name} style={{ left: x.from * 100 + '%' }} />)}</span></span><i ref={star} class="more" role="img" aria-label="A chance of one more star"><Pic id="star" size={22} /><b ref={chance}>{SCORES[0]!.chance + 5 * state.band!.gear.rhymes}%</b></i></div>
+     <canvas id="jam" ref={canvas} aria-hidden="true" />
+     <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div></>;
+ }
+--- a/tools/bots.ts
++++ b/tools/bots.ts
+@@ -105,6 +105,7 @@
+   return !!wants[0] && s.cash > wants[0].cost * 1.2 && wants[0].buy();
+ }
+ 
++export let last: State;
+ /** until: stop once this has been reached, to save time. */
+ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops complete'): Record<string, Mark> {
+   const s = newGame(0); let taps = 0;
+@@ -160,7 +161,7 @@
+     if (until == 'Every find' && marks[until]) break;
+     if (marks[until] && until != 'Every find' && (bot.shopOnly || marks[until == 'Shops complete' ? 'Concert hall' : 'Music club'])) break;
+   }
+-  marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
++  last = s; marks['Longest wait'] = { played: longest / 60, clock: 0, level: 0, cash: 0 };
+   marks['Restock taps'] = { played: taps / (played / 60), clock: 0, level: 0, cash: 0 };
+   return marks;
+ }

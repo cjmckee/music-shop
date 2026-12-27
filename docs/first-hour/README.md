@@ -1,6 +1,6 @@
 # The first hour: what to fix
 
-**Status: all six are built on a branch, and not live yet.** Looked at on December 27, 2026, as the first part of *Balance and polish* in [the plan](../PLAN.md).
+**Status: all six are live since December 27, 2026, in v0.1.1.** Looked at on the same day, as the first part of *Balance and polish* in [the plan](../PLAN.md).
 
 How: the first seconds played in a browser, screens from ten moments of one hour at 390 x 760 and 360 x 600, and 40 to 60 simulated first hours for each kind of player. Unlike the robots in `tools/bots.ts`, these players use the real street, do one thing at a time, and need time for every tap. One spends on whatever is affordable. The careful one saves up when a shelf is empty that only money could fill.
 
