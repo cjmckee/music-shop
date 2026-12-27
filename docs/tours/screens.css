@@ -16,7 +16,7 @@
 .wall{border:3px solid var(--line);border-radius:8px;background:#e6c79c;overflow:hidden}.wall>.top{padding:3px 9px 4px;background:#5f5578;color:#fff}.wall h3,.wall .top span{font:400 21px/1 var(--px)}
 .wall>div:last-child{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:8px}.wall button{display:block;border:2px solid var(--line);background:#fff;padding:2px;line-height:0;box-shadow:0 2px 0 #0003}.wall button img{width:100%}.wall button[disabled]{border:2px dashed #a8794a;background:#0000;box-shadow:none;aspect-ratio:1.44;opacity:1}
 body .book:has(.wall){grid-auto-rows:max-content;grid-template-rows:none}
-.pages.three button{font-size:20px}
+.pages.four{grid-template-columns:repeat(4,auto)}.pages.four button{font-size:20px;padding-inline:0}
 .levels{display:grid;justify-items:center;gap:6px;padding:14px 0 12px;border-radius:14px;background:repeating-conic-gradient(#ead9ff 0 15deg,var(--tint) 15deg 30deg)}.levels b{display:flex;align-items:center;gap:12px;font:400 62px/1 var(--px);color:var(--fame)}.levels b small{font-size:38px;color:var(--soft)}.levels .to{border-width:11px 0 11px 14px}
 #sheet .perk{grid-template-columns:auto 1fr auto}.perk>b{font:400 28px/1 var(--px);color:var(--go)}
 /* every idea at once */
@@ -28,3 +28,5 @@ body.tour #app{height:calc(100% - 50px)}
 #tour{display:flex;gap:6px;height:50px;padding:5px 8px;overflow-x:auto;background:var(--ink)}#tour a{flex:none;display:grid;place-items:center;padding:0 12px;border-radius:9px;background:#4a3f6a;color:#fff;font:400 20px/1 var(--px);text-decoration:none}#tour a.on{background:var(--gold);color:var(--ink)}
 body.tour:has(#app.all) #app{height:auto}body.tour:has(#app.all) #tour{position:sticky;top:0;z-index:9}
 @media(max-height:640px){.kinds .venue:first-child{display:none}.panel.touring{gap:5px;padding:6px 12px}.mail>div{font-size:16px;padding:7px 10px}.wall>div:last-child{gap:5px;padding:5px 6px}.road{height:28px}.trip{padding:4px 10px 5px}.levels b{font-size:50px}}
+/* half a million people have to fit beside five stars on a small phone */
+@media(max-width:375px){#sheet .venue .stars .px{width:15px;height:15px}#sheet .venue .rating{gap:4px}}

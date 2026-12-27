@@ -17,20 +17,22 @@ The list stops at level 26 today. One show with 5 stars at the festival pays abo
 
 | Venue | Crowd | Time | Sound for 1 to 5 stars | Fame, 1 star | Cash, 1 star |
 |---|---|---|---|---|---|
-| Stadium | 40,000 | 75 min | 0, 130, 138, 147, 157 | 450,000 | $1.1 million |
-| Radio session | 500,000 | 90 min | 0, 150, 158, 167, 177 | 1.4 million | $3.3 million |
-| Festival | 1,000,000 | 2 h | 0, 170, 177, 184, 190 | 4.5 million | $11 million |
+| Stadium | 40,000 | 75 min | 0, 128, 134, 141, 148 | 450,000 | $1.1 million |
+| Radio session | 500,000 | 90 min | 0, 142, 149, 157, 166 | 1.4 million | $3.3 million |
+| Festival | 1,000,000 | 2 h | 0, 160, 165, 172, 178 | 4.5 million | $11 million |
 
 The tour bus and Gus make these shorter, as they do today. The first was going to be a theater, but the concert hall already holds 10,000 people.
 
-**Measured** with everything money can buy, five songs with 5 stars and the loudest stage:
+**Changed on December 27,** because [songs wear out](../songs/README.md) now. A finished player who writes one song between shows has about 22 stars left in the setlist, and 25 only by writing several. **Measured** with everything else money can buy, and the loudest stage:
 
-| Finds | Sound | Stadium | Radio | Festival |
-|---|---|---|---|---|
-| None | 165 | 5 stars | 3 | 1 |
-| All common and rare ones | 169 | 5 | 4 | 1 |
-| And two legendary ones | 178 | 5 | 5 | 3 |
-| All 24 | 192 | 5 | 5 | 5 |
+| Finds | Sound at 22 stars | Stadium | Radio | Festival | Sound at 25 stars | Festival |
+|---|---|---|---|---|---|---|
+| None | 154 | 5 stars | 3 | 1 | 165 | 3 |
+| All common and rare ones | 159 | 5 | 4 | 1 | 169 | 3 |
+| And two legendary ones | 167 | 5 | 5 | 3 | 178 | 5 |
+| All 24 | 180 | 5 | 5 | 5 | 192 | 5 |
+
+So hits and finds both lead to the festival, and nobody needs a perfect setlist.
 
 ## Three tours
 
@@ -45,7 +47,8 @@ The tour bus and Gus make these shorter, as they do today. The first was going t
 - A tour always takes the time on the button. The bus and Gus do not shorten it, so "back in the morning" can be relied on.
 - Everybody goes along. Until they are back there are no shows, no changes to the stage and no flyers. The shops, songwriting and gear carry on.
 - **Two postcards a trip,** in order: one half way, in the mailbox beside the garage, and one with the band when it returns. So each route takes three trips to tell its story. After that it still pays.
-- The Book gets a third page, Postcards. *Collection* becomes *Finds*, so the three names fit.
+- The Book gets a fourth page, Postcards, after *Albums*. *Collection* becomes *Finds*, so the four names fit.
+- **A tour wears songs out like one show,** however long it is. Otherwise a day away would cost most of the setlist.
 
 ## Still to do
 

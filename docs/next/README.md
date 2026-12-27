@@ -132,7 +132,7 @@ The six legendary finds are the favorites of Dot, Moe, Gus, Wim, Vee and Seraphi
 
 ### Three venues
 
-**Changed since:** songs wear out now, so a setlist rarely has 5 stars everywhere. The Sound below is too high for the radio session and the festival. See [songs](../songs/README.md#watch-out).
+**Changed since:** songs wear out now, so the Sound below is too high. The new numbers are in [docs/tours](../tours/README.md#three-venues).
 
 Added to `src/content/venues.ts` under the rules written at the top of that file: 2 stars need more Sound than 4 stars at the venue before, and fame per minute is 2.5 times higher.
 
