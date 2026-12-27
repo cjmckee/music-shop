@@ -141,11 +141,14 @@ describe('songs', () => {
   it('only wear out when they were in the setlist the band left with', () => {
     const s = start(), b = s.band; openSlot(s); good(s, 3); play(s, 'floor'); good(s, 5); advance(s, 3600); collectShow(s); expect(b.songs.map(x => [x.stars, x.plays])).toEqual([[5, 0], [3, 1], [1, 1]]);
   });
-  it('go on an album when a new one takes their place, unless they were hardly played', () => {
+  it('go on an album when a new one takes their place, unless they were never played', () => {
     const s = start(), b = s.band; b.songs = []; good(s, 3); expect(good(s, 4)).toMatchObject({ made: true, kept: [] }); const { name } = b.songs[0]!; show(s, 6);
     // it has 3 stars left now, and another 3 is enough
     const next = good(s, 3); expect(next).toMatchObject({ made: true, kept: [{ name, stars: 4 }], album: null }); expect(b.kept).toEqual([{ name, stars: 4 }]); expect(b.songs.some(x => x.name == name)).toBe(false); expect(b.songs[0]!.name).toBe(next.name);
-    show(s, 3); expect(good(s, 5).kept).toEqual([]); show(s, 1); b.songs.find(x => x.name == next.name)!.plays = 4; expect(good(s, 5).kept).toEqual([{ name: next.name, stars: 3 }]);
+    expect(good(s, 5).kept).toEqual([]); show(s); expect(good(s, 5).kept).toHaveLength(1); expect(b.songs.some(x => x.name == next.name)).toBe(true);
+  });
+  it('finish the first album early, with the very first song on it', () => {
+    const s = start(), b = s.band; let shows = 0; for (const stars of [1, 2, 2, 3, 3]) { show(s); shows++; good(s, stars); } expect(albums(b)).toHaveLength(1); expect(shows).toBe(5); expect(b.kept[0]!.name).toBe('The Fridge Hum'); expect(albums(b)[0]!.stars).toBe(2);
   });
   it('make an album of every five, which adds fame to every show', () => {
     const s = start(), b = s.band, pay = () => reward(b, VENUES[7]!, 1), before = pay(); b.kept = [5, 4, 4, 3].map((stars, i) => ({ name: `${i}`, stars })); expect(albums(b)).toEqual([]); expect(nextAlbum(b)).toMatchObject({ at: 0, have: 4 }); expect(pay()).toEqual(before);

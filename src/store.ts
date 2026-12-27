@@ -115,10 +115,10 @@ export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind =
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
-/** The Book comes with the goals page, or a flyer or an old song before that. */
-export const hasBook = () => !!state.band && (boardOpen(state) || marketKnown(state) || state.band.kept.length > 0);
-/** The goals, and once there is something in them the collection and the albums. */
-export const pages = (): Page[] => ['goals', ...(state.finds.owned.length ? ['finds' as const] : []), ...(state.band?.kept.length ? ['albums' as const] : [])];
+/** The Book comes with its first page. That is mostly the albums, because the first songs are soon replaced. */
+export const hasBook = () => pages().length > 0;
+/** The goals from the third shop on, or a flyer before that. The collection and the albums once there is something in them. */
+export const pages = (): Page[] => !state.band ? [] : [...(boardOpen(state) || marketKnown(state) ? ['goals' as const] : []), ...(state.finds.owned.length ? ['finds' as const] : []), ...(state.band.kept.length ? ['albums' as const] : [])];
 export const onBook = () => ui.tab == 'book' && hasBook();
 export const onStreet = () => !onBand() && !onBook();
 /** The Book always opens on the goals. */

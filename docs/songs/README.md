@@ -4,7 +4,7 @@
 
 Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever.
 
-![The setlist](band.png) ![Writing](jam.png) ![A great score and its star](great.png) ![A hit](hit.png) ![A finished album](album.png) ![Albums in the Book](albums.png) ![After a show](review.png)
+![The setlist](band.png) ![Writing](jam.png) ![A great score and its star](great.png) ![A hit](hit.png) ![A finished album](album.png) ![The first song on an album](early.png) ![Albums in the Book](albums.png) ![After a show](review.png)
 
 ## Why
 
@@ -17,7 +17,7 @@ Decided by the owner: song stars involve luck, songs wear out per show and not o
 3. **A song with 5 stars is a hit.**
 4. **A song loses a star every 6 shows it is played at,** two at most, and never the last one.
 5. **A new song takes the place of the weakest one** when it has as many stars or more.
-6. **A replaced song goes on an album** if it was played at 4 shows or more. Otherwise it waits behind the setlist while it is one of the best five, and is then forgotten.
+6. **A replaced song goes on an album** if it was played at a show at least once. One that never was waits behind the setlist while it is one of the best five, and is then forgotten.
 7. **Five songs make an album,** which adds fame to every show for good: 1% for each of its stars. An album has the average stars of its songs, counted as when they were new.
 
 Nothing changes while the player is away: only shows wear songs out. A venue that is open stays open.
@@ -69,23 +69,24 @@ Every star in the setlist is still 5% Sound. For the strongest band that is abou
 - **Writing:** a box for the band, one for Wim, and a meter with a mark for each score. The box at its end has the chance of one more star.
 - **A new song:** a list of who had a try and the stars it got, *The band* and *Wim*, with the best one in gold. *You* has the score, the chance and whether the star came. Below it, which song goes on an album. Tries always show, so anything that adds one later gets its own row.
 - **After a show:** the songs that lost a star.
-- **The Book:** a third page, *Albums*, with the next one filling up. The Book tab also appears with the first song on an album, if it is not there yet.
+- **The Book:** a third page, *Albums*, with the next one filling up. The Book tab appears with the first song on an album, long before there are goals or a collection in it. *Albums* is its only page then.
 
 ## What the robots say
 
-The middle of 5 to 11 runs for players who play constantly, 9 for the others. The first gets *Shaky* 1 time in 5, *Good* 9 in 20 and *Great* 7 in 20, like the last two. The one who never helps always gets *Shaky*. Hours played for the first two, hours on the clock for the last two.
+The middle of 7 runs for the first and third player, 5 for the others. The first gets *Shaky* 1 time in 5, *Good* 9 in 20 and *Great* 7 in 20, like the last two. The one who never helps always gets *Shaky*. Hours played for the first two, hours on the clock for the last two.
 
 | Player | Last useful song, before | After | Concert hall | Everything bought | Albums by then |
 |---|---|---|---|---|---|
-| Plays constantly, helps | 14th of 72 | 36th of 72 | 6.1 → 5.9 | 10.1 → 10.0 | 1 |
-| Plays constantly, never helps | 22nd of 108 | 102nd of 108 | 8.3 → 8.4 | 15.2 → 15.2 | 2 |
-| 10 minutes, then 3 every 45 | 12th of 56 | 60th of 60 | 36 → 39 | 61 → 64 | 5 |
-| 10 minutes, then 8 three times a day | 12th of 40 | 41st of 44 | 181 → 198 | 336 → 366 | 4 |
+| Plays constantly, helps | 14th of 72 | 38th of 72 | 6.1 → 6.1 | 10.1 → 10.0 | 5 |
+| Plays constantly, never helps | 22nd of 108 | 104th of 108 | 8.3 → 8.4 | 15.2 → 15.2 | 6 |
+| 10 minutes, then 3 every 45 | 12th of 56 | 60th of 60 | 36 → 38 | 61 → 64 | 7 |
+| 10 minutes, then 8 three times a day | 12th of 40 | 42nd of 44 | 181 → 205 | 336 → 366 | 5 |
 
 - **Constant players lose no time.** The two who visit briefly take 5 to 9% longer. Their times jump by whole visits and nights, so they vary from run to run.
-- **The first album comes after 18 to 22 shows,** and the next ones faster.
+- **The first album comes after 7 to 10 shows,** when 8 or 9 songs are written. It usually has 2 stars. The second takes 13 to 19 shows, the third 18 to 28.
+- **All albums together** add 19 to 30% fame by the time everything is bought.
 - **Setlists settle at 4.4 to 5 stars a song.** The constant player who helps can hold five fresh hits near the end, which is why their last useful song comes earlier.
-- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists. With a hit in 1 of 4 songs, the best bands had to wait too long for one. With albums for songs of 6 shows, a player whose setlist filled with hits replaced them too soon to ever finish one.
+- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists. With a hit in 1 of 4 songs, the best bands had to wait too long for one. Albums only took songs of 4 shows or more, and the first one came after 18 to 22 shows, because early songs are replaced much sooner. With no show needed there were 7 to 20 albums, and writing alone could fill them.
 
 ## Watch out
 

@@ -48,3 +48,10 @@ test('a well played song gets its star on the sheet, next to everything else', a
   await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await jam(page, 'touch'); await expect(page.locator('.more')).toHaveAttribute('data-score', '2', { timeout: 30_000 }); await page.waitForTimeout(250); await shot(page, 'jam');
   await expect(page.getByLabel('50% chance of one more star: yes')).toBeVisible({ timeout: 30_000 }); await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim', 'You']); await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '4 of 5 stars'); await expect(page.locator('.kept')).toBeVisible(); await fits(page); await page.waitForTimeout(250); await shot(page, 'three');
 });
+
+test('the first song on an album brings the Book, before there are goals in it', async ({ page }) => {
+  await start(page, s => { s.fame = 760; s.stats.helped = 40; s.goal.index = 18; s.depts.push(newDept('percussion', 8)); formBand(s, 'Slightly Flat'); s.band!.songs[0]!.plays = 1; s.band!.stats.shows = 1; s.band!.writing = { total: 480, left: 0 }; });
+  await expect(page.locator('#tabs button')).toHaveText(['Shop', 'Band']); await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.kept')).toContainText('The Fridge Hum'); await fits(page); await shot(page, 'first'); await page.getByRole('button', { name: 'Add to the setlist' }).click();
+  await tab(page, 'Book'); await expect(page.getByRole('heading', { name: 'Albums' })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(0); await expect(page.getByLabel('1 of 5 songs')).toBeVisible(); await shot(page, 'early');
+});

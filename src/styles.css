@@ -259,3 +259,4 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 @media(max-width:379px){.pages.three button{font-size:20px}}
 @media(max-height:640px){.prize .cover{--s:78px!important}.prize .cover>.px{width:calc(var(--s)*.88);height:calc(var(--s)*.88)}.prize .cover>span .px{width:calc(var(--s)*.68);height:calc(var(--s)*.68)}.prize .stars .px{width:26px;height:26px}.lines{gap:1px;padding:5px 10px}.album{padding:6px 9px}}
 .score,.score>span{display:flex;align-items:center;gap:5px;flex:none}.score{gap:10px;font-weight:700}.score>span{font:400 22px/1 var(--px)}
+.book:not(.cork) .top h2{color:#fff}

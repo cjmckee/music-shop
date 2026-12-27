@@ -22,8 +22,8 @@ const PAGES: Record<Page, string> = { goals: 'Goals', finds: 'Collection', album
 const Pages = () => <div class={'tabs pages' + (pages().length > 2 ? ' three' : '')} role="tablist">{pages().map(id => <button key={id} role="tab" aria-selected={ui.page == id} onClick={() => { sfx.tap(); ui.page = id; notify(); }}>{PAGES[id]}{id == 'goals' && ui.page != id && bookCalls() && <i role="img" aria-label=" is ready" />}</button>)}</div>;
 
 export function BookPanel() {
-  const all = pages(), page = all.includes(ui.page) ? ui.page : 'goals', goals = page == 'goals';
-  return <section class={goals ? 'book cork' : 'book'} aria-label={PAGES[page]}>{all.length > 1 ? <Pages /> : <div class="top"><h2>Goals</h2></div>}{goals ? <Goals /> : page == 'finds' ? <Collection /> : <Albums />}</section>;
+  const all = pages(), page = all.includes(ui.page) ? ui.page : all[0]!, goals = page == 'goals';
+  return <section class={goals ? 'book cork' : 'book'} aria-label={PAGES[page]}>{all.length > 1 ? <Pages /> : <div class="top"><h2>{PAGES[page]}</h2></div>}{goals ? <Goals /> : page == 'finds' ? <Collection /> : <Albums />}</section>;
 }
 
 const PLACE = { shop: 'crate', band: 'note', book: 'album', noise: 'note' };
