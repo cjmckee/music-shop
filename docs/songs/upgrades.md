@@ -1,6 +1,6 @@
 # Songwriting upgrades
 
-**Status: a proposal with mock screens. Nothing is built.** The rules for songs are in [Songs](README.md).
+**Status: approved by the owner on December 27, 2026. Not built yet.** The rules for songs are in [Songs](README.md).
 
 ![In the garage](upgrades-gear.png) ![Writing](upgrades-jam.png) ![A new song](upgrades-song.png)
 
@@ -36,12 +36,10 @@ Chance of a hit with a *Good* score:
 | 5 | no | 21% | 57% |
 | 5 | yes | 35% | 66% |
 
-## Questions for the owner
+## Decided by the owner
 
-| Question | Suggested |
-|---|---|
-| A great band writes a hit about every third time, which was a choice. With everything bought it would be two in three. Fine? | Yes, at $2.5 million for both. If not, the tape recorder gets one level, and it is a little over half |
-| The names *Rhyme book*, *Tape recorder*, *Take two* and *Take three*? | As they are. Least sure of *Rhyme book* |
+- With everything bought, a great band writes a hit two times in three. The tape recorder keeps both levels.
+- The names stay: *Rhyme book*, *Tape recorder*, *Take two* and *Take three*.
 
 ## Before building
 
