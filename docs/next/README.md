@@ -1,6 +1,6 @@
 # What comes next: offline, rare finds, tours
 
-**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Step 2 is live since December 26, 2026. Step 3 is built, and waits for the owner to try it.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
+**Status: step 1 is live since December 26, 2026, and works on a real Android phone, and still has to be tried on a real iPhone. Step 2 is live since December 26, 2026. Step 3 is live since December 27, 2026.** Written for whoever builds it, starting from `main` at `0f22332`. This is the rest of M4 in [the plan](../PLAN.md). Where the two differ, this one wins.
 
 Three steps, in this order. **Each one is finished, checked by the owner and released before the next one starts.**
 
@@ -8,7 +8,7 @@ Three steps, in this order. **Each one is finished, checked by the owner and rel
 |---|---|---|---|
 | [1. Home screen and offline](#step-1-home-screen-and-offline) | An icon on the phone, and a game that opens without a connection | Small | A try on a real iPhone |
 | [2. Rare finds](#step-2-rare-finds) | A flea market, 24 odd instruments, a Book tab | Medium | Whether [digging](../finds/README.md) stays fun |
-| [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | A try, and a yes to the release |
+| [3. City venues and tours](#step-3-city-venues-and-tours) | Three bigger venues, three tours with postcards, more Fame Levels | Large | Nothing |
 
 The order matters: step 3 needs the extra Sound that rare finds bring.
 
@@ -189,7 +189,7 @@ Proposed. The old plan had 30 minutes for the shortest, but that is now shorter 
 
 | Question | Before | Suggested |
 |---|---|---|
-| Release step 3? | Going live | After playing it for a while |
+| Does the street run smoothly on a cheap phone? | Nothing | A look at a high fame level |
 
 ## After this
 

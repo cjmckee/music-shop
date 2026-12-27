@@ -1,6 +1,6 @@
 # City venues and tours
 
-**Status: built, waiting for the owner to try it before it goes live.** The rules are in `src/sim/tours.ts`, every route and postcard in `src/content/tours.ts`, the venues in `src/content/venues.ts`, and the pictures in `src/art/cards.ts` and `src/art/tours.ts`.
+**Status: live since December 27, 2026.** The rules are in `src/sim/tours.ts`, every route and postcard in `src/content/tours.ts`, the venues in `src/content/venues.ts`, and the pictures in `src/art/cards.ts` and `src/art/tours.ts`.
 
 ![Tours](tours.png) ![On the way](away.png) ![A postcard](card.png) ![The Book](cards.png) ![Several levels at once](levels.png)
 
