@@ -153,7 +153,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
-| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | Another try at the song for hitting 6 notes in 10 |
+| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | Another try at the song for hitting 6 notes in 10. *Planned:* three scores, each with a better chance of one more star, and no skipping |
 | 2 | **Flea market** | Dig through a junk table, using clues to spot the treasure | A rare find |
 
 Songs are stored as note data from the start, so custom song playback can be added later without redoing them.

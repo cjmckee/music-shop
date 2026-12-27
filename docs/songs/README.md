@@ -1,10 +1,42 @@
 # Songs: hits, wear and albums
 
-**Status: built, waiting for a release.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
+**Status: built, not released.** [The minigame changes first](#next-the-minigame-decides-more). The rest of this page is what is built now. The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
 
 Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, the minigame improves the odds without promising a star, and old songs are kept on albums from the first version on. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever.
 
 ![The setlist](band.png) ![Writing](jam.png) ![A hit](hit.png) ![A finished album](album.png) ![Albums in the Book](albums.png) ![After a show](review.png)
+
+## Next: the minigame decides more
+
+**Status: planned.** Decided by the owner: the minigame gives a chance of one more star instead of another try, it can't be skipped, leaving it counts as the lowest score, and there are three scores. Wim keeps his extra try.
+
+1. The band rolls once, and Wim once more if he is on stage. The best roll counts, as now.
+2. The minigame then gives a chance of **one star on top**, up to 5. It is never certain.
+3. *Let the band do it* goes away. A song that is ready waits until it is played.
+4. The cross ends the game with the lowest score. A tap beside the panel does nothing, so nobody leaves by accident.
+
+| Score | Notes hit, proposed | Chance of one more star, proposed |
+|---|---|---|
+| Low | under half, or left early | 10% |
+| Middle | half or more | 30% |
+| High | 85% or more, about 20 of 23 | 50% |
+
+A wrong tap takes away half a note. Without that, tapping everything as fast as possible would get the high score.
+
+Chance of a hit, by the average skill on stage:
+
+| Skill | Wim | Low | Middle | High |
+|---|---|---|---|---|
+| 1 | no | 0% | 1% | 1% |
+| 3 | no | 5% | 8% | 10% |
+| 5 | no | 16% | 20% | 26% |
+| 1 | yes | 0% | 1% | 2% |
+| 3 | yes | 10% | 14% | 19% |
+| 5 | yes | 28% | 35% | 43% |
+
+**On screen:** the meter gets two marks, for the middle and the high score. Afterwards the list shows *The band* and *Wim* as now. The row *You* shows the score, and the extra star drops in at the end if it comes.
+
+**An album takes songs after 4 shows instead of 6.** With these odds a constant player's setlist fills with hits, and songs were replaced before they had 6 shows: in the middle of 11 runs, that player had no album when everything was bought. With 4 shows it is two, and the other robots have 2 to 5. Everything bought takes as long as with the version that is built, within 3%. The robots got the low score 1 time in 5, the middle 9 in 20 and the high 7 in 20, or always the low one if they never help.
 
 ## Why
 
