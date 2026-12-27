@@ -11,6 +11,7 @@ A pixel-art idle game about a street of shops shaped like giant instruments. It 
 | `npm run balance` | Robot players report when each milestone is reached |
 | `npm run build` | Type-check and build into `dist/` |
 | `npm run icons` | Draw the home screen icons and the link picture again, after changing their art |
+| `npm run version-check` | Check that the version was raised, compared with `origin/main` |
 
 Set `VITE_PLAYTEST=1` when building to add playtest buttons to Settings: speed, special visitors, skipping waits, cash and fame.
 
@@ -23,7 +24,7 @@ The bottom of Settings shows the version, which comes from `package.json`. Every
 - `npm version patch --no-git-tag-version` for fixes and small changes: v0.1.0 becomes v0.1.1.
 - `npm version minor --no-git-tag-version` for new features: v0.1.1 becomes v0.2.0.
 
-Pushes that only touch docs, tests or tools leave it alone. It stays at v0.X.Y until the owner decides on 1.0.
+Pushes that only touch docs, tests or tools leave it alone. The deploy checks this against the last version that went live, and stops if the game or its packages changed and the version did not go up. `npm run version-check` says the same before you push, once everything is committed. It stays at v0.X.Y until the owner decides on 1.0.
 
 ## Where things are
 
