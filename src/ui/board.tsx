@@ -6,23 +6,24 @@ import { onStage } from '../sim/band.ts';
 import { bookGoal } from '../sim/goals.ts';
 import { marketKnown } from '../sim/finds.ts';
 import type { Note } from '../sim/state.ts';
-import { hasPages, state, ui, notify, type Page } from '../store.ts';
+import { notify, pages, state, ui, type Page } from '../store.ts';
 import { sfx } from '../audio/sound.ts';
 import { Face, Gets, Pic, Title } from './bits.tsx';
+import { Albums } from './albums.tsx';
 import { Collection } from './finds.tsx';
 import { duration } from './format.ts';
 
-// The Book tab: the goals page, and once something was found the collection beside it.
+// The Book tab: the goals page, and beside it the collection and the albums once there is something in them.
 
 /** Something on the goals page can be claimed that no other tab shows. */
 export const bookCalls = () => ready(state) > 0 || (marketKnown(state) && !!bookGoal(state)?.done);
 
-const PAGES: [Page, string][] = [['goals', 'Goals'], ['finds', 'Collection']];
-const Pages = () => <div class="tabs pages" role="tablist">{PAGES.map(([id, name]) => <button key={id} role="tab" aria-selected={ui.page == id} onClick={() => { sfx.tap(); ui.page = id; notify(); }}>{name}{id == 'goals' && ui.page != id && bookCalls() && <i role="img" aria-label=" is ready" />}</button>)}</div>;
+const PAGES: Record<Page, string> = { goals: 'Goals', finds: 'Collection', albums: 'Albums' };
+const Pages = () => <div class={'tabs pages' + (pages().length > 2 ? ' three' : '')} role="tablist">{pages().map(id => <button key={id} role="tab" aria-selected={ui.page == id} onClick={() => { sfx.tap(); ui.page = id; notify(); }}>{PAGES[id]}{id == 'goals' && ui.page != id && bookCalls() && <i role="img" aria-label=" is ready" />}</button>)}</div>;
 
 export function BookPanel() {
-  const finds = hasPages() && ui.page == 'finds';
-  return <section class={finds ? 'book' : 'book cork'} aria-label={finds ? 'Collection' : 'Goals'}>{hasPages() ? <Pages /> : <div class="top"><h2>Goals</h2></div>}{finds ? <Collection /> : <Goals />}</section>;
+  const all = pages(), page = all.includes(ui.page) ? ui.page : 'goals', goals = page == 'goals';
+  return <section class={goals ? 'book cork' : 'book'} aria-label={PAGES[page]}>{all.length > 1 ? <Pages /> : <div class="top"><h2>Goals</h2></div>}{goals ? <Goals /> : page == 'finds' ? <Collection /> : <Albums />}</section>;
 }
 
 const PLACE = { shop: 'crate', band: 'note', book: 'album', noise: 'note' };

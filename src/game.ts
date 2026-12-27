@@ -5,7 +5,7 @@ import { GRADES, SIGNED } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
 import { STAFF } from './content/staff.ts';
-import { CAST, FOUNDERS, MEMBERS } from './content/band.ts';
+import { CAST, FOUNDERS, HIT, MEMBERS } from './content/band.ts';
 import type { GearId, KioskId } from './content/extras.ts';
 import { JUNK } from './art/finds.ts';
 import { SIZE, type Find } from './content/finds.ts';
@@ -209,7 +209,9 @@ export const game = {
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   buyGear(id: GearId) { if (!band.buyGear(state, id)) return; id == 'bus' ? sfx.honk() : id == 'amps' ? sfx.strum() : sfx.good(); changed(); },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
-  finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; sfx.fanfare(); open({ kind: 'song', song }); changed(); },
+  finishSong(played: boolean) { const song = band.collectSong(state, Math.random, played); if (!song) return; song.stars >= HIT ? sfx.show(song.stars) : sfx.fanfare(); open({ kind: 'song', song }); changed(); },
+  /** The song has been looked at. If an old one finished an album to make room, that comes next. */
+  keepSong(song: band.NewSong) { if (song.album) sfx.fanfare(); open(song.album ? { kind: 'album', album: song.album, fresh: true } : null); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },
   replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); level = fameLevel(now.fame); scene.goHome(); open(null); },
 };

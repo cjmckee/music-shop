@@ -4,7 +4,7 @@ import { DEPARTMENTS } from '../content/departments.ts';
 import { FOUND } from '../content/finds.ts';
 import { GENRE } from '../content/genres.ts';
 import { VENUES } from '../content/venues.ts';
-import { songStars, starsAt } from './band.ts';
+import { stageSkill, starsAt } from './band.ts';
 import { tidy } from './rules.ts';
 import type { BandMember, BoardState, Gap, Note, State } from './state.ts';
 
@@ -30,14 +30,16 @@ export const takes = (a: Ask): string[] => a.test.on == 'show' ? a.test.genre ? 
 
 /** Everything with an open shelf, in stock or not. */
 const onSale = (s: State) => s.depts.flatMap((d, i) => DEPARTMENTS[i]!.products.filter((_, j) => d.shelves[j]!.open).map(p => p.id));
+/** The average skill on stage from which a song with 4 stars is asked for. */
+const SONG_SKILL = 3;
 /** Whether this player could do it now, without buying anything but stock. */
 export function possible(s: State, a: Ask): boolean {
   const b = s.band, t = a.test, sold = onSale(s); if (!b) return false;
   if (t.on == 'sold') return sold.includes(t.product);
   if (t.on == 'helped') return s.depts.some(d => d.id == t.shop);
   if (t.on == 'repaired') return s.depts.some(d => d.id == t.shop);
-  // the best somebody could write alone, with the minigame played well
-  if (t.on == 'song') return b.members.some(m => songStars({ ...b, members: [{ ...m, stage: true }] }, true) >= t.stars);
+  // luck decides, so only once the band is good enough to get there in a few tries
+  if (t.on == 'song') return stageSkill(b) >= SONG_SKILL;
   const at = t.venue ? VENUES.findIndex(v => v.id == t.venue) : 0, all = takes(a), stars = t.stars ?? 1;
   return at < b.venues && all.length <= b.spots && all.every(p => sold.includes(p)) && (!t.find || s.finds.owned.length > 0) && (!t.without || sold.includes(t.without)) && (!t.most || b.spots > t.most)
     // where the next venue is open already, the stars have been reached before

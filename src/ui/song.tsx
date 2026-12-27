@@ -7,20 +7,21 @@ import { sfx, tone } from '../audio/sound.ts';
 import { MEMBERS } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
 import { game } from '../game.ts';
-import { onStage, songStars } from '../sim/band.ts';
+import { helpers, onStage } from '../sim/band.ts';
 import { state } from '../store.ts';
-import { Pic, Title } from './bits.tsx';
+import { TryPic } from './band.tsx';
+import { Title } from './bits.tsx';
 
 const LANE = ['#ff7a6a', '#ffc53d', '#4fd8c0'], KEYS = ['1', '2', '3'];
-/** Share of the notes that earns the extra star. Forgiving, because it is only ever a bonus. */
+/** Share of the notes that earns another try at the song. Forgiving, because it is only ever a bonus. */
 const ENOUGH = .6;
 
 /**
- * Tap a pad when its note reaches the line. The meter fills towards the star it can add. Closing leaves the song
+ * Tap a pad when its note reaches the line. The meter fills towards one more try. Closing leaves the song
  * waiting, and the button below finishes it without playing.
  */
 export function JamSheet() {
-  const canvas = useRef<HTMLCanvasElement>(null), meter = useRef<HTMLElement>(null), star = useRef<HTMLSpanElement>(null), strike = useRef<(lane: number) => void>(() => {});
+  const canvas = useRef<HTMLCanvasElement>(null), meter = useRef<HTMLElement>(null), star = useRef<HTMLElement>(null), strike = useRef<(lane: number) => void>(() => {});
   const tune = useMemo(() => TUNES[Math.floor(Math.random() * TUNES.length)]!, []);
   useEffect(() => {
     const notes = tune.map(([beat, lane, midi]) => ({ at: LEAD + beat * BEAT, lane, midi, state: '' as '' | 'hit' | 'missed' })), end = notes.at(-1)!.at + 1.2, flash = [0, 0, 0];
@@ -57,10 +58,8 @@ export function JamSheet() {
     };
     id = requestAnimationFrame(frame); return () => { cancelAnimationFrame(id); removeEventListener('keydown', keys); };
   }, [tune]);
-  // what the band manages by itself, next to the star this can add
-  const sure = songStars(state.band!, false);
   return <><Title>Write a song</Title>
-    <div class="toward"><span class="have" role="img" aria-label={`${sure} star${sure > 1 ? 's' : ''} already`}>{Array.from({ length: sure }, (_, i) => <Pic key={i} id="star" size={24} />)}</span><span class="meter"><span><i ref={meter} style={{ width: 0 }} /></span></span><span ref={star} role="img" aria-label="One more star"><Pic id="star" size={36} /></span></div>
+    <div class="tries"><i role="img" aria-label="The band has a try"><TryPic by="band" /></i>{helpers(state.band!).map(m => <i key={m.id} role="img" aria-label={`${MEMBERS[m.id]!.name} has a try`}><TryPic by="member" id={m.id} /></i>)}<span class="meter"><span><i ref={meter} style={{ width: 0 }} /></span></span><i ref={star} class="more" role="img" aria-label="One more try"><TryPic by="game" /></i></div>
     <canvas id="jam" ref={canvas} aria-hidden="true" />
     <div class="pads">{LANE.map((color, i) => <button key={i} style={{ background: color }} aria-label={`Lane ${i + 1}`} onPointerDown={e => { e.preventDefault(); strike.current(i); }} onClick={e => { if (!e.detail) strike.current(i); }}>{i + 1}</button>)}</div>
     <button class="btn alt wide" onClick={() => game.finishSong(false)}>Let the band do it</button></>;

@@ -19,11 +19,13 @@ The rest of this page describes the first design, with posters and a long list o
 | Strings | Dot | Ukulele | 1 | 2 | +5% fame |
 | Percussion | Moe | Bongos | 1 | 1 | +5% cash |
 | Brass | Gus | Tuba | 2 | 3 | Shows take 20% less time |
-| Woodwind | Wim | Recorder | 2 | 4 | +1 star for songs |
+| Woodwind | Wim | Recorder | 2 | 4 | An extra try for songs |
 | Keys | Cosima | Grand piano | 3 | 5 | Sales rush lasts x2 |
 | Electronic | Vee | Synthesizer | 3 | 1 | +3 Sound for crowds over 50 |
 | Folk | Fergus | Bagpipes | 4 | 5 | Everyone learns x2 |
 | Orchestra | Seraphina | Concert harp | 4 | 5 | +1 Sound for everyone on stage |
+
+**Songs changed too:** their stars are luck now, they wear out, and old ones go on albums. See [songs](../songs/README.md).
 
 Save version 7 hands the best skill and instrument quality of everyone who left to the musician who stays.
 

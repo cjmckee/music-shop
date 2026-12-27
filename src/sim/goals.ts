@@ -1,5 +1,6 @@
 import { BAND_GOALS, BOOK_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
 import { VENUES } from '../content/venues.ts';
+import { albums } from './band.ts';
 import { upgradesOwned } from './rules.ts';
 import { deptDef, fameLevel, type State } from './state.ts';
 
@@ -50,6 +51,8 @@ export function bandGoal(s: State): { goal: BandGoal; have: number; need: number
     case 'venue': return view(b.venues > VENUES.findIndex(v => v.id == t.id) + 1 ? 1 : 0);
     case 'gear': return view(Object.values(b.gear).some(n => n > 0) ? 1 : 0);
     case 'genres': return view(b.genres.length, t.n);
+    case 'hit': return view(b.stats.hits);
+    case 'albums': return view(albums(b).length, t.n);
     case 'members': return view(b.members.length, t.n);
   }
 }

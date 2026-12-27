@@ -1,10 +1,10 @@
 # Songs: hits, wear and albums
 
-**Status: proposal, waiting for the owner. Nothing here is in the game.** The screens are in [screens.ts](screens.ts), and every number and text is in [songs.ts](songs.ts). Run `npm run dev` and open `/docs/songs/screens.html`.
+**Status: built, waiting for a release.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
 
-Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, the minigame improves the odds without promising a star, and old songs are kept on albums from the first version on.
+Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, the minigame improves the odds without promising a star, and old songs are kept on albums from the first version on. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever.
 
-![The setlist](band.png) ![Writing](jam.png) ![A hit](hit.png) ![A weak song](weak.png) ![A finished album](album.png) ![Albums in the Book](albums.png) ![After a show](review.png)
+![The setlist](band.png) ![Writing](jam.png) ![A hit](hit.png) ![A finished album](album.png) ![Albums in the Book](albums.png) ![After a show](review.png)
 
 ## Why
 
@@ -16,7 +16,7 @@ Decided by the owner: song stars involve luck, songs wear out per show and not o
 2. **A song with 5 stars is a hit.**
 3. **A song loses a star every 6 shows it is played at,** two at most, and never the last one.
 4. **A new song takes the place of the weakest one** when it has as many stars or more.
-5. **A replaced song goes on an album** if it was played at 6 shows or more. Otherwise it is forgotten.
+5. **A replaced song goes on an album** if it was played at 6 shows or more. Otherwise it waits behind the setlist while it is one of the best five, and is then forgotten.
 6. **Five songs make an album,** which adds fame to every show for good: 1% for each of its stars. An album has the average stars of its songs, counted as when they were new.
 
 Nothing changes while the player is away: only shows wear songs out. A venue that is open stays open.
@@ -28,20 +28,22 @@ Chance of each result for one try, by the average skill on stage:
 | Skill | 1 star | 2 | 3 | 4 | 5, a hit |
 |---|---|---|---|---|---|
 | 1 | 55% | 33% | 10% | 2% | 0% |
-| 2 | 38% | 37% | 19% | 5% | 1% |
-| 3 | 24% | 36% | 27% | 10% | 3% |
-| 4 | 14% | 30% | 34% | 16% | 6% |
-| 5 | 8% | 24% | 37% | 22% | 9% |
+| 2 | 36% | 37% | 20% | 6% | 1% |
+| 3 | 21% | 34% | 29% | 12% | 4% |
+| 4 | 11% | 27% | 35% | 19% | 8% |
+| 5 | 6% | 20% | 36% | 25% | 13% |
 
-With the extra tries, for a band where everyone has skill 5:
+Chance of a hit with more tries:
 
-| | Average stars | Hit |
-|---|---|---|
-| The band alone | 3.0 | 1 in 11 |
-| Minigame or Wim | 3.6 | 1 in 6 |
-| Both | 3.9 | 1 in 4 |
+| Skill | The band alone | Minigame or Wim | Both |
+|---|---|---|---|
+| 1 | 0% | 0% | 0% |
+| 2 | 1% | 2% | 3% |
+| 3 | 4% | 8% | 12% |
+| 4 | 8% | 15% | 22% |
+| 5 | 13% | 24% | 34% |
 
-Wim's quirk becomes *An extra try for songs*.
+Wim's quirk is *An extra try for songs*.
 
 ### What a lost star costs
 
@@ -51,7 +53,7 @@ Every star in the setlist is still 5% Sound. For the strongest band that is abou
 
 - **Setlist:** a lost star turns white, so a tired 5 looks different from a fresh 4. A hit is gold.
 - **Writing:** one box for each try. The last one fills when the minigame goes well.
-- **A new song:** every try with its stars, the best one in gold, and which song goes on an album.
+- **A new song:** a list of who had a try and the stars it got, *The band*, *Wim* and *You*, with the best one in gold. Below it, which song goes on an album. Tries always show, so anything that adds one later gets its own row.
 - **After a show:** the songs that lost a star.
 - **The Book:** a third page, *Albums*, with the next one filling up. The Book tab also appears with the first song on an album, if it is not there yet.
 
@@ -61,37 +63,40 @@ The middle of five runs for players who play constantly, nine for the others. Ho
 
 | Player | Last useful song, before | After | Concert hall | Everything bought | Albums by then |
 |---|---|---|---|---|---|
-| Plays constantly, helps | 14th of 72 | 56th of 72 | 6.1 → 5.9 | 10.1 → 10.0 | 1 |
-| Plays constantly, never helps | 22nd of 108 | 104th of 109 | 8.3 → 8.6 | 15.2 → 15.4 | 2 |
-| 10 minutes, then 3 every 45 | 12th of 56 | 59th of 60 | 36 → 48 | 61 → 64 | 4 |
-| 10 minutes, then 8 three times a day | 12th of 40 | 43rd of 44 | 181 → 198 | 336 → 366 | 3 |
+| Plays constantly, helps | 14th of 72 | 47th of 72 | 6.1 → 5.9 | 10.1 → 10.0 | 1 |
+| Plays constantly, never helps | 22nd of 108 | 106th of 109 | 8.3 → 8.7 | 15.2 → 15.4 | 1 |
+| 10 minutes, then 3 every 45 | 12th of 56 | 58th of 62 | 36 → 38 | 61 → 73 | 4 |
+| 10 minutes, then 8 three times a day | 12th of 40 | 40th of 42 | 181 → 198 | 336 → 349 | 3 |
 
-- **Constant players lose almost no time.** The two who visit briefly finish 5 to 9% later. Their times jump by whole nights, so 36 → 48 at the concert hall looks worse than it is: five runs gave 39.
-- **The first album comes after 25 to 29 shows,** and the next ones faster.
-- **Setlists settle at 4 to 4.8 stars a song,** where all of them had 5 before.
-- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists.
+- **Constant players lose almost no time.** The two who visit briefly finish up to a night later. Their times jump by whole nights, which is all of 61 → 73.
+- **The first album comes after 20 to 29 shows,** and the next ones faster.
+- **Setlists settle at 4.3 to 4.9 stars a song,** where all of them had 5 before.
+- Tried first: a star every 8 shows, with a sure star from the minigame. The constant player who helps finished everything without a single album. A star every 4 shows made more albums, but weaker setlists. With a hit in 1 of 4 songs, the best bands had to wait too long for one.
 
 ## Watch out
 
-- **City venues must be easier.** [Step 3](../next/README.md#step-3-city-venues-and-tours) counts on five songs with 5 stars. With a usual setlist, a band with all six legendary finds has about 174 to 182 Sound instead of 192, and four stars at the festival needs 184. The radio session has the same problem. Build songs first, then set those numbers.
+- **City venues must be easier.** [Step 3](../next/README.md#step-3-city-venues-and-tours) counts on five songs with 5 stars. With a usual setlist, a band with all six legendary finds has about 178 to 190 Sound instead of 192, and four stars at the festival needs 184. The radio session has the same problem. Set those numbers again before building it.
 - **Album fame needs more Fame Levels too.** The last one is reached before most albums are finished. Step 3 adds more.
-- **The jukebox guy** asks for a song with 4 stars. He should only come when the average skill on stage is 3 or more.
+- **The jukebox guy** asks for a song with 4 stars. He only comes when the average skill on stage is 3 or more.
+
+## Later
+
+Upgrades for songwriting: another try, better odds, or songs that wear out more slowly.
 
 ## In the code
 
-- `songStars` and `collectSong` in `src/sim/band.ts`: roll the tries with `rnd`, and return all of them for the screen.
-- A song gets `plays`. Wear goes to the songs the band left with, not to one written while they were away.
-- `BandState` gets the songs on albums, in order. Everything else about albums follows from that list.
-- `reward` multiplies fame by the albums. `ShowResult` says which songs lost a star.
-- Save version 16: songs people already have start as new.
-- Names: an unused one, also not one that is on an album. That is why there are more of them.
-- Tests for the odds, wear, albums and old saves, and that skipping the minigame can still give a hit.
+- A song remembers its stars when new and its shows. `starsNow` is what is left, and everything about Sound asks that.
+- `songTries` rolls with `rnd`, like everything with luck. The screen shows every try.
+- Wear goes to the songs the band left with, which `show.songs` remembers, not to one written while they were away.
+- `band.kept` is every old song, in order. Albums, their names, covers and fame all follow from that list.
+- Save version 16: songs people already had start as new. Hits among them count for the goal.
+- `tests/band.test.ts` has the odds, wear and albums, `tests/save.test.ts` old and broken saves, and `e2e/songs.spec.ts` the screens and that every name fits.
 
-## Texts for approval
+## Texts
 
 ### Song names
 
-44 new ones, after the 17 there are. When all are used they come back as *Part 2*.
+44 new ones, after the 17 there were. When all are used they come back with a 2 behind them, like films do.
 
 | | | |
 |---|---|---|
@@ -99,15 +104,15 @@ The middle of five runs for players who play constantly, nine for the others. Ho
 | Left on the Roof Rack | Who Ate the Setlist? | Goodnight, Photocopier |
 | Allergic to June | One Glove | Terms and Conditions |
 | The Duck Knows | Middle Seat | Lukewarm |
-| My Other Van Is Also Broken | Password Must Contain a Number | Please Hold |
+| My Other Van Also Broke | Password Needs a Number | Please Hold |
 | Beige Alert | A Bee in the Tuba | Sorry About the Fence |
 | Half a Sandwich | Waltz for a Lost Remote | Best Before Tuesday |
 | Unexpected Item | Gary Has the Keys | Third Floor, No Lift |
-| Laminated | You Again | The Neighbors Clapped (Sarcastically) |
+| Laminated | You Again | Polite Applause |
 | Crumbs | Drive Slowly, There Is Cake | Mostly Harmony |
-| Everyone Forgot the Bridge | Ballad of the Spare Chair | It Was Like That When I Got Here |
+| Everyone Forgot the Bridge | Ballad of the Spare Chair | It Was Like That Already |
 | Mild Panic | No Socks, No Service | The Goose Is Back |
-| Four Chords and a Parking Fine | Dad Found the Drums | Umbrella for One |
+| Four Chords and a Fine | Dad Found the Drums | Umbrella for One |
 | Tuesday Again | Out of Office | Small Boat, Big Piano |
 | The Cat Counted Us In | Ask Me After Soup | |
 
@@ -123,7 +128,7 @@ In this order, and then *Leftovers, Volume 1*, 2, 3 and so on.
 6. Live, Mostly
 7. Unplugged by Accident
 8. The Beige Album
-9. Greatest Hits and Also Kevin
+9. Greatest Hit, Singular
 10. Two Good Ones and Some Others
 11. Banned from the Library
 12. We Found the Bridge
@@ -145,13 +150,3 @@ In this order, and then *Leftovers, Volume 1*, 2, 3 and so on.
 | Write a hit | $150,000 | 10,000 |
 | Finish an album | $150,000 | 10,000 |
 | Finish 5 albums | $1,000,000 | 60,000 |
-
-**Least sure of:** *The Neighbors Clapped (Sarcastically)* is long for a small phone, and *Greatest Hits and Also Kevin* only works for somebody who has seen *Kevin (Give It Back)*.
-
-## Questions for the owner
-
-| Question | Suggested |
-|---|---|
-| Is a hit in 1 of 4 songs right for the best band? | Yes. It is 1 in 11 without Wim and the minigame |
-| Build this before city venues and tours? | Yes, because their numbers depend on it |
-| Any names to change? | |

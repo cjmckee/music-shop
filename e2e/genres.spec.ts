@@ -43,7 +43,7 @@ test('one tap sets up a genre that was found before, and says when it cannot', a
 });
 
 test('the band panel has room for a full setlist next to a genre', async ({ page }) => {
-  await start(page, s => { band(8, 6)(s); s.band!.genres = ['tuxedo']; arrange(s, lineup(s, GENRES.find(g => g.id == 'tuxedo')!)); s.band!.slots = 5; s.band!.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5 })); });
+  await start(page, s => { band(8, 6)(s); s.band!.genres = ['tuxedo']; arrange(s, lineup(s, GENRES.find(g => g.id == 'tuxedo')!)); s.band!.slots = 5; s.band!.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5, plays: 0 })); });
   await tab(page); await expect(page.locator('.genre')).toHaveText('Tuxedo Punk+30%'); expect(await page.locator('.band').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
   expect(await page.locator('#garage').evaluate(e => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(130);
   await page.locator('.genre').click(); const over = await page.locator('.style').evaluateAll(rows => rows.filter(r => r.scrollWidth > r.clientWidth || [...r.querySelectorAll('h3')].some(h => h.scrollWidth > h.clientWidth)).length); expect(over).toBe(0);

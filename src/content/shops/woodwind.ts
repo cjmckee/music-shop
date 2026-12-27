@@ -48,7 +48,7 @@ export const woodwind: Shop = {
     ],
     bad: ['That was a good hole. It is a bit offended.', 'It squeaks in tune now. I will take it.'],
   },
-  member: { id: 'wim', name: 'Wim', plays: 'recorder', skill: 2, charm: 4, line: 'Only plays Hot Cross Buns. It is devastating.', quirk: { songs: 1 }, quirkText: '+1 star for songs', look: { skin: '#f0b083', hair: '#f2b33d', style: 0, top: '#38c7c0', legs: '#5b3a4a' } },
+  member: { id: 'wim', name: 'Wim', plays: 'recorder', skill: 2, charm: 4, line: 'Only plays Hot Cross Buns. It is devastating.', quirk: { songs: 1 }, quirkText: 'An extra try for songs', look: { skin: '#f0b083', hair: '#f2b33d', style: 0, top: '#38c7c0', legs: '#5b3a4a' } },
   goals: [
   { text: 'Help 100 customers', hint: 'Tap a customer with a speech bubble, then pick what they are describing.', test: { kind: 'count', stat: 'helped', n: 100 }, cash: 10000, fame: 200 },
   { text: 'Buy 45 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 45 }, cash: 15000, fame: 250 },

@@ -102,10 +102,15 @@ export type BandTest =
   /** Anything for the garage. */
   | { kind: 'gear' }
   /** This many different genres played. */
-  | { kind: 'genres'; n: number };
+  | { kind: 'genres'; n: number }
+  /** A song with 5 stars. */
+  | { kind: 'hit' }
+  /** This many finished albums. */
+  | { kind: 'albums'; n: number };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
+const ALBUM = 'Old songs go on an album when a new one takes their place.';
 const RECORD = 'Tap the record to see which instruments go together.';
 export const BAND_GOALS: BandGoal[] = [
   { text: 'Play your first show', hint: 'Tap Play a show.', test: { kind: 'count', stat: 'shows' }, cash: 500, fame: 20 },
@@ -124,4 +129,7 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the town hall', hint: BETTER, test: { kind: 'venue', id: 'hall' }, cash: 150000, fame: 10000 },
   { text: 'Get 4 stars at the county fair', hint: BETTER, test: { kind: 'venue', id: 'fair' }, cash: 500000, fame: 30000 },
   { text: `Find all ${GENRES.length} genres`, hint: RECORD, test: { kind: 'genres', n: GENRES.length }, cash: 1000000, fame: 60000 },
+  { text: 'Write a hit', hint: 'Tap Write a song. A hit has 5 stars.', test: { kind: 'hit' }, cash: 150000, fame: 10000 },
+  { text: 'Finish an album', hint: ALBUM, test: { kind: 'albums', n: 1 }, cash: 150000, fame: 10000 },
+  { text: 'Finish 5 albums', hint: ALBUM, test: { kind: 'albums', n: 5 }, cash: 1000000, fame: 60000 },
 ];

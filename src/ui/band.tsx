@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
 import { GENRES, genrePay } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
@@ -9,11 +9,12 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, setlist, showTime, slotCost, sound, starsAt, starsNow, type NewSong, type ShowResult, type Try } from '../sim/band.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
+import { AlbumIcon } from './albums.tsx';
 import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
@@ -55,7 +56,7 @@ export function BandPanel() {
 function Setlist() {
   const b = state.band!, songs = setlist(b), cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
   return <div class="set"><div class="top"><h3>Setlist</h3><span class="soft" role="img" aria-label={`${songs.length} of ${b.slots} open slots filled`}>{songs.length} / {b.slots}</span></div>
-    {songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}
+    {songs.map(x => <div key={x.name} class={starsNow(x) >= HIT ? 'hit' : ''}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}
     {Array.from({ length: b.slots - songs.length }, (_, i) => <div key={i} class="free">Free slot</div>)}
     {cost != null && <div class="shut-slots"><button class="slot" disabled={state.cash < cost} aria-label={`Unlock song slot ${b.slots + 1}, ${money(cost)}`} onClick={() => game.openSlot()}><Lock /><span>Song slot {b.slots + 1}</span><b>{money(cost)}</b></button>
       {later > 0 && <span class="later" role="img" aria-label={`${later} more locked`}>{Array.from({ length: later }, (_, i) => <i key={i}><Lock /></i>)}</span>}</div>}</div>;
@@ -95,6 +96,7 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
   return <><h2 id="sheet-title">The band is back!</h2><div class="center"><Stars n={r.stars} size={44} /></div><div class="say">"{line}"<br /><small>{who}</small></div>
     <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
     {r.rush && <div class="row rush"><span>{r.rush.products.map(id => <Pic key={id} id={id} size={r.rush!.products.length > 2 ? 32 : 48} grade={gradeOfProduct(state, id)} />)}</span><div class="pay"><Pic id="coin" size={24} alt="Sales " />x{RUSH_SPEED} <Time s={r.rush.left} /></div></div>}
+    {r.tired.length > 0 && <div class="lines tired">{r.tired.map(x => <div key={x.name}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}</div>}
     {r.improved.length > 0 && <div class="row grew">{r.improved.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div>}
     {r.found && <div class="row fresh"><Pic id="record" /><div><h3>{r.found.name}</h3><Bonus share={genrePay(r.found)} /></div><b>New!</b></div>}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
@@ -102,9 +104,16 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }
 
+/** Who had a go at a song: everybody together, somebody with a try of their own, or the player. */
+export const TryPic = ({ by, id, size = 26 }: Pick<Try, 'by' | 'id'> & { size?: number }) => id ? <Portrait id={id} size={size + 8} /> : <Pic id={by == 'game' ? 'star' : 'note'} size={size} />;
+
 export function NewSongSheet({ song }: { song: NewSong }) {
-  return <><h2 id="sheet-title">{song.name}</h2><div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
-    <button class="btn wide" onClick={() => open(null)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
+  const best = song.tries.findIndex(t => t.stars == song.stars);
+  return <><div class="center">{song.stars >= HIT && <u class="stamp">It's a hit!</u>}<h2 id="sheet-title">{song.name}</h2></div>
+    {song.tries.length > 1 && <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{t.id ? MEMBERS[t.id]!.name : t.by == 'game' ? 'You' : 'The band'}</b><Stars n={t.stars} /></div>)}</div>}
+    <div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
+    {song.kept.length > 0 && <div class="row kept"><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" goes on an album" /><AlbumIcon /></div>}
+    <button class="btn wide stick" onClick={() => game.keepSong(song)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
 }
 
 /** An instrument somebody can hold, for screen readers. */

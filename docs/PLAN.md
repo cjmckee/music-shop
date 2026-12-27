@@ -114,9 +114,7 @@ Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes 8 minutes. It gets as many stars as the average skill on stage, plus one for playing the minigame well, up to 5. The best songs fill a setlist, which starts at one slot and grows to five.
-
-**Proposal:** luck in the stars, songs that wear out, hits and albums: [docs/songs/README.md](songs/README.md).
+Writing a song takes 8 minutes, and how good it gets is luck. Better bands have better odds, and playing the minigame well gives another try. The best songs fill a setlist, which starts at one slot and grows to five. Songs wear out as they are played, and old ones go on albums that add fame to every show: [docs/songs/README.md](songs/README.md).
 
 ### Shows
 
@@ -155,7 +153,7 @@ Each takes 20–45 seconds, can be played once per timer, and must work with the
 
 | Order | Minigame | How it plays | Reward |
 |---|---|---|---|
-| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | One extra star for hitting 6 notes in 10 |
+| 1 | **Songwriting** (built) | Tap falling notes in three lanes on the beat, with forgiving timing | Another try at the song for hitting 6 notes in 10 |
 | 2 | **Flea market** | Dig through a junk table, using clues to spot the treasure | A rare find |
 
 Songs are stored as note data from the start, so custom song playback can be added later without redoing them.
@@ -283,7 +281,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### Later
 
-A unique result for each genre, crafting, albums, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
+A unique result for each genre, crafting, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
 
 ## Shop look: Instrument Street
 

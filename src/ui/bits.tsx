@@ -18,9 +18,11 @@ export const Fame = ({ n }: { n: number }) => <span class="time" role="img" aria
 export const Bonus = ({ share }: { share: number }) => <span class="bonus" role="img" aria-label={`+${Math.round(share * 100)}% cash and fame`}><b>+{Math.round(share * 100)}%</b><Pic id="coin" size={20} /><i><FameIcon /></i></span>;
 /** Something that opens at a Fame Level the player has not reached. */
 export const NeedsLevel = ({ n }: { n: number }) => <span class="time"><FameIcon />Fame level {n}</span>;
+/** A share added to the fame of every show, for good. */
+export const FameShare = ({ share }: { share: number }) => <span class="share" role="img" aria-label={`+${Math.round(share * 100)}% fame`}>+{Math.round(share * 100)}%<FameIcon /></span>;
 export const FameGain = ({ n }: { n: number }) => <em class="time">+<Fame n={n} /></em>;
 
-export const Stars = ({ n, size = 18 }: { n: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
+export const Stars = ({ n, was = n, size = 18 }: { n: number; /** Stars it had when it was new. The lost ones are white. */ was?: number; size?: number }) => <span class="stars" role="img" aria-label={`${n} of 5 stars` + (was > n ? `, ${was} when it was new` : '')}>{Array.from({ length: 5 }, (_, i) => i >= n && i < was ? <span key={i} class="worn"><Pic id="star" size={size} /></span> : <Pic key={i} id="star" size={size} locked={i >= n} />)}</span>;
 export const CrowdSize = ({ n }: { n: number }) => <span class="crowd" role="img" aria-label={`Crowd of ${n}`}><img class="px" src={crowdUrl()} width={14} height={14} alt="" />{n < 1000 ? n : n / 1000 + 'k'}</span>;
 /** Below the name of every goal: what it pays, then how far along it is when there is something to count. */
 export const Gets = ({ cash, fame, have, need, done }: { cash: number; fame: number; have: number; need: number; done: boolean }) => <span class="gets"><b class="cash">{money(cash)}</b><b class="fame"><Fame n={fame} /></b>

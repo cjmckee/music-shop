@@ -7,7 +7,7 @@ import { SHOPS } from './shops.ts';
 export interface Quirk {
   /** Share added to the fame or cash of every show. */
   fame?: number; cash?: number;
-  /** Stars added to every new song. */
+  /** More tries at every new song. */
   songs?: number;
   /** The sales rush lasts this many times as long. */
   rush?: number;
@@ -54,12 +54,28 @@ export const SPOTS_FOR_SALE = [{ cost: 6000, level: 6 }, { cost: 30000, level: 7
 export const MAX_SPOTS = FIRST_SPOTS + SPOTS_FOR_SALE.length, MAX_SLOTS = 1 + SLOTS_FOR_SALE.length;
 
 export const SONG_SECONDS = 480;
+/**
+ * Chance in percent that one try at a song gets 1 to 5 stars, by the average skill on stage from 1 to MAX_SKILL. Between
+ * two whole numbers it is a mix of both rows. The band has one try, and Wim and the minigame add one each. The best counts.
+ */
+export const SONG_ODDS = [[55, 33, 10, 2, 0], [36, 37, 20, 6, 1], [21, 34, 29, 12, 4], [11, 27, 35, 19, 8], [6, 20, 36, 25, 13]];
+/** A song with this many stars is a hit. */
+export const HIT = 5;
+/** A song loses a star every this many shows it is played at, this many at most. One played that often goes on an album when it is replaced. */
+export const WEAR_SHOWS = 6, MAX_WEAR = 2;
 /** Every star in the setlist adds this many percent to Sound. */
 export const SONG_SOUND = 5;
 export const FIRST_SONG = 'The Fridge Hum';
+/** Short enough for the setlist on the smallest phone. When all have been used, they come back with a 2 behind them. */
 export const SONGS = [
   'Parking Ticket Ballad', 'Moist Handshake', 'My Cat Has a Lawyer', 'Two Left Sandals', 'Ode to a Broken Lift', 'Kevin (Give It Back)', 'Soup Weather', 'I Tuned It Yesterday',
   'Low Battery Love', 'The Wrong Bus', 'Nobody Asked, Brenda', 'Wet Sock Blues', 'Reply All', 'Eleven Spoons', 'That Was Not My Dog', 'Free Trial Heart',
+  'The Plumber Never Called', 'Slow Dance with a Trolley', 'Nine Percent Rain', 'Left on the Roof Rack', 'Who Ate the Setlist?', 'Goodnight, Photocopier', 'Allergic to June', 'One Glove',
+  'Terms and Conditions', 'The Duck Knows', 'Middle Seat', 'Lukewarm', 'My Other Van Also Broke', 'Password Needs a Number', 'Please Hold', 'Beige Alert',
+  'A Bee in the Tuba', 'Sorry About the Fence', 'Half a Sandwich', 'Waltz for a Lost Remote', 'Best Before Tuesday', 'Unexpected Item', 'Gary Has the Keys', 'Third Floor, No Lift',
+  'Laminated', 'You Again', 'Polite Applause', 'Crumbs', 'Drive Slowly, There Is Cake', 'Mostly Harmony', 'Everyone Forgot the Bridge', 'Ballad of the Spare Chair',
+  'It Was Like That Already', 'Mild Panic', 'No Socks, No Service', 'The Goose Is Back', 'Four Chords and a Fine', 'Dad Found the Drums', 'Umbrella for One', 'Tuesday Again',
+  'Out of Office', 'Small Boat, Big Piano', 'The Cat Counted Us In', 'Ask Me After Soup',
 ];
 
 /** What the band says about a new song with 1 to 5 stars. */

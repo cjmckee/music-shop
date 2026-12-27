@@ -1,6 +1,7 @@
 import {
-  BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, MAX_SKILL, MAX_SLOTS, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE,
+  BIG_CROWD, CHARM_FAME, FIRST_SONG, FIRST_SPOTS, FOUNDERS, HIT, MAX_SKILL, MAX_SLOTS, MAX_WEAR, MEMBERS, NAME_LENGTH, PRACTICE, PRACTICE_SECONDS, SLOTS_FOR_SALE, SONG_ODDS, SONG_SECONDS, SONG_SOUND, SONGS, SPOTS_FOR_SALE, WEAR_SHOWS,
 } from '../content/band.ts';
+import { ALBUM_FAME, ALBUM_SONGS, ALBUMS, LEFTOVERS } from '../content/albums.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
@@ -13,7 +14,7 @@ import { tell } from './board.ts';
 import { flyer } from './finds.ts';
 import { extraCost } from './rules.ts';
 import { arrive, welcome } from './roster.ts';
-import { fameLevel, type BandMember, type BandState, type State } from './state.ts';
+import { fameLevel, type BandMember, type BandState, type Song, type State } from './state.ts';
 
 // The band. Like the shop's actions, everything here returns whether it happened and changes nothing when it did not.
 // Nothing about the lineup can change between sending the band off and collecting the show.
@@ -27,8 +28,8 @@ export function formBand(s: State, typed: string): boolean {
   const name = cleanName(typed);
   if (!bandWaiting(s) || !name) return false;
   s.band = {
-    name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1 }], genres: [],
-    show: null, writing: null, gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0 },
+    name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1, plays: 0 }], kept: [], genres: [],
+    show: null, writing: null, gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
@@ -39,6 +40,8 @@ export function formBand(s: State, typed: string): boolean {
 export const onStage = (b: BandState) => b.members.filter(m => m.stage);
 export const onSofa = (b: BandState) => b.members.filter(m => !m.stage);
 export const setlist = (b: BandState) => b.songs.slice(0, b.slots);
+/** Stars a song has left. The last one never goes. */
+export const starsNow = (x: Song) => Math.max(1, x.stars - Math.min(MAX_WEAR, Math.floor(x.plays / WEAR_SHOWS)));
 /** The shop someone belongs to, which sells everything they can play. */
 const shopOf = (id: string) => DEPARTMENTS.findIndex(d => d.products.some(p => p.id == MEMBERS[id]!.plays));
 export const canPlay = (id: string, product: string) => DEPARTMENTS[shopOf(id)]!.products.some(p => p.id == product);
@@ -49,7 +52,7 @@ export const memberSound = (m: BandMember) => m.skill + (m.grade == FOUND ? RARI
 export function sound(b: BandState, crowd = 0): number {
   const on = onStage(b);
   const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
-  const stars = setlist(b).reduce((n, x) => n + x.stars, 0);
+  const stars = setlist(b).reduce((n, x) => n + starsNow(x), 0);
   // whole numbers until the end, so rounding down is exact
   return AMP_SOUND * b.gear.amps + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
 }
@@ -65,7 +68,7 @@ export function playing(b: BandState): Genre | null {
 /** What a show with this many stars pays, with the genre, and the charm and quirks of whoever is on stage. */
 export function reward(b: BandState, v: Venue, stars: number): { cash: number; fame: number } {
   const on = onStage(b).map(m => MEMBERS[m.id]!), g = playing(b), k = (1 + STAR_BONUS * (stars - 1)) * (1 + (g ? genrePay(g) : 0)), add = (f: (m: typeof on[number]) => number) => on.reduce((n, m) => n + f(m), 0);
-  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0))) * (1 + POSTER_FAME * b.gear.posters)) };
+  return { cash: Math.round(v.cash * k * (1 + add(m => m.quirk.cash ?? 0))), fame: Math.round(v.fame * k * (1 + add(m => m.charm * CHARM_FAME + (m.quirk.fame ?? 0))) * (1 + POSTER_FAME * b.gear.posters) * (1 + albumFame(b))) };
 }
 
 // ---- Shows ----
@@ -76,11 +79,11 @@ export function play(s: State, venue: string): boolean {
   const b = s.band, i = VENUES.findIndex(v => v.id == venue), v = VENUES[i];
   if (!b || !v || i >= b.venues || b.show) return false;
   const total = showTime(b, v);
-  b.show = { venue, stars: starsAt(b, v), total, left: total };
+  b.show = { venue, stars: starsAt(b, v), songs: setlist(b).map(x => x.name), total, left: total };
   return true;
 }
 
-export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null }
+export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null; /** Songs that lost a star, as they are now. */ tired: Song[] }
 
 /** Everything a show brings is given here, so nothing is missed while away. */
 export function collectShow(s: State): ShowResult | null {
@@ -97,15 +100,15 @@ export function collectShow(s: State): ShowResult | null {
   if (stars >= RUSH_STARS) b.rush = rush = { products: [...new Set(on.map(m => m.product))], left: RUSH_SECONDS * on.reduce((n, m) => n * (MEMBERS[m.id]!.quirk.rush ?? 1), 1) };
   let opened: Venue | null = null;
   if (stars >= OPENS_NEXT && VENUES.indexOf(venue) == b.venues - 1 && VENUES[b.venues]) opened = VENUES[b.venues++]!;
-  s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; if (found) b.genres.push(found.id);
+  s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; const tired = wear(b, show.songs); if (found) b.genres.push(found.id);
   tell(s, { on: 'show', venue: venue.id, stars, genre: genre?.id ?? null, stage: on });
-  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found, flyer: flyer(s, venue.id, stars) };
+  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, found, flyer: flyer(s, venue.id, stars), tired };
 }
 
 // ---- Songs ----
 
 /** Best first. No more are kept than the longest setlist can hold. */
-export const sortSongs = (songs: BandState['songs']) => [...songs].sort((a, b) => b.stars - a.stars).slice(0, MAX_SLOTS);
+export const sortSongs = (songs: Song[], most = MAX_SLOTS) => [...songs].sort((a, b) => starsNow(b) - starsNow(a)).slice(0, most);
 
 export function write(s: State): boolean {
   if (!s.band || s.band.writing) return false;
@@ -113,26 +116,58 @@ export function write(s: State): boolean {
   return true;
 }
 
-export interface NewSong { name: string; stars: number; /** Good enough for the setlist. */ made: boolean }
-
-/**
- * A song is as good as the people on stage: their average skill, rounded down. Playing the minigame well adds a star.
- * No luck, so new members write poor songs and better ones come with practice.
- */
-export function songStars(b: BandState, played: boolean): number {
-  const on = onStage(b), skill = Math.floor(on.reduce((n, m) => n + m.skill, 0) / on.length);
-  return Math.min(5, skill + on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.songs ?? 0), 0) + (played ? 1 : 0));
+/** One more show for everything they played. Returns what lost a star. Songs written while they were away are still new. */
+function wear(b: BandState, played: string[]): Song[] {
+  const tired = b.songs.filter(x => { if (!played.includes(x.name)) return false; const before = starsNow(x); x.plays++; return starsNow(x) < before; });
+  b.songs = sortSongs(b.songs); return tired.map(x => ({ ...x }));
 }
 
+/** Who had a go at a song, and how good it was. */
+export interface Try { by: 'band' | 'member' | 'game'; id?: string; stars: number }
+export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; /** Good enough for the setlist. */ made: boolean; /** Old songs that went on an album to make room. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+
+export const stageSkill = (b: BandState) => { const on = onStage(b); return on.reduce((n, m) => n + m.skill, 0) / on.length; };
+/** Everybody on stage who brings a try of their own. */
+export const helpers = (b: BandState) => onStage(b).filter(m => MEMBERS[m.id]!.quirk.songs);
+/** One try. The better the people on stage, the better the odds. */
+function attempt(skill: number, rnd: () => number): number {
+  const low = Math.floor(skill), odds = SONG_ODDS[Math.min(MAX_SKILL, low + (rnd() < skill - low ? 1 : 0)) - 1]!;
+  let left = rnd() * 100, stars = 1; for (const chance of odds.slice(0, -1)) { if (left < chance) break; left -= chance; stars++; }
+  return stars;
+}
 /** played: the minigame went well. */
+export function songTries(b: BandState, played: boolean, rnd: () => number): Try[] {
+  const who: Omit<Try, 'stars'>[] = [{ by: 'band' }, ...helpers(b).flatMap(m => Array.from({ length: MEMBERS[m.id]!.quirk.songs! }, () => ({ by: 'member' as const, id: m.id }))), ...(played ? [{ by: 'game' as const }] : [])];
+  return who.map(x => ({ ...x, stars: attempt(stageSkill(b), rnd) }));
+}
+
+/** A name that is not in use and not on an album. */
+function newName(b: BandState, rnd: () => number): string {
+  const used = new Set([...b.songs, ...b.kept].map(x => x.name));
+  for (let part = 1; ; part++) { const free = SONGS.map(n => part > 1 ? `${n} ${part}` : n).filter(n => !used.has(n)); if (free.length) return free[Math.floor(rnd() * free.length)]!; }
+}
+
 export function collectSong(s: State, rnd: () => number, played: boolean): NewSong | null {
   const b = s.band;
   if (!b?.writing || b.writing.left > 0) return null;
-  const names = SONGS.filter(n => !b.songs.some(x => x.name == n)), song = { name: names[Math.floor(rnd() * names.length)]!, stars: songStars(b, played) };
+  const tries = songTries(b, played, rnd), song: Song = { name: newName(b, rnd), stars: Math.max(...tries.map(t => t.stars)), plays: 0 };
   // on a tie the newer one goes first, so new songs get heard
-  b.songs = sortSongs([song, ...b.songs]); b.writing = null; b.stats.songs++; tell(s, { on: 'song', stars: song.stars });
-  return { ...song, made: setlist(b).includes(song) };
+  const all = sortSongs([song, ...b.songs], MAX_SLOTS + 1), old = (x: Song, i: number) => i >= b.slots && x.plays >= WEAR_SHOWS, kept = all.filter(old).map(({ name, stars }) => ({ name, stars })), before = albums(b).length;
+  b.songs = sortSongs(all.filter((x, i) => !old(x, i))); b.kept.push(...kept); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
+  tell(s, { on: 'song', stars: song.stars });
+  return { name: song.name, stars: song.stars, tries, made: setlist(b).includes(song), kept, album: albums(b)[before] ?? null };
 }
+
+// ---- Albums ----
+
+export interface Album { /** Its place in the row, from 0. */ at: number; name: string; songs: BandState['kept']; /** Their average, as when they were new. */ stars: number }
+const albumName = (i: number) => ALBUMS[i]?.name ?? LEFTOVERS(i - ALBUMS.length + 1);
+/** Every finished one. */
+export const albums = (b: BandState): Album[] => Array.from({ length: Math.floor(b.kept.length / ALBUM_SONGS) }, (_, at) => { const songs = b.kept.slice(at * ALBUM_SONGS, (at + 1) * ALBUM_SONGS); return { at, name: albumName(at), songs, stars: Math.round(songs.reduce((n, x) => n + x.stars, 0) / ALBUM_SONGS) }; });
+/** The one that is filling up, with how many songs it has. */
+export const nextAlbum = (b: BandState) => { const at = Math.floor(b.kept.length / ALBUM_SONGS); return { at, name: albumName(at), have: b.kept.length % ALBUM_SONGS }; };
+/** Share added to the fame of every show. */
+export const albumFame = (b: BandState) => ALBUM_FAME * albums(b).reduce((n, a) => n + a.stars, 0);
 
 export const slotCost = (b: BandState): number | null => SLOTS_FOR_SALE[b.slots - 1] ?? null;
 export function openSlot(s: State): boolean {

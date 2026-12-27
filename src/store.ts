@@ -5,7 +5,7 @@ import type { VisitorId } from './content/visitors.ts';
 import type { Actor } from './scene/crowd.ts';
 import type { Find, Table } from './content/finds.ts';
 import type { AwayReport } from './sim/advance.ts';
-import type { NewSong, ShowResult } from './sim/band.ts';
+import type { Album, NewSong, ShowResult } from './sim/band.ts';
 import { boardOpen } from './sim/board.ts';
 import { marketKnown, type Dig } from './sim/finds.ts';
 import type { Request } from './sim/requests.ts';
@@ -48,6 +48,8 @@ export type Sheet =
   | { kind: 'asked'; actor: Actor; id: string }
   | { kind: 'jam' }
   | { kind: 'song'; song: NewSong }
+  /** fresh: it was finished a moment ago. */
+  | { kind: 'album'; album: Album; fresh?: boolean }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' }
   /** How to get the icon on an iPhone. */
@@ -61,8 +63,8 @@ const SAVE_KEY = 'music-shop-save', SETTINGS_KEY = 'music-shop-settings';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
-/** More pages can join these two in the switcher. */
-export type Page = 'goals' | 'finds';
+/** The pages of the Book. */
+export type Page = 'goals' | 'finds' | 'albums';
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
@@ -113,10 +115,10 @@ export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind =
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
-/** The Book comes with the goals page, or a flyer before that. */
-export const hasBook = () => !!state.band && (boardOpen(state) || marketKnown(state));
-/** There is nothing to switch to before the first find. */
-export const hasPages = () => state.finds.owned.length > 0;
+/** The Book comes with the goals page, or a flyer or an old song before that. */
+export const hasBook = () => !!state.band && (boardOpen(state) || marketKnown(state) || state.band.kept.length > 0);
+/** The goals, and once there is something in them the collection and the albums. */
+export const pages = (): Page[] => ['goals', ...(state.finds.owned.length ? ['finds' as const] : []), ...(state.band?.kept.length ? ['albums' as const] : [])];
 export const onBook = () => ui.tab == 'book' && hasBook();
 export const onStreet = () => !onBand() && !onBook();
 /** The Book always opens on the goals. */

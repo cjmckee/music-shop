@@ -9,6 +9,7 @@ import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { marketCalls } from '../scene/street.ts';
 import { AskedSheet, bookCalls, BookPanel, NoteSheet } from './board.tsx';
+import { AlbumSheet } from './albums.tsx';
 import { DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
@@ -81,6 +82,7 @@ function Content({ s }: { s: Sheet }) {
     case 'asked': return <AskedSheet actor={s.actor} id={s.id} />;
     case 'jam': return <JamSheet />;
     case 'song': return <NewSongSheet song={s.song} />;
+    case 'album': return <AlbumSheet album={s.album} fresh={s.fresh} />;
     case 'away': return <AwaySheet report={s.report} />;
     case 'settings': return <SettingsSheet />;
     case 'home': return <HomeSheet />;

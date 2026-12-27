@@ -40,7 +40,7 @@ function share() {
   const { c, g, w, h } = canvas(1200, 630, 2), cam = -116, s = newGame(0);
   s.fame = 5_000_000; s.kiosk = { snacks: 3, benches: 3, lamps: 2 };
   s.depts = DEPARTMENTS.map(d => { const x = newDept(d.id, 0); x.staff = 3; x.shelves.forEach(sh => { sh.open = true; sh.stock = 90; }); return x; });
-  s.band = { name: 'x', members: ['dot', 'moe', 'gus', 'wim'].map(id => arrive(id, true)), spots: 4, slots: 1, venues: 1, songs: [], genres: [], show: null, writing: null, gear: { bus: 0, amps: 0, posters: 0 }, rush: null, goal: 0, stats: { shows: 1, songs: 0, gifts: 0 } };
+  s.band = { name: 'x', members: ['dot', 'moe', 'gus', 'wim'].map(id => arrive(id, true)), spots: 4, slots: 1, venues: 1, songs: [], kept: [], genres: [], show: null, writing: null, gear: { bus: 0, amps: 0, posters: 0 }, rush: null, goal: 0, stats: { shows: 1, songs: 0, gifts: 0, hits: 0 } };
   // the same people every time
   const random = Math.random; let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const crowd = new Crowd(false, DEPARTMENTS.length, 9);

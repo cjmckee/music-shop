@@ -4,7 +4,7 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export interface ShelfState {
   open: boolean;
@@ -55,6 +55,9 @@ export interface Note { kind: string | null; of: string; have: number }
 export interface Gap { left: number; was: string | null }
 export interface BoardState { notes: (Note | Gap)[]; request: Note | null; /** The request of whoever is waiting on the street for an answer. */ caller: string | null; /** Seconds until somebody comes with one. */ next: number; /** Requests that have been here, so that the others come first. */ met: string[] }
 
+/** stars: when it was new. plays: shows it has been played at, which wear it out. */
+export interface Song { name: string; stars: number; plays: number }
+
 export interface BandState {
   name: string;
   /** In order: on the rug from left to right, or on the sofa. */
@@ -63,12 +66,14 @@ export interface BandState {
   spots: number;
   slots: number;
   venues: number;
-  /** The best ones written so far, best first. The first few are the setlist. */
-  songs: { name: string; stars: number }[];
+  /** The best ones there are now, best first. The first few are the setlist. */
+  songs: Song[];
+  /** Old songs in the order they were replaced. Every five of them are an album. */
+  kept: Pick<Song, 'name' | 'stars'>[];
   /** Genres played so far, by id. The player only knows the names of these. */
   genres: string[];
-  /** Stars are settled when they leave. Everything is paid on collecting. */
-  show: (Timer & { venue: string; stars: number }) | null;
+  /** Stars are settled when they leave. Everything is paid on collecting. songs: the names of those they left with. */
+  show: (Timer & { venue: string; stars: number; songs: string[] }) | null;
   writing: Timer | null;
   /** Levels of what was bought for the garage. */
   gear: Record<GearId, number>;
@@ -76,7 +81,7 @@ export interface BandState {
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */
   goal: number;
-  stats: { shows: number; songs: number; gifts: number };
+  stats: { shows: number; songs: number; gifts: number; /** Songs with 5 stars. */ hits: number };
 }
 
 export interface State {

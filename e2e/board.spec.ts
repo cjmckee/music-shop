@@ -8,7 +8,7 @@ import { expect, saved, start, tapStreet, test } from './play.ts';
 /** Some shops with full shelves, and a band. The board holds what the test puts there. */
 const shops = (n: number) => (s: State) => {
   s.fame = 9000; s.cash = 30_000; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.text == 'Raise 3 instruments to Pro'); s.depts.push(...DEPARTMENTS.slice(1, n).map(d => newDept(d.id, 8))); s.depts.forEach(d => d.shelves.forEach(x => { x.open = true; x.stock = 200; x.grade = 1; }));
-  formBand(s, 'Test'); const b = s.band!; b.spots = 3; b.venues = 3; b.stats.shows = 1; b.goal = 5; b.songs = [{ name: 'Soup Weather', stars: 4 }]; arrange(s, lineup(s, null)); s.board.next = 1e5; s.board.notes = [{ kind: 'venue', of: 'yard', have: 0 }, { kind: 'sell', of: 'tuba', have: 5 }, { left: 5000, was: 'few' }];
+  formBand(s, 'Test'); const b = s.band!; b.spots = 3; b.venues = 3; b.stats.shows = 1; b.goal = 5; b.songs = [{ name: 'Soup Weather', stars: 4, plays: 0 }]; arrange(s, lineup(s, null)); s.board.next = 1e5; s.board.notes = [{ kind: 'venue', of: 'yard', have: 0 }, { kind: 'sell', of: 'tuba', have: 5 }, { left: 5000, was: 'few' }];
 };
 const tab = (page: Page, name: string) => page.locator('#tabs button', { hasText: name }).click();
 const fits = async (page: Page) => expect(await page.locator('#sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);

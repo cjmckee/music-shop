@@ -33,7 +33,7 @@ const band = (plays: string[], spots: number): State => {
   const s = newGame(0); s.fame = 2_400_000; s.depts = DEPARTMENTS.slice(0, 7).map(d => { const x = newDept(d.id, 9); x.shelves.forEach(sh => { sh.open = true; }); return x; });
   const who = ['dot', 'moe', 'gus', 'wim', 'cosima', 'vee', 'fergus'], on = ['cosima', 'gus', 'vee', 'fergus', 'dot'].slice(0, spots);
   const all = who.map(id => { const m = { ...arrive(id, on.includes(id)), grade: 3, skill: 5 }, mine = DEPARTMENTS.find(d => d.products.some(p => p.id == m.product))!; m.product = plays.find(p => mine.products.some(x => x.id == p)) ?? m.product; return m; });
-  s.band = { name: 'Slightly Flat', members: all, spots, slots: 3, venues: 6, genres: [], songs: SONGS.map(([name, stars]) => ({ name, stars })), show: null, writing: null, gear: { bus: 2, amps: 4, posters: 2 }, rush: null, goal: 9, stats: { shows: 30, songs: 12, gifts: 9 } };
+  s.band = { name: 'Slightly Flat', members: all, spots, slots: 3, venues: 6, genres: [], kept: [], songs: SONGS.map(([name, stars]) => ({ name, stars, plays: 0 })), show: null, writing: null, gear: { bus: 2, amps: 4, posters: 2 }, rush: null, goal: 9, stats: { shows: 30, songs: 12, gifts: 9, hits: 0 } };
   return s;
 };
 const garage = (plays: string[]) => (c: HTMLCanvasElement) => new Garage(c, { member() {}, spot() {}, box() {}, sofa() {}, gear() {} }).draw(band(plays, 5));

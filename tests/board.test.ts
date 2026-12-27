@@ -14,7 +14,7 @@ import { newDept, newGame, type Note, type State } from '../src/sim/state.ts';
 /** Some shops with everything on the shelves, and a band that has been around. */
 function open(shops: number, skill = 4, venues = shops): State {
   const s = newGame(0); s.fame = 1e6; s.cash = 1e6; s.depts.push(...DEPARTMENTS.slice(1, shops).map(d => newDept(d.id, 8))); s.depts.forEach(d => d.shelves.forEach(x => { x.open = true; x.stock = 200; x.grade = 3; }));
-  formBand(s, 'Test'); const b = s.band!; b.venues = Math.min(8, venues); b.spots = Math.min(6, shops); b.slots = 5; b.gear.amps = skill; b.songs = ['A', 'B', 'C', 'D', 'E'].map(name => ({ name, stars: skill })); b.members.forEach(m => { m.skill = skill; }); arrange(s, lineup(s, null)); return s;
+  formBand(s, 'Test'); const b = s.band!; b.venues = Math.min(8, venues); b.spots = Math.min(6, shops); b.slots = 5; b.gear.amps = skill; b.songs = ['A', 'B', 'C', 'D', 'E'].map(name => ({ name, stars: skill, plays: 0 })); b.members.forEach(m => { m.skill = skill; }); arrange(s, lineup(s, null)); return s;
 }
 const kinds = (s: State) => s.board.notes.map(n => isGap(n) ? null : n.kind), put = (s: State, kind: Kind, of = '') => { const n: Note = { kind, of, have: 0 }; s.board.notes[0] = n; return n; };
 const show = { on: 'show' as const, venue: 'bar', stars: 4, genre: null, stage: [] };

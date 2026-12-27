@@ -74,7 +74,7 @@ test('a first show can be sent and collected', async ({ page }) => {
 });
 
 test('a show finishes while the game is closed, and the star over the garage can be tapped', async ({ page }) => {
-  await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 4, total: 300, left: 280 }; s.seen -= 10 * 60_000; });
+  await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 4, songs: [], total: 300, left: 280 }; s.seen -= 10 * 60_000; });
   await page.getByRole('button', { name: 'Open the shop' }).click();
   await page.mouse.move(150, 200);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(-400, 0);
@@ -180,8 +180,8 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
     const pads = [...document.querySelectorAll<HTMLElement>('.pads button')];
     const id = setInterval(() => { if (!document.querySelector('#jam')) return clearInterval(id); for (const i of [0, 1, 2]) if (how == 'touch') pads[i]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); else dispatchEvent(new KeyboardEvent('keydown', { key: String(i + 1) })); }, 120);
   }, how);
-  // Dot and Moe write a 1-star song, and the game adds one
-  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', how == 'nothing' ? '1 of 5 stars' : '2 of 5 stars', { timeout: 30_000 });
+  // with this luck every try gets 1 star, and playing well brings a second one
+  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '1 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.drafts>div')).toHaveCount(how == 'nothing' ? 0 : 2);
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await page.getByRole('button', { name: /^Unlock song slot/ }).click();
   await expect(page.locator('.set .stars')).toHaveCount(2);
