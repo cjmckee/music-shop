@@ -119,7 +119,10 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .stars{display:inline-flex;gap:2px;vertical-align:middle}
 .set{display:grid;gap:5px;padding:8px 10px;border-radius:12px;background:var(--tint)}
 .set div{display:flex;justify-content:space-between;align-items:center}
-.slot{min-height:44px;padding:0 16px;border:2px dashed #8d88a5;border-radius:10px;font:400 21px/1 var(--px);color:var(--soft)}
+.set .free{justify-content:center;min-height:24px;border:2px dashed #8d88a5;border-radius:8px;font:400 19px/1 var(--px);color:var(--soft)}
+.set .shut-slots{gap:6px;margin-top:2px}.set svg{flex:none}
+.slot{display:flex;align-items:center;gap:8px;flex:1;min-height:44px;padding:0 12px;border:3px solid #8d88a5;border-radius:10px;font:400 21px/1 var(--px);color:var(--soft);text-align:left}.slot span{flex:1}.slot b{font-weight:400}
+.later{display:flex;gap:4px;color:#8d88a5}.later i{display:grid;place-items:center;width:28px;height:34px;border-radius:8px;background:#0000001a}
 .two .btn{min-height:56px}
 .picks.duo{grid-template-columns:1fr 1fr}.pick.still{background:var(--tint)}
 .pick b{font:400 21px/1 var(--px)}
@@ -145,7 +148,7 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .picks.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.picks.four b{font-size:18px}.picks.four .pips u{width:9px}.pick b{white-space:nowrap}
 .pick.good:disabled,.pick:disabled:not(.good,.bad,.was,.off){background:#e9e6f1}.pick.now{cursor:default}
 #jam{width:100%;height:min(38vh,300px);border:3px solid var(--line);border-radius:12px;background:#241a44}
-.slot:not(:disabled){color:var(--ink);background:#fff}
+.slot:not(:disabled){color:var(--ink);background:#fff;border-color:var(--line)}
 .pads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pads button{height:72px;border:3px solid var(--line);border-radius:12px;font:400 27px/1 var(--px);color:var(--ink);box-shadow:inset 0 -6px 0 #0003;touch-action:none;user-select:none;-webkit-user-select:none}
 .pads button:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 #0003}
@@ -162,8 +165,8 @@ input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;bord
 .bonus{display:inline-flex;align-items:center;gap:5px}.bonus b{font:400 23px/1 var(--px);color:var(--ink)}.bonus i{display:grid;color:var(--fame)}.bonus svg{width:17px;height:17px}
 .plays{display:grid;grid-template-columns:30px 30px;gap:2px;place-content:center;width:62px;min-height:62px}
 .genre>span:not(.bonus),.soft{font:400 21px/1 var(--px);color:var(--soft)}.plays .out{opacity:.35}
-/* the smallest phones: a full setlist still fits under the record */
-@media(max-height:620px){.band{gap:4px;padding:5px 12px 6px}.band .btn{min-height:46px}.set{gap:2px;padding-block:4px}.set .top:not(:has(.slot)){display:none}.slot{position:relative;min-height:34px}.slot:after{content:'';position:absolute;inset:-5px 0}}
+/* the smallest phones: every song slot still fits under the record, without the heading once three are open */
+@media(max-height:620px){.band{gap:4px;padding:5px 12px 6px}.band .btn{min-height:46px}.set{gap:2px;padding-block:4px}.set:has(>:nth-child(5)) .top{display:none}.set .shut-slots{margin-top:0}.set .free{min-height:0;height:21px}.slot{position:relative;min-height:32px}.later i{height:30px}.slot:after{content:'';position:absolute;inset:-5px 0}}
 /* repairs */
 .job{position:relative;height:150px;display:grid;place-items:center;background:var(--tint);border-radius:12px;overflow:hidden}
 .job .pop{animation:burst .3s}@keyframes burst{40%{transform:scale(1.25) rotate(6deg)}}

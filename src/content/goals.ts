@@ -36,7 +36,7 @@ export interface Goal {
   fame: number;
 }
 
-const FLYER = 'The band brings home a flyer from shows with 4 or 5 stars.';
+const FLYER = 'Get 4 or 5 stars at the coffee shop or anywhere bigger, and the band brings home a flyer.';
 const HELP = 'Tap a customer with a speech bubble, then pick what they are describing.';
 
 // Saves remember a goal by its position. Add new ones at the end, or shift old saves in src/sim/save.ts.

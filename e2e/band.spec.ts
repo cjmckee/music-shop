@@ -128,6 +128,29 @@ test('a better instrument changes Sound and the shelf, but not during a show', a
   await expect(page.getByRole('button', { name: 'Dot', exact: true })).toHaveCount(0);
 });
 
+test('a tap on the garage door presses nothing in the Band tab that opens under the finger', async ({ page }) => {
+  await start(page, s => { named(s); s.cash = 100_000; s.band!.goal = 99; });
+  // from the bottom of the door to the top, so the finger is over the setlist, the big buttons, the record and the garage
+  for (const up of [2, 8, 15, 22, 30, 40, 50, 60]) {
+    await page.locator('#street').hover(); await page.mouse.wheel(-2000, 0); await page.waitForTimeout(150);
+    await tapStreet(page, -60, up, 'left');
+    await expect(page.locator('#tabs .on')).toHaveText('Band'); await page.waitForTimeout(100); await expect(page.locator('#sheet')).toHaveCount(0);
+    await tab(page, 'Shop');
+  }
+  const { cash, band } = await saved(page); expect([band!.slots, band!.writing]).toEqual([1, null]); expect(cash).toBeGreaterThanOrEqual(100_000);
+});
+
+test('the setlist shows which slots are filled, free and locked, and always fits', async ({ page }) => {
+  await start(page, s => { named(s); s.cash = 1e6; });
+  await tab(page, 'Band'); const locked = page.locator('.later i'), free = page.locator('.free'), fits = async () => expect(await page.locator('.band').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await expect(page.locator('.set .stars')).toHaveCount(1); await expect(page.getByRole('heading', { name: 'Setlist' })).toBeVisible();
+  for (const [i, cost] of ['$4,000', '$15,000', '$150k', '$600k'].entries()) {
+    await expect(free).toHaveCount(i); await expect(locked).toHaveCount(3 - i); await fits();
+    await page.getByRole('button', { name: `Unlock song slot ${i + 2}, ${cost}` }).click();
+  }
+  await expect(free).toHaveCount(4); await expect(page.locator('.slot')).toHaveCount(0); await fits();
+});
+
 test('people rest on the sofa and swap places by tapping the garage', async ({ page }) => {
   await start(page, s => { named(s); s.depts.push(newDept('brass', 8)); welcome(s); });
   await tab(page, 'Band');
@@ -160,9 +183,9 @@ for (const how of ['touch', 'keyboard', 'nothing'] as const) test(`the songwriti
   // Dot and Moe write a 1-star song, and the game adds one
   await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', how == 'nothing' ? '1 of 5 stars' : '2 of 5 stars', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
-  await page.getByRole('button', { name: /^Room for another song/ }).click();
+  await page.getByRole('button', { name: /^Unlock song slot/ }).click();
   await expect(page.locator('.set .stars')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: /^Room for another song/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Unlock song slot/ })).toBeDisabled();
 });
 
 test('a new shop brings its musician, who then wants a stage spot', async ({ page }) => {

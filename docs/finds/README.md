@@ -4,7 +4,7 @@
 
 ## In short
 
-- **A show with 4 or 5 stars brings home a flyer,** and the **flea market** comes to town, past the kiosk. The player pays for the table and digs until they find something. Then the market leaves.
+- **A show with 4 or 5 stars, at the Coffee shop or anywhere bigger, brings home a flyer,** and the **flea market** comes to town, past the kiosk. The player pays for the table and digs until they find something. Then the market leaves.
 - **Where the band played decides which table comes,** and each table holds one rarity.
 - There are **24 finds, one for each instrument**, each with a name, a story and a look of its own.
 - A find goes to **its shop's musician** for more Sound, or into **its shop's window** for more sales.

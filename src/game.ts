@@ -184,7 +184,7 @@ export const game = {
   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
   give(id: string, product: string, grade: number) { retune(() => band.give(state, id, product, grade, held())); },
-  tapMarket() { sfx.tap(); if (finds.inTown(state)) open({ kind: 'market' }); else toast('The flea market has moved on. A good show brings it back.'); },
+  tapMarket() { sfx.tap(); if (finds.inTown(state)) open({ kind: 'market' }); else toast('The flea market has moved on. 4 stars at the coffee shop or anywhere bigger bring it back.'); },
   dig() {
     const table = finds.inTown(state); if (!table || !(state.finds.paid || finds.payTable(state))) return;
     // no two alike next to each other

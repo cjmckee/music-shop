@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { BAND_NAMES, FOUNDERS, MEMBERS, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { GEAR } from '../content/extras.ts';
 import { GENRES, genrePay } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
@@ -14,7 +14,7 @@ import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { fameLevel, type BandMember } from '../sim/state.ts';
 import { open, state } from '../store.ts';
-import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
@@ -36,7 +36,7 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing } = b, slot = slotCost(b), genre = playing(b);
+  const b = state.band!, { show, writing } = b, genre = playing(b);
   return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
     <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>
     <div class="two">
@@ -47,8 +47,18 @@ export function BandPanel() {
         : writing.left ? <button class="btn" disabled aria-label={`Writing a song, ${duration(writing.left)}`}><Pic id="note" size={24} /><small><Time s={writing.left} /></small></button>
           : <button class="btn gold" onClick={() => open({ kind: 'jam' })}>Finish the song</button>}
     </div>
-    <div class="set"><div class="top"><h3>Setlist</h3>{slot != null && <button class="slot" disabled={state.cash < slot} aria-label={`Room for another song, ${money(slot)}`} onClick={() => game.openSlot()}>+ {money(slot)}</button>}</div>{setlist(b).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div>
+    <Setlist />
   </section>;
+}
+
+/** Every slot there is: with a song, waiting for one, for sale, or locked until the one before it is bought. */
+function Setlist() {
+  const b = state.band!, songs = setlist(b), cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
+  return <div class="set"><div class="top"><h3>Setlist</h3><span class="soft" role="img" aria-label={`${songs.length} of ${b.slots} open slots filled`}>{songs.length} / {b.slots}</span></div>
+    {songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}
+    {Array.from({ length: b.slots - songs.length }, (_, i) => <div key={i} class="free">Free slot</div>)}
+    {cost != null && <div class="shut-slots"><button class="slot" disabled={state.cash < cost} aria-label={`Unlock song slot ${b.slots + 1}, ${money(cost)}`} onClick={() => game.openSlot()}><Lock /><span>Song slot {b.slots + 1}</span><b>{money(cost)}</b></button>
+      {later > 0 && <span class="later" role="img" aria-label={`${later} more locked`}>{Array.from({ length: later }, (_, i) => <i key={i}><Lock /></i>)}</span>}</div>}</div>;
 }
 
 export function GearSheet() {

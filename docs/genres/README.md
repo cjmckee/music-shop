@@ -84,7 +84,7 @@ Minutes played, the middle of five runs: before genres, and with them built. The
 - **An instrument that is out of stock** is faded in the list, so it is clear why *Set up* is grey.
 - **Goals for the band:** *Find a genre* after the backyard party, *Find 5 genres* after the music club, and *Find all 14 genres* at the end. The second was planned after the corner bar, but with three shops there are only five to find.
 - **Save version 13** has the genres played so far, and moves the band's goal along for the new ones.
-- **On phones under 620 pixels tall** the band's panel is tighter, and the *Setlist* heading goes away once every slot is bought, so five songs still fit.
+- **On phones under 620 pixels tall** the band's panel is tighter, and the *Setlist* heading goes away once three slots are open, so all of them still fit.
 
 **Adding a genre** is adding an entry to the list. The tests check it: one instrument from a shop, never only favorites, and the newest shop's instrument last, because that is the hint.
 

@@ -98,12 +98,7 @@ function SheetFrame({ s }: { s: Sheet }) {
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
-    // a click only counts on the button where the finger went down. Panels open, and jobs finish, as a finger lifts,
-    // and the click that follows would otherwise press whatever has just appeared underneath, or close the panel
-    const own = (t: EventTarget | null) => (t as Element | null)?.closest?.('button,input,textarea,#shade') ?? null; let down: Element | null = null;
-    const press = (e: PointerEvent) => { down = own(e.target); }, ghost = (e: MouseEvent) => { const on = own(e.target); if (e.detail && on && on != down) { e.stopPropagation(); e.preventDefault(); } };
-    addEventListener('pointerdown', press, true); addEventListener('click', ghost, true);
-    addEventListener('keydown', key); return () => { removeEventListener('pointerdown', press, true); removeEventListener('click', ghost, true); removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
+    addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);
   return <><div id="shade" onClick={() => open(null)} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }

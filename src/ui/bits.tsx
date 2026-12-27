@@ -11,6 +11,7 @@ export const Title = ({ children }: { children: ComponentChildren }) => <div cla
 
 export const Time = ({ s }: { s: number }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{clock(s)}</span>;
 const FameIcon = () => <svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M4 0h1v2h1v1h3v1H8v1H7v2h1v2H7V8H6V7H3v1H2v1H1V7h1V5H1V4H0V3h3V2h1z" fill="currentColor" /></svg>;
+export const Lock = () => <svg viewBox="0 0 9 9" width="18" height="18" aria-hidden="true"><path d="M3 0h3v1h1v3h1v5H1V4h1V1h1zM3 1v3h3V1zM4 5h1v2H4z" fill="currentColor" fill-rule="evenodd" /></svg>;
 /** An amount of fame. In one color like the clock, so it is never mistaken for the gold rating stars. */
 export const Fame = ({ n }: { n: number }) => <span class="time" role="img" aria-label={`${n} fame`}><FameIcon />{n.toLocaleString('en-US')}</span>;
 /** A share added to the cash and fame of a show. */

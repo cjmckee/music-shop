@@ -57,7 +57,7 @@ The Band tab is the inside of the garage. **Tap a person to manage them.** There
 - **Sound** is the one number that matters. More Sound means more stars at every venue.
 - **Two big buttons:** play a show and write a song. Both can run at the same time.
 - **Boxes on the rug** are stage spots you have not opened yet. Tap one to open it.
-- **The dashed slot** in the setlist is room for another song.
+- **The setlist shows every slot:** songs in the filled ones, a dashed *Free slot* where a new song can go, the next one with a lock and its price, and a small lock for each one after that. (The pictures are older.)
 - **The sofa** has room for everybody who is resting.
 - **A red dot on the tab** means something is ready.
 
@@ -345,7 +345,7 @@ npm run e2e -- --trace off
 | *Replace Dot or Moe* | Done when at least two people are on stage and they are not both among them | It can always be reached, and resting one counts |
 | Songs roll 2 to 4 stars | A song is as good as the average skill on stage | The owner's note: songs should start poor and improve with the band |
 | Poster button from the start | Appears at Fame Level 6 | Nobody would answer before that |
-| The new setlist slot below the songs | Next to the heading | The tab fits a 360 x 600 screen without scrolling |
+| The new setlist slot below the songs | Next to the heading at first, and below the songs again since | A price without a label was bought by accident |
 
 **The robots, in minutes played,** with quirks and the sales rush included. Every number the plan had is within 20% of it, at the time. The robots play their first show before touching any instruments, as the goals suggest.
 
