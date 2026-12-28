@@ -107,6 +107,25 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 
 Least sure of: the second one. It has to promise more than a shop without spoiling *Caught jamming!*
 
+## Mock screens
+
+Made in the real game with prepared saves, and checked at 390 x 760 and 360 x 600. The owner liked the direction, and has not approved these screens yet.
+
+![The opening](mock/1-opening.png)
+![The cat about the band](mock/2-cat-band.png)
+![The cat about the rest](mock/3-cat-more.png)
+![Shows and Sound](mock/4-sound.png)
+![Songs and albums](mock/5-songs.png)
+![Goals, quality, fame and Charm](mock/6-rest.png)
+
+What changed while drawing them:
+- The cat lights up what it is talking about, and its panel moves to the top when that is low on the screen.
+- *Opens later* names only the next shop, like the street does. The garage is *Something in the garage*.
+- An album that is not finished stays a grey cover, but lists its songs and empty places.
+- The row for an old song says *Goes on an album*.
+
+`prototype.diff` holds the code behind the pictures, on top of commit 34c51e8. It is rough: tips are not saved and most are not set off by the game, the opening shows up for every new save, *Make a stage spot* can never be finished, goals have no save step, every message at the top gets the cat's face, and nothing was tested. *10% sales* for the window is in it, but not in a picture.
+
 ## For whoever builds it
 
 - **What was told goes in the save,** as a list of ids, so that is save version 20. Somebody who is past a moment already has to start with that tip marked, or an update greets them with seven cats.

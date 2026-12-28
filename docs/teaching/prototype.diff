@@ -1,0 +1,584 @@
+diff --git a/src/art/sprites.ts b/src/art/sprites.ts
+index dee07f9..dea5021 100644
+--- a/src/art/sprites.ts
++++ b/src/art/sprites.ts
+@@ -28,6 +28,7 @@ const ART = {
+   trombone: (p: Pen) => { p.r(3, 7, 11, 2, GOLD); p.r(2, 8, 2, 7, GOLD); p.r(3, 14, 4, 2, GOLD_DARK); p.r(14, 6, 2, 4, GOLD); p.r(16, 4, 1, 8, GOLD); p.r(17, 2, 2, 12, GOLD_LIGHT); p.r(6, 9, 1, 10, GOLD_DARK); p.r(6, 14, 16, 1, GOLD); p.r(6, 18, 16, 1, GOLD_DARK); p.r(21, 14, 2, 5, GOLD_LIGHT); p.r(10, 14, 2, 5, '#fff'); p.r(6, 12, 2, 2, '#fff'); },
+   tuba: (p: Pen) => { p.e(13, 4, 8.5, 2.8, GOLD); p.e(13, 3.6, 6, 1.4, GOLD_DARK); p.r(10, 6, 7, 4, GOLD); p.r(11, 9, 5, 6, GOLD); p.e(12, 16, 8, 6.4, GOLD); p.e(12.5, 16.5, 5, 3.6, GOLD_DARK); p.e(12, 16, 3, 2, '#7a4022'); for (const x of [8, 11, 14]) p.r(x, 12, 2, 5, GOLD_LIGHT); p.l(4, 11, 4, 15, 2, GOLD); p.r(3, 9, 3, 2, '#fff'); p.r(10, 8, 1, 6, GOLD_LIGHT); },
+   sock: (p: Pen) => { p.r(8, 3, 7, 12, '#ff8fb8'); p.r(8, 3, 7, 3, '#fff'); p.r(8, 8, 7, 2, '#fff'); p.e(9, 17, 6.5, 4, '#ff8fb8'); p.e(4.5, 17.5, 2.4, 3, '#a06bf0'); p.r(12, 14, 3, 5, '#a06bf0'); },
++  catface: (p: Pen) => { p.r(3, 6, 18, 15, '#f0913a'); p.r(3, 2, 5, 5, '#f0913a'); p.r(16, 2, 5, 5, '#f0913a'); p.r(7, 11, 2, 4, INK); p.r(15, 11, 2, 4, INK); p.r(10, 15, 4, 2, '#ff6f91'); p.r(9, 6, 2, 2, '#b8602e'); p.r(13, 6, 2, 4, '#b8602e'); },
+   cat: (p: Pen) => { p.e(12, 17, 6, 5, '#f0913a'); p.r(7, 6, 10, 8, '#f0913a'); p.r(7, 4, 3, 3, '#f0913a'); p.r(14, 4, 3, 3, '#f0913a'); p.r(9, 9, 1, 2, INK); p.r(14, 9, 1, 2, INK); p.r(11, 11, 2, 1, '#ff6f91'); p.r(10, 16, 4, 5, '#fff1d0'); p.l(18, 20, 21, 15, 2, '#f0913a'); p.r(10, 6, 1, 1, '#b8602e'); p.r(12, 6, 1, 2, '#b8602e'); },
+   sandwich: (p: Pen) => { p.r(3, 7, 18, 4, '#e0a055'); p.r(4, 6, 16, 1, '#f2c383'); p.r(2, 11, 20, 2, '#58c75a'); p.r(3, 13, 18, 2, '#ff6a5a'); p.r(3, 15, 18, 1, GOLD); p.r(3, 16, 18, 4, '#e0a055'); p.r(16, 8, 5, 3, '#c98440'); },
+   crate: (p: Pen) => { p.r(3, 6, 18, 16, '#d9924a'); p.r(3, 6, 18, 2, '#f2b872'); p.r(3, 13, 18, 1, '#a8622c'); p.r(3, 6, 2, 16, '#b8743a'); p.r(19, 6, 2, 16, '#b8743a'); p.r(11, 9, 5, 1, '#fff'); p.r(11, 9, 1, 6, '#fff'); p.r(15, 9, 1, 5, '#fff'); p.r(9, 14, 3, 3, '#fff'); p.r(13, 13, 3, 3, '#fff'); },
+diff --git a/src/content/cat.ts b/src/content/cat.ts
+new file mode 100644
+index 0000000..4d1d7b0
+--- /dev/null
++++ b/src/content/cat.ts
+@@ -0,0 +1,16 @@
++// What the shop cat says: the opening, and one tip at the moment a question comes up. Never something a goal already teaches.
++
++export interface Tip { text: string; /** The button. */ reply: string; /** What it is about, lit up on the screen behind. */ at?: string }
++export const OPENING: Tip[] = [
++  { text: 'Welcome to Music Alley. You run the shop. I run you.', reply: 'Yes, boss' },
++  { text: 'Sell instruments and get famous. Fame opens more shops, and one day the garage. I hear music in there at night.', reply: 'Open the shop' },
++];
++export const TIPS = {
++  stars: { text: 'One star. Fair. A louder band gets more: better instruments, better songs, more practice.', reply: 'Louder. Got it', at: '.band .tag' },
++  jam: { text: 'Tap a color when it reaches the line. Tapping wildly makes it worse. I have paws. I know.', reply: 'I am ready', at: '.pads' },
++  album: { text: 'Old songs go on an album. Five make one, and every album makes every show more famous.', reply: 'Goodbye, old song', at: '.kept' },
++  tired: { text: 'Songs get tired after a few shows. So do I. Write a new one.', reply: 'Sleep well', at: '.tired' },
++  sofa: { text: 'Somebody is on my sofa. Move a box and they fit on the stage.', reply: 'Sorry about your sofa', at: 'box' },
++  dig: { text: 'Less dust means you are close. Do not try this at home. You would never stop.', reply: 'Keep digging', at: '.junk button:disabled' },
++  board: { text: 'People pin favors here. Do the ones you like. They pay.', reply: 'Let me see', at: '.pinned' },
++} satisfies Record<string, Tip>;
+diff --git a/src/content/goals.ts b/src/content/goals.ts
+index 2f9202b..c6a3f54 100644
+--- a/src/content/goals.ts
++++ b/src/content/goals.ts
+@@ -108,6 +108,8 @@ export type BandTest =
+   | { kind: 'hit' }
+   /** This many finished albums. */
+   | { kind: 'albums'; n: number }
++  /** This many songs on albums. */
++  | { kind: 'songsOn'; n: number }
+   /** Back from any tour. */
+   | { kind: 'tour' }
+   /** This many different postcards. */
+@@ -127,6 +129,8 @@ export const BAND_GOALS: BandGoal[] = [
+   { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
+   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
+   { text: 'Buy something for the garage', hint: 'Tap the amps.', test: { kind: 'gear' }, cash: 2000, fame: 80 },
++  { text: 'Make a stage spot', hint: 'Tap the boxes beside the band.', test: { kind: 'members', n: 99 }, cash: 2000, fame: 80 },
++  { text: 'Finish an album', hint: 'Every new song sends an old one to the album. Write more.', test: { kind: 'songsOn', n: 5 }, cash: 2000, fame: 80 },
+   { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
+   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
+   { text: 'Get 4 stars at the music club', hint: BETTER, test: { kind: 'venue', id: 'club' }, cash: 30000, fame: 3000 },
+diff --git a/src/content/upgrades.ts b/src/content/upgrades.ts
+index cdc9686..7b506e1 100644
+--- a/src/content/upgrades.ts
++++ b/src/content/upgrades.ts
+@@ -20,5 +20,5 @@ export const COST_GROWTH = 2.2;
+ export const UPGRADES: Upgrade[] = [
+   { id: 'van', name: 'Faster van', gain: l => l ? `-${l * 10}%` : '0%', of: 'time', cost: 1 },
+   { id: 'shelves', name: 'Bigger deliveries', gain: l => l ? `+${l * 40}%` : '0%', of: 'stock', cost: 1.5 },
+-  { id: 'window', name: 'Better window', gain: l => l ? `+${l * 10}%` : '0%', of: 'speed', cost: 2 },
++  { id: 'window', name: 'Better window', gain: l => l ? `+${l * 10}%` : '0%', of: 'sales', cost: 2 },
+ ];
+diff --git a/src/game.ts b/src/game.ts
+index 549a182..6774bef 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -1,4 +1,5 @@
+ import { sfx } from './audio/sound.ts';
++import { TIPS } from './content/cat.ts';
+ import { NEXT_LOT } from './content/departments.ts';
+ import { FAME_LEVELS } from './content/fame.ts';
+ import { GRADES, SIGNED } from './content/grades.ts';
+@@ -102,7 +103,7 @@ export const game = {
+       const real = Math.max(0, (Date.now() - state.seen) / 1000);
+       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
+       // customers wait while the player is busy elsewhere, but the street itself never stops
+-      if (scene.update(dt, state, !!ui.sheet || !onStreet())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
++      if (scene.update(dt, state, !!ui.sheet || !onStreet() || ui.opening != null)) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
+       if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
+       if (!ui.sheet && fameLevel(state.fame) > state.level) { const from = state.level, to = state.level = fameLevel(state.fame); sfx.fanfare(); open({ kind: 'levels', from, to }); save(); }
+       if (onBand()) garage.draw(state); else if (onStreet()) scene.draw(dt, state);
+@@ -189,7 +190,11 @@ export const game = {
+   /** One from the Book. */
+   readCard(at: tours.NewCard) { tours.read(state.band!, at); sfx.tap(); open({ kind: 'card', at }); changed(); },
+   // the panel opens first, so news of a new fame level shows on top of it
++  /** The next card of the opening, and then the first customer. */
++  nextCard() { if (ui.opening == null) return; if (ui.opening) { ui.opening = null; scene.humming = false; scene.newcomers(); scene.glide(0); } else { ui.opening = 1; scene.humming = true; scene.glide(-1); } notify(); },
+   collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
++  /** The first review has been read. */
++  unloaded(stars: number) { open(null); if (state.band!.stats.shows == 1 && stars == 1) { show('band'); ui.tip = TIPS.stars; notify(); } },
+   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
+   give(id: string, product: string, grade: number) { retune(() => band.give(state, id, product, grade, held())); },
+   tapMarket() { sfx.tap(); if (finds.inTown(state)) open({ kind: 'market' }); else toast('The flea market has moved on. 4 stars at the coffee shop or anywhere bigger bring it back.'); },
+diff --git a/src/scene/garage.ts b/src/scene/garage.ts
+index 894d414..a85243b 100644
+--- a/src/scene/garage.ts
++++ b/src/scene/garage.ts
+@@ -17,6 +17,9 @@ const POSTERS: [string, string][] = [['#ff8fb8', 'ukulele'], ['#8fe0a0', 'bongos
+ 
+ const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
+ 
++let box: [number, number, number, number, HTMLCanvasElement] | null = null;
++/** Where the first boxes are on the page. */
++export const firstBox = () => { if (!box) return null; const [x, y, w, h, c] = box, r = c.getBoundingClientRect(), k = c.clientWidth / c.width; return new DOMRect(r.left + x * k, r.top + y * k, w * k, h * k); };
+ /** The inside of the garage, at the top of the Band tab: the stage on a rug, the sofa, and boxes on the spots not opened yet. */
+ export class Garage {
+   private hits: Hit[] = []; private calm = matchMedia('(prefers-reduced-motion: reduce)');
+@@ -70,7 +73,7 @@ export class Garage {
+     for (let i = 0; i < MAX_SPOTS; i++) {
+       const x = Math.round(left + gap * (i + .5)), y = h - 10 + (i % 2 ? -2 : 1), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
+       if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i > (MAX_SPOTS - 1) / 2, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
+-      else if (i >= b.spots) { R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.box()); }
++      else if (i >= b.spots) { if (i == b.spots) box = [(x - 10) * k, (y - 21) * k, 20 * k, 24 * k, c]; R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.box()); }
+       else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); T('+', x, y - 9, 20, '#fff'); hit(() => this.taps.spot()); }
+     }
+     // a song in the making
+diff --git a/src/scene/scene.ts b/src/scene/scene.ts
+index 2e48e61..0719c61 100644
+--- a/src/scene/scene.ts
++++ b/src/scene/scene.ts
+@@ -31,6 +31,10 @@ export class Scene {
+     this.hits.findLast(h => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3])?.[4](e.clientX, e.clientY);
+   }
+   glide(dept: number) { this.target = lotCamera(dept, this.w); }
++  /** Something can be heard in the garage, long before anybody may look. */
++  humming = false;
++  /** Everybody on the street anew, with the first customer on the way to the counter. */
++  newcomers() { this.crowd = new Crowd(true); }
+   goHome() { this.cam = null; }
+   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
+   /** unpacked: the staff have already dealt with it, so the crate is only shown for a moment. */
+@@ -62,6 +66,6 @@ export class Scene {
+     this.cam = Math.max(lo, Math.min(hi, this.cam));
+     this.hits = [];
+     const now = new Date();
+-    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx });
++    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx, humming: this.humming });
+   }
+ }
+diff --git a/src/scene/street.ts b/src/scene/street.ts
+index 6e12b59..5113975 100644
+--- a/src/scene/street.ts
++++ b/src/scene/street.ts
+@@ -32,6 +32,7 @@ export interface Taps {
+ export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
+ export interface Frame {
+   g: CanvasRenderingContext2D; w: number; h: number; time: number; dt: number; cam: number; hour: number; still: boolean;
++  /** For the opening. */ humming: boolean;
+   state: State; crowd: Crowd; hits: Hit[]; taps: Taps;
+   /** Added after the customers, so nobody standing in front of a crate can block it. */
+   crateHits: Hit[];
+@@ -129,6 +130,7 @@ function garage(f: Frame, x: number, gy: number) {
+     for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
+     if (show && show.left > 0) { const [one, two] = ('route' in show ? ROUTE[show.route]! : VENUES.find(v => v.id == show.venue)!).sign; R(g, x + 38, gy - 46, 1, 8, INK); R(g, x + 62, gy - 46, 1, 8, INK); R(g, x + 19, gy - 39, 62, 25, INK); R(g, x + 20, gy - 38, 60, 23, '#ffe08a'); text(g, one, x + 50, gy - 32, 11, INK); text(g, two, x + 50, gy - 22, 11, INK); }
+   }
++  if (f.humming) notes(f, x + 50, gy - 40);
+   R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
+   // the van drives in during the last seconds, and waits outside with a star until it is unloaded
+   if (show && show.left < 4) g.drawImage(bus(b!.gear.bus), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
+diff --git a/src/sim/goals.ts b/src/sim/goals.ts
+index d2d4ca1..60f7d0f 100644
+--- a/src/sim/goals.ts
++++ b/src/sim/goals.ts
+@@ -55,8 +55,9 @@ export function bandGoal(s: State): { goal: BandGoal; have: number; need: number
+     case 'gear': return view(Object.values(b.gear).some(n => n > 0) ? 1 : 0);
+     case 'genres': return view(b.genres.length, t.n);
+     case 'hit': return view(b.stats.hits);
++    case 'songsOn': return view(b.kept.length, t.n);
+     case 'albums': return view(albums(b).length, t.n);
+-    case 'members': return view(b.members.length, t.n);
++    case 'members': return view(t.n == 99 ? 0 : b.members.length, t.n == 99 ? 1 : t.n);
+   }
+ }
+ 
+diff --git a/src/store.ts b/src/store.ts
+index 6ea3269..71f840c 100644
+--- a/src/store.ts
++++ b/src/store.ts
+@@ -59,6 +59,9 @@ export type Sheet =
+   | { kind: 'levels'; from: number; to: number }
+   | { kind: 'away'; report: AwayReport }
+   | { kind: 'settings' }
++  | { kind: 'fame' }
++  | { kind: 'sound' }
++  | { kind: 'filling' }
+   /** How to get the icon on an iPhone. */
+   | { kind: 'home' }
+   /** The first time that icon is opened: bring the shop from the browser. */
+@@ -75,6 +78,7 @@ export type Page = 'goals' | 'finds' | 'albums' | 'cards';
+ 
+ export const ui = {
+   tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
++  /** Which card of the opening is up, or null. */ opening: null as number | null, tip: null as import('./content/cat.ts').Tip | null,
+   sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
+   /** How loud, 0 to 1. 0 is off. */
+   sound: START_VOLUME, music: START_VOLUME,
+diff --git a/src/styles.css b/src/styles.css
+index 3fd40a3..a5083e2 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -291,3 +291,34 @@ body .book:has(.wall){grid-auto-rows:max-content;grid-template-rows:none}
+ @media(max-width:375px){#sheet .venue .stars .px{width:15px;height:15px}#sheet .venue .rating{gap:4px}}
+ /* a show can bring a venue, a tour and the flea market at once */
+ @media(max-height:640px){#sheet .fresh{padding-block:2px}.fresh>.px,.fresh .flyer>.px:first-child{width:34px;height:34px}.fresh .flyer>.px+.px{width:20px;height:20px}#sheet:has(.fresh~.fresh){gap:6px}#sheet:has(.fresh~.fresh) .center .px{width:32px;height:32px}}
++
++/* the cat */
++.cat{position:absolute;inset:0;z-index:5;overflow:hidden;background:#2b214088;display:grid;align-items:end}.cat.opening,.cat:has(.light){background:none}.cat:not(:has(.light)):not(.opening){background:none}
++.cat section{position:relative;margin:0 10px calc(10px + var(--low));padding:20px 14px 14px;display:grid;gap:14px;background:var(--card);border:4px solid var(--line);border-radius:18px;animation:up .18s ease-out}
++.cat section>img{position:absolute;right:14px;bottom:calc(100% - 9px)}
++.cat p{margin:0;font-size:19px;line-height:1.35}
++.cat h1{position:absolute;top:84px;left:0;right:0;margin:0;display:grid;justify-items:center;font:400 88px/.8 var(--px);color:#ffe08a;text-shadow:4px 0 var(--ink),-4px 0 var(--ink),0 4px var(--ink),0 -4px var(--ink),4px 4px var(--ink),-4px 4px var(--ink),4px -4px var(--ink),-4px -4px var(--ink),0 10px var(--ink),4px 9px var(--ink),-4px 9px var(--ink)}
++.cat h1 span+span{color:#fff}
++.light{position:absolute;border:3px solid var(--gold);border-radius:12px;box-shadow:0 0 0 2000px #2b2140a6}
++#sheet .top>.tag{margin-left:auto}
++.louder{margin:0 0 2px}.louder i{background:var(--ink)}.louder b{white-space:nowrap}
++
++.cat section:focus{outline:none}
++.cat.high{align-items:start}.cat.high section{margin:162px 10px 0}
++@media(max-height:620px){.cat section{padding:14px 12px 12px;gap:10px}.cat p{font-size:17px}.cat section>img{width:72px;height:72px;bottom:calc(100% - 7px)}.cat.high section{margin-top:76px}.cat h1{font-size:76px}}
++button.tag{position:relative}button.tag:after{content:'';position:absolute;inset:-8px -4px}
++#hud>#fame{display:flex;align-items:center;gap:6px;text-align:left}
++#toast{display:flex;align-items:center;gap:10px;text-align:left}#toast span{flex:1}
++.parts{display:grid;gap:6px}.parts>*{display:grid;grid-template-columns:48px minmax(0,1fr) auto 52px;align-items:center;justify-items:start;gap:10px;min-height:56px;padding:4px 10px;border-radius:12px;background:var(--tint);text-align:left}.parts>*>img:first-child{justify-self:center}.parts b{display:block;font:400 23px/1.1 var(--px)}.parts u{justify-self:end;font:400 29px/1 var(--px);text-decoration:none;color:var(--god)}.parts small{font-size:16px}.sum{display:flex;align-items:center;gap:4px;font-size:16px}
++.change{display:flex;align-items:center;justify-content:center;gap:6px;font:400 25px/1 var(--px);color:var(--god)}.change b{font-weight:400;color:var(--ink)}.change.down{color:#b3282d}.change.down .to{border-left-color:#b3282d}
++#sheet .kept,#sheet .beat{grid-template-columns:minmax(0,1fr) auto auto}#sheet .kept small,#sheet .beat small{grid-column:1/-1;font-weight:800;margin-bottom:-6px}#sheet .beat .lines{grid-column:1/-1}
++.drafts b .pips{display:inline-flex;margin:0 0 0 8px}.drafts b .pips u{width:9px}
++.lines .place{justify-content:center;border:2px dashed #8d88a5;border-radius:8px;color:var(--soft);font:400 19px/1.3 var(--px)}
++.worth{display:flex;align-items:center;gap:2px}
++.both{display:flex;align-items:center;gap:6px}
++.act .pips{margin:3px 0 0}.act .pips u{width:7px}
++.stats .share{margin-left:8px}
++.famebar{margin:0}.famebar span{height:14px;border-radius:7px}.famebar i{background:var(--fame)}.famebar b{font:400 21px/1 var(--px)}
++#sheet .opens b{min-width:44px;padding:5px 9px;border-radius:8px;background:var(--fame);color:#fff;font:400 23px/1 var(--px);text-align:center}
++#sheet .two .perk{display:flex;padding:8px;gap:6px}#sheet .two .perk h3{flex:1;font-size:20px}
++@media(max-width:379px){#sheet .two .perk>img{width:24px;height:24px}#sheet .two .perk h3{font-size:18px}#sheet .two .perk>b{font-size:23px}}
+diff --git a/src/ui/App.tsx b/src/ui/App.tsx
+index 19b7dbd..9c728c5 100644
+--- a/src/ui/App.tsx
++++ b/src/ui/App.tsx
+@@ -9,7 +9,7 @@ import { Garage } from '../scene/garage.ts';
+ import { Scene } from '../scene/scene.ts';
+ import { marketCalls } from '../scene/street.ts';
+ import { AskedSheet, bookCalls, BookPanel, NoteSheet } from './board.tsx';
+-import { AlbumSheet } from './albums.tsx';
++import { AlbumSheet, FillingSheet } from './albums.tsx';
+ import { DigSheet, FindSheet, MarketSheet } from './finds.tsx';
+ import { STAFF } from '../content/staff.ts';
+ import { nextDepartment } from '../sim/actions.ts';
+@@ -20,11 +20,14 @@ import { ROUTE } from '../content/tours.ts';
+ import { kioskOpen } from '../sim/rules.ts';
+ import { gradeOfProduct } from '../sim/requests.ts';
+ import { deptDef, fameLevel } from '../sim/state.ts';
+-import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
+-import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
++import { hadSave, hasBook, notify, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
++import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SoundSheet, SpotSheet, SwapSheet } from './band.tsx';
+ import { Fame, Gets, Pic } from './bits.tsx';
+ import { clock, hours, money } from './format.ts';
+ import { CardSheet, LevelsSheet, PlaySheet, TourSheet } from './tours.tsx';
++import { OPENING, TIPS } from '../content/cat.ts';
++import { FameSheet } from './fame.tsx';
++import { CatSays } from './cat.tsx';
+ import { FixSheet } from './fix.tsx';
+ import { JamSheet } from './song.tsx';
+ import { BringSheet, HomeSheet, UpdateButton } from './home.tsx';
+@@ -41,7 +44,7 @@ function useRolling(target: number) {
+ function Hud() {
+   const level = fameLevel(state.fame), from = FAME_LEVELS[level - 1]!, to = FAME_LEVELS[level], cash = useRolling(state.cash);
+   return <header id="hud"><div id="cash"><Pic id="coin" size={28} alt="Cash" /><b>{money(cash)}</b></div>
+-    <div id="fame"><Pic id="fame" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></div>
++    <button id="fame" onClick={() => open({ kind: 'fame' })}><Pic id="fame" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></button>
+     <button id="settings" aria-label="Settings" onClick={() => open({ kind: 'settings' })}><Pic id="gear" size={28} /></button></header>;
+ }
+ 
+@@ -50,7 +53,7 @@ function GoalBar() {
+   const v = goalHere();
+   // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
+   if (!v) return null;
+-  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done && <u>Claim</u>}</button>;
++  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done ? <u>Claim</u> : <Pic id="catface" size={36} alt="Ask the cat" />}</button>;
+ }
+ 
+ /** Something about the band is ready to be collected. */
+@@ -89,6 +92,9 @@ function Content({ s }: { s: Sheet }) {
+     case 'song': return <NewSongSheet song={s.song} />;
+     case 'album': return <AlbumSheet album={s.album} fresh={s.fresh} />;
+     case 'away': return <AwaySheet report={s.report} />;
++    case 'fame': return <FameSheet />;
++    case 'sound': return <SoundSheet />;
++    case 'filling': return <FillingSheet />;
+     case 'settings': return <SettingsSheet />;
+     case 'home': return <HomeSheet />;
+     case 'bring': return <BringSheet />;
+@@ -122,6 +128,7 @@ function Pills() {
+ /** This copy of the game is older than the save, so all it can do is make way for the new one. */
+ const Outdated = () => <main id="game" class="outdated"><section><Pic id="crate" size={96} /><h2>A new version is here</h2><UpdateButton /></section><div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div></main>;
+ 
++Object.assign(window, { mock: { ui, notify, TIPS, open, game } });
+ export function App() { useGame(); return ui.outdated ? <Outdated /> : <Game />; }
+ 
+ let sheetKey = 0, lastSheet: Sheet | null = null;
+@@ -132,7 +139,7 @@ function Game() {
+   useEffect(() => {
+     game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); }, market: () => game.tapMarket(), mail: () => game.openMail() }),
+       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
+-    if (bringShop()) open({ kind: 'bring' });
++    if (bringShop()) open({ kind: 'bring' }); else if (!hadSave) { ui.opening = 0; notify(); }
+     keepSave();
+   }, []);
+   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
+@@ -144,8 +151,10 @@ function Game() {
+     {band && <BandPanel />}
+     <GoalBar />
+     {state.band && <Tabs />}
+-    <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
++    <div id="toast" class={ui.toast ? 'on' : ''} role="status"><Pic id="catface" size={36} /><span>{ui.toast}</span></div>
+     {s && <SheetFrame key={sheetKey} s={s} />}
++    {ui.opening != null && <CatSays key={ui.opening} tip={OPENING[ui.opening]!} title={!ui.opening} high={ui.opening == 1} done={() => game.nextCard()} />}
++    {ui.tip && <CatSays key={ui.tip.text} tip={ui.tip} done={() => { ui.tip = null; notify(); }} />}
+     <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : p.text.startsWith('+$') ? 'cash' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>
+   </main>;
+ }
+diff --git a/src/ui/albums.tsx b/src/ui/albums.tsx
+index fb8192d..ff11d9c 100644
+--- a/src/ui/albums.tsx
++++ b/src/ui/albums.tsx
+@@ -22,10 +22,18 @@ export function AlbumSheet({ album: a, fresh = false }: { album: Album; fresh?:
+     {fresh && <button class="btn wide stick" onClick={() => { open(null); show('book', 'albums'); }}>Into the Book</button>}</>;
+ }
+ 
++/** The one that is still filling up: its songs, the places left, and what every star will be worth. */
++export function FillingSheet() {
++  const b = state.band!, next = nextAlbum(b), songs = b.kept.slice(next.at * ALBUM_SONGS);
++  return <><Title>{next.name}</Title><div class="center"><Cover at={null} size={96} /></div>
++    <div class="lines">{songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}{Array.from({ length: ALBUM_SONGS - next.have }, (_, i) => <div key={i} class="place">Old song {next.have + i + 1}</div>)}</div>
++    <div class="total"><b>Every show</b><span class="worth"><Pic id="star" size={22} /><i class="to" role="img" aria-label=" brings " /><FameShare share={ALBUM_FAME} /></span></div></>;
++}
++
+ /** Newest first, below the one that is filling up. */
+ export function Albums() {
+   const b = state.band!, next = nextAlbum(b), all = albums(b);
+   return <>{all.length > 0 && <div class="total"><b>Every show</b><FameShare share={albumFame(b)} /></div>}
+-    <div class="album"><Cover at={null} size={66} /><div><h3>{next.name}</h3><span class="dots" role="img" aria-label={`${next.have} of ${ALBUM_SONGS} songs`}>{Array.from({ length: ALBUM_SONGS }, (_, i) => <u key={i} class={i < next.have ? 'on' : ''} />)}</span></div><b>{next.have} of {ALBUM_SONGS}</b></div>
++    <button class="album" onClick={() => { sfx.tap(); open({ kind: 'filling' }); }}><Cover at={null} size={66} /><div><h3>{next.name}</h3><span class="dots" role="img" aria-label={`${next.have} of ${ALBUM_SONGS} songs`}>{Array.from({ length: ALBUM_SONGS }, (_, i) => <u key={i} class={i < next.have ? 'on' : ''} />)}</span></div><b>{next.have} of {ALBUM_SONGS}</b></button>
+     {all.toReversed().map(a => <button key={a.at} class="album" data-album={a.at} onClick={() => { sfx.tap(); open({ kind: 'album', album: a }); }}><Cover at={a.at} size={66} /><div><h3>{a.name}</h3><Stars n={a.stars} /></div><FameShare share={a.stars * ALBUM_FAME} /></button>)}</>;
+ }
+diff --git a/src/ui/band.tsx b/src/ui/band.tsx
+index 18dfb6a..c2f24f4 100644
+--- a/src/ui/band.tsx
++++ b/src/ui/band.tsx
+@@ -1,22 +1,22 @@
+ import { useMemo, useState } from 'preact/hooks';
+ import { sfx } from '../audio/sound.ts';
+ import { portraitUrl } from '../art/player.ts';
+-import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, SCORES, TAKES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+-import { SHOW_GEAR, SONG_GEAR, type Extra, type GearId } from '../content/extras.ts';
++import { BAND_NAMES, FOUNDERS, HIT, MEMBERS, SCORES, TAKES, MAX_SKILL, MAX_SLOTS, SONG_SOUND, CHARM_FAME, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
++import { AMP_SOUND, SHOW_GEAR, SONG_GEAR, type Extra, type GearId } from '../content/extras.ts';
+ import { GENRES, genrePay, type Genre } from '../content/genres.ts';
+ import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
+ import { GRADES } from '../content/grades.ts';
+ import { PRODUCTS } from '../content/departments.ts';
+ import { OPENS_NEXT, RUSH_SPEED, VENUES, type Venue } from '../content/venues.ts';
+ import { game } from '../game.ts';
+-import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
++import { stageSkill, canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
+ import { venuesAsked } from '../sim/board.ts';
+ import { tableFrom } from '../sim/finds.ts';
+ import { gradeOfProduct } from '../sim/requests.ts';
+ import { fameLevel, type BandMember, type Song } from '../sim/state.ts';
+ import { open, state } from '../store.ts';
+ import { AlbumIcon } from './albums.tsx';
+-import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
++import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, FameShare, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
+ import { duration, money } from './format.ts';
+ import { Trip } from './tours.tsx';
+ 
+@@ -40,7 +40,7 @@ export function MeetSheet() {
+ 
+ export function BandPanel() {
+   const b = state.band!, { show, writing, tour } = b, genre = playing(b), touring = !!tour && tour.left > 0;
+-  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><span class="tag">Sound {sound(b)}</span><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
++  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><button class="tag" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}>Sound {sound(b)}</button><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
+     {touring ? <Trip /> : <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>}
+     <div class={touring ? 'one' : 'two'}>
+       {touring ? null : tour ? <button class="btn hot" onClick={() => game.collectTour()}>They are back!</button> : !show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
+@@ -86,12 +86,14 @@ function venuesToShow() {
+   const b = state.band!, first = Math.max(0, Math.min(VENUES.length, b.venues + 2) - ROWS), newest = VENUES.slice(first, first + ROWS), older = VENUES.slice(0, Math.min(first, b.venues)), asked = venuesAsked(state), brings = (v: Venue) => tableFrom(state, v.id)?.id;
+   return [...newest, ...older.filter((v, i) => asked.includes(v.id) || brings(v) && ![...older.slice(i + 1), ...newest].some(w => brings(w) == brings(v)))];
+ }
++/** How loud they are, and how loud they have to be for one more star. */
++const Louder = ({ have, need }: { have: number; need: number }) => <span class="meter louder" role="img" aria-label={`Sound ${have} of ${need} for one more star`}><span><i style={{ width: have / need * 100 + '%' }} /></span><b>{have} of {need}</b></span>;
+ export function ShowsSheet() {
+   const b = state.band!;
+-  return <><Title>Play a show</Title><div class="ladder">{venuesToShow().map(v => {
++  return <><Title tag={<span class="tag">Sound {sound(b)}</span>}>Play a show</Title><div class="ladder">{venuesToShow().map(v => {
+     const i = VENUES.indexOf(v);
+     const stars = starsAt(b, v), pay = reward(b, v, stars), open = i < b.venues, table = open && tableFrom(state, v.id);
+-    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><span class="flyer"><Pic id={v.id} locked={!open} />{table && <Pic id={table.id} size={28} locked={stars < FLYER_STARS} alt={stars < FLYER_STARS ? '' : `Brings the flea market: ${table.name}`} />}</span><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
++    return <div key={v.id} class={'row venue' + (open ? '' : ' shut')}><span class="flyer"><Pic id={v.id} locked={!open} />{table && <Pic id={table.id} size={28} locked={stars < FLYER_STARS} alt={stars < FLYER_STARS ? '' : `Brings the flea market: ${table.name}`} />}</span><div><h3>{v.name}</h3>{open ? <span class="rating"><Stars n={stars} /><CrowdSize n={v.crowd} /></span> : <CrowdSize n={v.crowd} />}{open && stars < 5 && <Louder have={sound(b, v.crowd)} need={v.sound[stars]!} />}{open && <><small class="earns">{money(pay.cash)}<Fame n={pay.fame} /></small></>}</div>
+       {open ? <Act kind="hot" time={showTime(b, v)} disabled={isAway(b)} aria-label={`Go to the ${v.name.toLowerCase()}, ${duration(showTime(b, v))}`} onClick={() => game.play(v.id)}>Go</Act>
+         : i == b.venues && <button class="btn act" disabled aria-label={`Opens after ${OPENS_NEXT} stars at the ${VENUES[i - 1]!.name.toLowerCase()}`}><span class="key">{Array.from({ length: OPENS_NEXT }, (_, n) => <Pic key={n} id="star" size={20} />)}</span><small>{VENUES[i - 1]!.name}</small></button>}</div>;
+   })}</div></>;
+@@ -107,28 +109,43 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
+   return <><h2 id="sheet-title">The band is back!</h2><div class="center"><Stars n={r.stars} size={44} /></div><div class="say">"{line}"<br /><small>{who}</small></div>
+     <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
+     {r.rush && <div class="row rush"><span>{r.rush.products.map(id => <Pic key={id} id={id} size={r.rush!.products.length > 2 ? 32 : 48} grade={gradeOfProduct(state, id)} />)}</span><div class="pay"><Pic id="coin" size={24} alt="Sales " />x{RUSH_SPEED} <Time s={r.rush.left} /></div></div>}
+-    <Tired songs={r.tired} /><Improved ids={r.improved} />
++    <Tired songs={r.tired} />{r.tired.length > 0 && <Louder2 from={sound({ ...state.band!, songs: state.band!.songs.map(x => r.tired.some(t => t.name == x.name) ? { ...x, plays: x.plays - 1 } : x) })} to={sound(state.band!)} />}<Improved ids={r.improved} />
+     {r.found && <FoundGenre genre={r.found} />}
+     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
+     {r.route && <div class="row fresh"><Pic id={r.route.id} /><div><h3>{r.route.name}</h3><small>Tour, {r.route.hours} h</small></div><b>New!</b></div>}
+     {r.flyer && <div class="row fresh"><span class="flyer"><Pic id="flyer" /><Pic id={r.flyer.id} size={28} /></span><div><h3>Flea market</h3><small>{r.flyer.name}</small></div><b>In town!</b></div>}
+-    <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
++    <button class="btn wide stick" onClick={() => game.unloaded(r.stars)}>Unload the van</button></>;
+ }
+ 
+ /** Who had a go at a song: everybody together, everybody again on tape, or somebody with a try of their own. */
+ export const TryPic = ({ id, take, size = 26 }: Go & { size?: number }) => id ? <Portrait id={id} size={size + 8} /> : <Pic id={take == null ? 'note' : 'tape'} size={size} />;
+ export const tryName = ({ id, take }: Go) => id ? MEMBERS[id]!.name : take == null ? 'The band' : TAKES[take]!;
+ 
++/** Before the new song took its place. */
++const soundWas = (song: NewSong) => { const b = state.band!; return sound({ ...b, songs: [...b.songs.filter(x => x.name != song.name), ...song.kept.map(x => ({ ...x, plays: 0 }))] }); };
+ export function NewSongSheet({ song }: { song: NewSong }) {
+   const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { chance } = song;
+   return <><div class="center">{song.stars >= HIT && <u class="stamp">It's a hit!</u>}<h2 id="sheet-title">{song.name}</h2></div>
+-    <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{tryName(t)}</b><Stars n={t.stars} /></div>)}
++    <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{tryName(t)}{!t.id && t.take == null && <Pips level={Math.round(stageSkill(state.band!))} of={MAX_SKILL} />}</b><Stars n={t.stars} /></div>)}
+       <div class={song.extra ? 'best' : ''}><Pic id="hand" size={24} /><b>You</b><span class="score">{SCORES[song.score]!.name}{top < HIT && <span role="img" aria-label={`${chance}% chance of one more star: ${song.extra ? 'yes' : 'no'}`}>{chance}%<Pic id="star" size={18} locked={!song.extra} /></span>}</span></div></div>
+     <div class="center"><Stars n={song.stars} size={44} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
+-    {song.kept.length > 0 && <div class="row kept"><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" goes on an album" /><AlbumIcon /></div>}
++    {song.made && soundWas(song) != sound(state.band!) && <Louder2 from={soundWas(song)} to={sound(state.band!)} />}
++    {!song.made && <div class="row beat"><small>To beat</small><div class="lines">{[state.band!.songs.at(-1)!].map(x => <div key={x.name}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}</div></div>}
++    {song.kept.length > 0 && <div class="row kept"><small>Goes on an album</small><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" goes on an album" /><AlbumIcon /></div>}
+     <button class="btn wide stick" onClick={() => game.keepSong(song)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
+ }
+ 
++/** Everything Sound is made of. The parts add up to it. */
++export function SoundSheet() {
++  const b = state.band!, on = onStage(b), stars = b.songs.reduce((n, x) => n + starsNow(x), 0), amps = AMP_SOUND * b.gear.amps, people = on.reduce((n, m) => n + memberSound(m), 0), each = on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.each ?? 0) * on.length, 0), all = sound(b);
++  return <><Title tag={<span class="tag">{all}</span>}>Sound</Title><div class="parts">
++    {on.map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}><Portrait id={m.id} size={44} product={m.product} grade={m.grade} /><span><b>{MEMBERS[m.id]!.name}</b><Pips level={m.skill} of={MAX_SKILL} /></span><Pic id={m.product} grade={m.grade} size={32} /><u>+{memberSound(m)}</u></button>)}
++    <div><Pic id="note" size={36} /><span><b>Setlist</b><span class="sum">{stars}<Pic id="star" size={18} /></span></span><small>+{stars * SONG_SOUND}%</small><u>+{all - amps - people - each}</u></div>
++    <button onClick={() => open({ kind: 'gear' })}><Pic id="amps" size={36} /><span><b>Amps</b><Pips level={b.gear.amps} of={5} /></span><i /><u>+{amps}</u></button></div></>;
++}
++/** What just happened to it. */
++const Louder2 = ({ from, to }: { from: number; to: number }) => <div class={'change' + (to < from ? ' down' : '')}><Pic id="amps" size={28} /><b>Sound</b>{from}<i class="to" role="img" aria-label=" to " />{to}</div>;
++
+ /** An instrument somebody can hold, for screen readers. */
+ const nameOf = (c: { product: string; grade: number }) => c.grade == FOUND ? FIND[c.product]!.name : `${GRADES[c.grade]!.name} ${PRODUCTS[c.product]!.name}`;
+ const partOf = (m: BandMember) => m.skill < MAX_SKILL ? Math.min(1, m.practice / PRACTICE[m.skill - 1]!) : 0;
+@@ -139,7 +156,7 @@ export function MemberSheet({ id }: { id: string }) {
+   const def = MEMBERS[id]!, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
+   // with nobody to take the last place on stage, there is nothing to choose
+   const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
+-  return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><div class="stats"><div><b>Skill</b><Pips level={m.skill} of={MAX_SKILL} part={partOf(m)} /></div><div><b>Charm</b><Pips level={def.charm} of={def.charm} /></div></div></div>
++  return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><div class="stats"><div><b>Skill</b><Pips level={m.skill} of={MAX_SKILL} part={partOf(m)} /></div><div><b>Charm</b><Pips level={def.charm} of={def.charm} /><FameShare share={def.charm * CHARM_FAME} /></div></div></div>
+     <div class="say small">{def.line} <b>{def.quirkText}.</b></div>
+     <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${nameOf(m)}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
+       {others.map(c => <button key={c.product + c.grade} data-item={c.grade == FOUND ? 'find-' + c.product : c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${nameOf(c)}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product, c.grade)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
+diff --git a/src/ui/bits.tsx b/src/ui/bits.tsx
+index e1a2169..d4190eb 100644
+--- a/src/ui/bits.tsx
++++ b/src/ui/bits.tsx
+@@ -7,7 +7,7 @@ import { big, clock, hours, money } from './format.ts';
+ 
+ export const Pic = ({ id, size = 48, alt = '', locked = false, grade = 0 }: { id: string; grade?: number; size?: number; alt?: string; locked?: boolean }) => <img class={locked ? 'px locked' : 'px'} src={artUrl(id, grade)} width={size} height={size} alt={alt} draggable={false} />;
+ export const Face = ({ look, alt = 'Customer', asleep = false, size = 4 }: { look: Look; alt?: string; asleep?: boolean; /** Screen pixels for each of its own. */ size?: number }) => <img class="px" src={person(look, asleep ? ASLEEP : 0).toDataURL()} width={18 * size} height={26 * size} alt={alt} />;
+-export const Title = ({ children, leave = () => open(null) }: { children: ComponentChildren; leave?: () => void }) => <div class="top"><h2 id="sheet-title">{children}</h2><button class="x" aria-label="Close" onClick={leave}>x</button></div>;
++export const Title = ({ children, tag, leave = () => open(null) }: { children: ComponentChildren; tag?: ComponentChildren; leave?: () => void }) => <div class="top"><h2 id="sheet-title">{children}</h2>{tag}<button class="x" aria-label="Close" onClick={leave}>x</button></div>;
+ 
+ /** words: in hours, for a tour. */
+ export const Time = ({ s, words = false }: { s: number; words?: boolean }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{words ? hours(s) : clock(s)}</span>;
+diff --git a/src/ui/cat.tsx b/src/ui/cat.tsx
+new file mode 100644
+index 0000000..3e19d56
+--- /dev/null
++++ b/src/ui/cat.tsx
+@@ -0,0 +1,17 @@
++import { useLayoutEffect, useRef, useState } from 'preact/hooks';
++import type { Tip } from '../content/cat.ts';
++import { sfx } from '../audio/sound.ts';
++import { firstBox } from '../scene/garage.ts';
++import { Pic } from './bits.tsx';
++
++/** The cat sits on the edge of its panel and says one thing. title: the name of the game, for the opening. */
++export function CatSays({ tip, title = false, high = false, done }: { tip: Tip; title?: boolean; /** Out of the way of what it is about. */ high?: boolean; done: () => void }) {
++  const [hole, setHole] = useState<DOMRect | null>(null), panel = useRef<HTMLElement>(null);
++  useLayoutEffect(() => { const look = () => setHole(!tip.at ? null : tip.at == 'box' ? firstBox() : document.querySelector(tip.at)?.getBoundingClientRect() ?? null); look(); const later = setTimeout(look, 220); panel.current?.focus({ preventScroll: true }); return () => clearTimeout(later); }, [tip]);
++  const box = document.querySelector('#game')?.getBoundingClientRect();
++  const up = high || !!hole && !!box && hole.top + hole.height / 2 - box.top > box.height * .55;
++  return <div class={'cat' + (title || high ? ' opening' : '') + (up ? ' high' : '')}>
++    {title && <h1><span>Music</span><span>Alley</span></h1>}
++    {hole && box && <i class="light" style={{ left: hole.left - box.left - 5 + 'px', top: hole.top - box.top - 5 + 'px', width: hole.width + 10 + 'px', height: hole.height + 10 + 'px' }} />}
++    <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="The shop cat"><Pic id="cat" size={96} /><p>{tip.text}</p><button class="btn wide" onClick={() => { sfx.tap(); done(); }}>{tip.reply}</button></section></div>;
++}
+diff --git a/src/ui/fame.tsx b/src/ui/fame.tsx
+new file mode 100644
+index 0000000..5434fe4
+--- /dev/null
++++ b/src/ui/fame.tsx
+@@ -0,0 +1,18 @@
++import { crowdUrl } from '../art/sprites.ts';
++import { BAND_LEVEL, FAME_CROWD, FAME_LEVELS, FAME_SPEED } from '../content/fame.ts';
++import { DEPARTMENTS } from '../content/departments.ts';
++import { FIRST_SPOTS, SPOTS_FOR_SALE } from '../content/band.ts';
++import { fameLevel } from '../sim/state.ts';
++import { state } from '../store.ts';
++import { Pic, Title } from './bits.tsx';
++import { big } from './format.ts';
++
++/** What fame is for: what the next level adds, and what opens later. Only the next shop has a name, like on the street. */
++export function FameSheet() {
++  const level = fameLevel(state.fame), from = FAME_LEVELS[level - 1]!, to = FAME_LEVELS[level]!, b = state.band, spots = b?.spots ?? FIRST_SPOTS;
++  const all = [...DEPARTMENTS.slice(state.depts.length).map((d, i) => ({ level: d.level, pic: d.products[0]!.id, name: i ? 'Another shop' : `The ${d.name} shop`, dark: i > 0 })),
++    ...(b ? SPOTS_FOR_SALE.slice(spots - FIRST_SPOTS).map(x => ({ level: x.level, pic: 'crate', name: 'A stage spot', dark: false })) : [{ level: BAND_LEVEL, pic: 'note', name: 'Something in the garage', dark: false }])].filter(x => x.level > level).sort((x, y) => x.level - y.level).slice(0, 4);
++  return <><Title>Fame level {level}</Title><span class="meter famebar"><span><i style={{ width: (state.fame - from) / (to - from) * 100 + '%' }} /></span><b>{big(state.fame)} of {big(to)}</b></span>
++    <h3>Every level</h3><div class="two"><div class="row perk"><Pic id="coin" size={36} /><h3>Sales</h3><b>+{FAME_SPEED * 100}%</b></div><div class="row perk"><img class="px" src={crowdUrl()} width={30} height={30} alt="" /><h3>Customers</h3><b>+{FAME_CROWD * 100}%</b></div></div>
++    <h3>Opens later</h3><div class="ladder">{all.map(x => <div class="row opens" key={x.level + x.name}><Pic id={x.pic} size={40} locked={x.dark} /><h3>{x.name}</h3><b>{x.level}</b></div>)}</div></>;
++}
+diff --git a/src/ui/sheets.tsx b/src/ui/sheets.tsx
+index a684fa3..56f8d08 100644
+--- a/src/ui/sheets.tsx
++++ b/src/ui/sheets.tsx
+@@ -11,14 +11,14 @@ import { GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
+ import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
+ import { MAX_UPGRADE, MAX_VANS, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
+ import { MAX_TRAINING, STAFF } from '../content/staff.ts';
+-import { MEMBERS } from '../content/band.ts';
++import { CAST, MAX_SKILL, MEMBERS } from '../content/band.ts';
+ import { game } from '../game.ts';
+ import type { Actor } from '../scene/crowd.ts';
+ import { nextDepartment } from '../sim/actions.ts';
+ import type { Offer } from '../sim/visitors.ts';
+ import type { AwayReport } from '../sim/advance.ts';
+ import { gradeOfProduct, type Request } from '../sim/requests.ts';
+-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
++import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+ import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
+ import { deptDef, fameLevel, newGame } from '../sim/state.ts';
+ import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
+@@ -64,11 +64,13 @@ function Upgrades({ dept }: { dept: number }) {
+     {def.products.map((p, i) => {
+       const { open, grade } = d.shelves[i]!, who = signer(state, dept, i), cost = who ? signCost(state, dept, i) : gradeCost(d, i), next = cost == null ? null : GRADES[grade + 1]!;
+       if (!open) return null;
++      const m = CAST[dept]!, maySign = grade == MAX_GRADE && m.plays == p.id && state.band?.members.some(x => x.id == m.id) ? m : null;
+       // the last step belongs to the musician of this shop
+       if (who) return <div class="row" key={p.id}><Pic id={p.id} grade={SIGNED} /><div><h3>Signed by {MEMBERS[who]!.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, SIGNED))} /><Pips level={grade} of={SIGNED} /></div>
+         {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Get the ${p.name} signed, ${money(cost)}`} onClick={() => game.sign(dept, i)}>Sign</Act>}</div>;
+-      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, grade + 1))} /><Pips level={grade} of={MAX_GRADE} /></div>
+-        {cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
++      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><span class="both"><Pic id="coin" size={18} alt="Sells for" /><Step now={money(unitPrice(p, grade))} next={next ? money(unitPrice(p, grade + 1)) : maySign ? money(unitPrice(p, SIGNED)) : null} /></span>
++        <span class="both"><Pic id="van" size={18} alt="Costs to order" /><Step now={money(unitCost(p, grade))} next={next ? money(unitCost(p, grade + 1)) : maySign ? money(unitCost(p, SIGNED)) : null} /></span><Pips level={grade} of={maySign ? SIGNED : MAX_GRADE} /></div>
++        {maySign ? <button class="btn act" disabled aria-label={`${maySign.name} signs it at skill 5`}>Sign<small>{maySign.name}<Pips level={MAX_SKILL} of={MAX_SKILL} /></small></button> : cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
+     })}
+     <h3>This shop</h3>
+     {UPGRADES.map(u => {
+diff --git a/src/ui/song.tsx b/src/ui/song.tsx
+index 11bbdd4..330f94f 100644
+--- a/src/ui/song.tsx
++++ b/src/ui/song.tsx
+@@ -8,7 +8,7 @@ import { MEMBERS, SCORES } from '../content/band.ts';
+ import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
+ import { game } from '../game.ts';
+ import { goes, isAway, jamScore, jamShare, onStage, starChance, type Score } from '../sim/band.ts';
+-import { state } from '../store.ts';
++import { state, ui } from '../store.ts';
+ import { tryName, TryPic } from './band.tsx';
+ import { Pic, Title } from './bits.tsx';
+ 
+@@ -42,7 +42,7 @@ export function JamSheet() {
+     const keys = (e: KeyboardEvent) => { const lane = KEYS.indexOf(e.key); if (lane >= 0 && !e.repeat) { e.preventDefault(); strike.current(lane); } }; addEventListener('keydown', keys);
+     const frame = (now: number) => {
+       // a hidden page gets no frames, so the song waits
+-      const dt = Math.min(.1, (now - last) / 1000); t += dt; last = now; const c = canvas.current; if (!c) return;
++      const dt = ui.tip ? 0 : Math.min(.1, (now - last) / 1000); t += dt; last = now; const c = canvas.current; if (!c) return;
+       const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (c.width != W || c.height != H) { c.width = W; c.height = H; }
+       const k = Math.max(1, Math.floor(W / 170)), g = c.getContext('2d')!, w = Math.ceil(W / k), h = Math.ceil(H / k), line = h - 14, lane = Math.floor(w / 3), speed = 62;
+       const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }, T = (t: string, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText(t, w / 2 + 1, y + 1); g.fillStyle = col; g.fillText(t, w / 2, y); };
