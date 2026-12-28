@@ -19,6 +19,7 @@ async function says(page: Page, id: TipId, text: string = TIPS[id].text) {
   const [panel, light, size] = await Promise.all([cat(page).boundingBox(), page.locator('.light').boundingBox(), page.viewportSize()]);
   expect(panel!.y).toBeGreaterThan(50); expect(panel!.y + panel!.height).toBeLessThanOrEqual(size!.height);
   expect(light!.width).toBeGreaterThan(20); expect(light!.y).toBeGreaterThan(-6); expect(light!.y + light!.height).toBeLessThanOrEqual(size!.height + 6); expect(light!.y + light!.height < panel!.y || light!.y > panel!.y + panel!.height, `${id} is covered`).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tip-${id}-${size!.width}.png`, scale: 'css' });
   await page.getByRole('button', { name: TIPS[id].reply }).click(); await expect(cat(page)).toHaveCount(0); expect((await saved(page)).tips).toContain(id);
 }
 

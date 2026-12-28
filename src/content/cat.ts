@@ -25,7 +25,7 @@ export const TIPS = {
   /** The first song to leave the setlist. */
   album: { text: 'The oldest song makes room and goes on an album. Five make one, and every album makes every show more famous.', reply: 'Goodbye, old song', at: '.kept' },
   /** The first time a full setlist has more than one song, and one of them is marked. */
-  queue: { text: 'The dashed song is next to go. Oldest first, even a hit. I am older, and I stay.', reply: 'Of course you do', at: '.set .out' },
+  queue: { text: 'The dashed song is next to go. Oldest first, even a hit. I am older than all of them, and yet I stay.', reply: 'Of course you do', at: '.set .out' },
   /** The first star a song loses. */
   tired: { text: 'Songs get tired after a few shows. So do I. Write a new one.', reply: 'Sleep well', at: '.tired' },
   /** The first musician the stage has no room for. */

@@ -100,7 +100,7 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 | Back from the first show, nearly always 1 star. With more, it skips the first two sentences | One star. Fair. A louder band gets more: better instruments, better songs, more practice. |
 | Before the first songwriting game | Tap a color when it reaches the line. Tapping wildly makes it worse. I have paws. I know. |
 | First song on an album | The oldest song makes room and goes on an album. Five make one, and every album makes every show more famous. |
-| First time the setlist is full with more than one song. Lights up the dashed one | The dashed song is next to go. Oldest first, even a hit. I am older, and I stay. |
+| First time the setlist is full with more than one song. Lights up the dashed one | The dashed song is next to go. Oldest first, even a hit. I am older than all of them, and yet I stay. |
 | First star a song loses | Songs get tired after a few shows. So do I. Write a new one. |
 | First musician on the sofa | Somebody is on my sofa. Move a box and they fit on the stage. |
 | First dig | Less dust means you are close. Do not try this at home. You would never stop. |
