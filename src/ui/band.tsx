@@ -9,7 +9,7 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES, type Venue } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, soundParts, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, nextOut, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, soundParts, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
 import { venuesAsked } from '../sim/board.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
@@ -54,11 +54,11 @@ export function BandPanel() {
   </section>;
 }
 
-/** Every slot there is: with a song, waiting for one, for sale, or locked until the one before it is bought. */
+/** Newest song first, so the one that leaves next is at the bottom. Every slot there is: with a song, waiting for one, for sale, or locked until the one before it is bought. */
 function Setlist() {
-  const b = state.band!, { songs } = b, cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
+  const b = state.band!, { songs } = b, out = nextOut(b), cost = slotCost(b), later = MAX_SLOTS - b.slots - 1;
   return <div class="set"><div class="top"><h3>Setlist</h3><span class="soft" role="img" aria-label={`${songs.length} of ${b.slots} open slots filled`}>{songs.length} / {b.slots}</span></div>
-    {songs.map(x => <div key={x.name} class={starsNow(x) >= HIT ? 'hit' : ''}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}
+    {songs.toReversed().map(x => <div key={x.name} class={(starsNow(x) >= HIT ? 'hit' : '') + (x == out ? ' out' : '')}>{x == out && <span class="hidden">Next to go: </span>}<b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}
     {Array.from({ length: b.slots - songs.length }, (_, i) => <div key={i} class="free">Free slot</div>)}
     {cost != null && <div class="shut-slots"><button class="slot" disabled={state.cash < cost} aria-label={`Unlock song slot ${b.slots + 1}, ${money(cost)}`} onClick={() => game.openSlot()}><Lock /><span>Song slot {b.slots + 1}</span><b>{money(cost)}</b></button>
       {later > 0 && <span class="later" role="img" aria-label={`${later} more locked`}>{Array.from({ length: later }, (_, i) => <i key={i}><Lock /></i>)}</span>}</div>}</div>;
@@ -133,14 +133,13 @@ export const TryPic = ({ id, take, size = 26 }: Go & { size?: number }) => id ? 
 export const tryName = ({ id, take }: Go) => id ? MEMBERS[id]!.name : take == null ? 'The band' : TAKES[take]!;
 
 export function NewSongSheet({ song }: { song: NewSong }) {
-  const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { chance, beat } = song, skill = stageSkill(state.band!);
+  const top = Math.max(...song.tries.map(t => t.stars)), best = song.tries.findIndex(t => t.stars == top), { chance } = song, skill = stageSkill(state.band!);
   return <><div class="center">{song.stars >= HIT && <u class="stamp">It's a hit!</u>}<h2 id="sheet-title">{song.name}</h2></div>
     <div class="lines drafts">{song.tries.map((t, i) => <div key={i} class={i == best ? 'best' : ''}><TryPic {...t} size={18} /><b>{tryName(t)}{!t.id && t.take == null && <Pips level={Math.floor(skill)} of={MAX_SKILL} part={skill % 1} />}</b><Stars n={t.stars} /></div>)}
       <div class={song.extra ? 'best' : ''}><Pic id="hand" size={24} /><b>You</b><span class="score">{SCORES[song.score]!.name}{top < HIT && <span role="img" aria-label={`${chance}% chance of one more star: ${song.extra ? 'yes' : 'no'}`}>{chance}%<Pic id="star" size={18} locked={!song.extra} /></span>}</span></div></div>
     <div class="got"><Stars n={song.stars} size={44} /><SoundStep sound={song.sound} /></div><div class="say">{SONG_LINES[song.stars - 1]}</div>
-    {beat && <div class="row kept"><small>To beat</small><div class="lines"><div><b>{beat.name}</b><Stars n={starsNow(beat)} was={beat.stars} /></div></div></div>}
     {song.kept.length > 0 && <div class="row kept"><small>Goes on an album</small><div class="lines">{song.kept.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}</div><i class="to" role="img" aria-label=" to " /><AlbumIcon /></div>}
-    <button class="btn wide stick" onClick={() => game.keepSong(song)}>{song.made ? 'Add to the setlist' : 'Never play it again'}</button></>;
+    <button class="btn wide stick" onClick={() => game.keepSong(song)}>Add to the setlist</button></>;
 }
 
 /** An instrument somebody can hold, for screen readers. */

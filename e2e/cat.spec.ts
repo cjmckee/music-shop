@@ -62,6 +62,14 @@ test('the songwriting game waits for the cat, and then the first old song goes o
 });
 test('an old song goes on an album', async ({ page }) => { await start(page, s => { garage(s); only(s, 'album'); s.band!.writing = { total: 480, left: 0 }; }); await tab(page, 'Band'); await page.getByRole('button', { name: 'Finish the song' }).click(); await page.keyboard.press('Escape'); await says(page, 'album'); });
 
+const songs = (...names: string[]) => names.map((name, i) => ({ name, stars: 5 - i, plays: 0 }));
+test('the dashed song is next to go, once there is more than one and no free slot', async ({ page }) => {
+  await start(page, s => { garage(s); only(s, 'queue'); s.band!.slots = 2; s.band!.songs = songs('Soup Weather', 'Reply All'); }); await tab(page, 'Band'); await says(page, 'queue'); await expect(page.locator('.set .out')).toContainText('Soup Weather');
+});
+for (const [what, slots, names] of [['one song', 1, ['Soup Weather']], ['a free slot', 3, ['Soup Weather', 'Reply All']]] as const) test(`with ${what} nothing has to be said about the queue`, async ({ page }) => {
+  await start(page, s => { garage(s); only(s, 'queue'); s.band!.slots = slots; s.band!.songs = songs(...names); }); await tab(page, 'Band'); await page.waitForTimeout(800); await expect(cat(page)).toHaveCount(0);
+});
+
 test('a song gets tired', async ({ page }) => {
   await start(page, s => { garage(s); only(s, 'tired'); const b = s.band!; b.songs = [{ name: 'Soup Weather', stars: 5, plays: 5 }]; b.members.forEach(m => { m.skill = 5; m.grade = 3; }); b.stats.shows = 5; b.show = { venue: 'floor', stars: 4, songs: ['Soup Weather'], total: 60, left: 0 }; }); await tab(page, 'Band');
   await page.getByRole('button', { name: 'They are back!' }).click(); await says(page, 'tired'); await expect(sheet(page).locator('.change')).toHaveText('Sound2221');

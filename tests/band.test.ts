@@ -14,7 +14,7 @@ import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, onSofa, onStage, openSlot, soundParts, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
+  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, nextOut, onSofa, onStage, openSlot, soundParts, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
@@ -142,9 +142,9 @@ describe('songs', () => {
     expect(TUNES).toHaveLength(8); expect(new Set(TUNES.map(t => `${t}`)).size).toBe(8);
     for (const tune of TUNES) { expect(tune.length).toBeGreaterThanOrEqual(21); expect(tune.at(-1)![0]).toBe(20); expect(new Set(tune.map(n => n[1])).size).toBe(3); tune.forEach(([beat, , midi], i) => { expect(midi).toBeGreaterThan(50); expect(midi).toBeLessThan(80); if (i) expect(beat - tune[i - 1]![0]).toBeGreaterThanOrEqual(.5); }); }
   });
-  it('fill the setlist by themselves, best first, with names that differ', () => {
+  it('fill the setlist by themselves, oldest first, with names that differ', () => {
     const s = start(), b = s.band, cash = s.cash; expect([1, 2, 3, 4, 5].map(() => openSlot(s))).toEqual([true, true, true, true, false]); expect(cash - s.cash).toBe(769000); expect(b.songs).toHaveLength(1);
-    for (let i = 0; i < 40; i++) { wrote(s, dice(i * .37 % 1)); expect(b.songs).toHaveLength(Math.min(MAX_SLOTS, i + 2)); expect(new Set([...b.songs, ...b.kept].map(x => x.name)).size).toBe(b.songs.length + b.kept.length); expect(b.songs.map(starsNow)).toEqual(b.songs.map(starsNow).sort((x, y) => y - x)); }
+    for (let i = 0; i < 40; i++) { const { name } = wrote(s, dice(i * .37 % 1)); expect(b.songs).toHaveLength(Math.min(MAX_SLOTS, i + 2)); expect(new Set([...b.songs, ...b.kept].map(x => x.name)).size).toBe(b.songs.length + b.kept.length); expect(b.songs.at(-1)!.name).toBe(name); }
   });
   it('lose a star every 6 shows, two at most and never the last one', () => {
     const s = start(), b = s.band; good(s, 5); const song = b.songs[0]!; expect(starsNow(song)).toBe(5); expect(show(s, 5).tired).toEqual([]); expect(show(s).tired).toEqual([{ ...song, plays: 6 }]); expect(starsNow(song)).toBe(4);
@@ -154,16 +154,21 @@ describe('songs', () => {
     const s = start(), b = s.band; good(s, 5); const before = sound(b); advance(s, 86400); expect(sound(b)).toBe(before); b.songs[0]!.plays = 12; expect(sound(b)).toBeLessThan(before);
   });
   it('only wear out when they were in the setlist the band left with', () => {
-    const s = start(), b = s.band; openSlot(s); good(s, 3); play(s, 'floor'); good(s, 5); advance(s, 3600); collectShow(s); expect(b.songs.map(x => [x.stars, x.plays])).toEqual([[5, 0], [3, 1]]);
+    const s = start(), b = s.band; openSlot(s); good(s, 3); play(s, 'floor'); good(s, 5); advance(s, 3600); collectShow(s); expect(b.songs.map(x => [x.stars, x.plays])).toEqual([[3, 1], [5, 0]]);
   });
   it('go on an album whenever a new one takes their place, and nothing waits behind the setlist', () => {
-    const s = start(), b = s.band; b.songs = []; expect(good(s, 4)).toMatchObject({ made: true, kept: [] }); const { name } = b.songs[0]!;
-    // not good enough, so it was never in the setlist and is forgotten
-    expect(good(s, 3)).toMatchObject({ made: false, kept: [] }); expect([b.songs.length, b.kept]).toEqual([1, []]); show(s, 6);
-    // it has 3 stars left now, and another 3 is enough
-    const next = good(s, 3); expect(next).toMatchObject({ made: true, kept: [{ name, stars: 4 }], album: null }); expect(b.kept).toEqual([{ name, stars: 4 }]); expect(b.songs.some(x => x.name == name)).toBe(false); expect(b.songs[0]!.name).toBe(next.name);
+    const s = start(), b = s.band; b.songs = []; expect(good(s, 4).kept).toEqual([]); const { name } = b.songs[0]!; show(s, 6);
+    // it has 3 stars left now, and goes on the album with the 4 it had
+    const next = good(s, 3); expect(next).toMatchObject({ kept: [{ name, stars: 4 }], album: null }); expect(b.kept).toEqual([{ name, stars: 4 }]); expect(b.songs.some(x => x.name == name)).toBe(false); expect(b.songs[0]!.name).toBe(next.name);
     // it was not even played once. And a new slot is empty until there is a song for it
-    expect(good(s, 5).kept).toEqual([{ name: next.name, stars: 3 }]); openSlot(s); expect(b.songs).toHaveLength(1); expect(good(s, 1)).toMatchObject({ made: true, kept: [] }); expect(b.songs).toHaveLength(2);
+    expect(good(s, 5).kept).toEqual([{ name: next.name, stars: 3 }]); openSlot(s); expect(b.songs).toHaveLength(1); expect(good(s, 1).kept).toEqual([]); expect(b.songs).toHaveLength(2);
+  });
+  it('leave the setlist oldest first, however good they are', () => {
+    const s = start(), b = s.band; b.songs = []; openSlot(s); openSlot(s); const names = [5, 1, 5].map(stars => { expect(nextOut(b)).toBeNull(); return good(s, stars).name; }); expect(nextOut(b)!.name).toBe(names[0]);
+    // the worst song there is pushes out a fresh hit, and the bad one from before is next
+    const bad = good(s, 1); expect(bad.kept).toEqual([{ name: names[0], stars: 5 }]); expect(b.songs.map(x => x.name)).toEqual([names[1], names[2], bad.name]); expect(nextOut(b)!.name).toBe(names[1]);
+    // playing them changes nothing about the order
+    show(s, 6); expect(b.songs.map(x => x.name)).toEqual([names[1], names[2], bad.name]); expect(good(s, 5).kept).toEqual([{ name: names[1], stars: 1 }]);
   });
   it('finish the first album early, with the very first song on it', () => {
     const s = start(), b = s.band; let shows = 0; for (const stars of [1, 2, 2, 3, 3]) { show(s); shows++; good(s, stars); } expect(albums(b)).toHaveLength(1); expect(shows).toBe(5); expect(b.kept[0]!.name).toBe('The Fridge Hum'); expect(albums(b)[0]!.stars).toBe(2);
@@ -175,7 +180,7 @@ describe('songs', () => {
   });
   it('never run out of names', () => {
     const s = start(), b = s.band; b.kept = SONGS.map(name => ({ name, stars: 1 })); expect(wrote(s, low).name).toBe(`${SONGS[0]} 2`); b.kept.push(...SONGS.map(name => ({ name: `${name} 2`, stars: 1 }))); expect(wrote(s, low).name).toMatch(/ 3$/);
-    expect(new Set(SONGS).size).toBe(SONGS.length); expect(ALBUM_LINES).toHaveLength(5); for (const a of ALBUMS) expect(PRODUCTS[a.art], a.name).toBeDefined();
+    expect(SONGS).toHaveLength(120); expect(new Set(SONGS).size).toBe(SONGS.length); expect(ALBUM_LINES).toHaveLength(5); for (const a of ALBUMS) expect(PRODUCTS[a.art], a.name).toBeDefined();
   });
 });
 

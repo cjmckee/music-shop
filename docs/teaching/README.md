@@ -1,6 +1,6 @@
 # Does the game teach itself?
 
-**Status: all of it is built, in v0.3.0. The first half is the audit of v0.2.1 that led to it, and [What is built](#what-is-built) has the differences.**
+**Status: all of it is built, in v0.4.0. The first half is the audit of v0.2.1 that led to it, and [What is built](#what-is-built) has the differences.**
 
 How: every rule and screen was read, about 40 moments were played in a browser at 390 x 760, and robots measured when each mechanic first shows up. Robots are never confused, so what a person understands is a judgment here and not a measurement.
 
@@ -8,7 +8,7 @@ How: every rule and screen was read, about 40 moments were played in a browser a
 
 - **The shop teaches itself. The band does not.** The shop's goals arrive in the same order as its mechanics. The band's numbers feed each other (skill, songs, Sound, stars, fame), and no screen shows the links.
 - **All 95 goals have a hint already, but it is hidden.** It appears for 3 seconds after a tap on the goal bar, and nothing about the bar says it can be tapped.
-- **Fix the screen first, then let the cat fill the gaps.** [The interface rules](../PLAN.md#interface-rules-from-the-mockup) ask for a number, picture or state before a sentence, but allow words where a character is talking. So: ten screen fixes, one opening and seven short cat tips.
+- **Fix the screen first, then let the cat fill the gaps.** [The interface rules](../PLAN.md#interface-rules-from-the-mockup) ask for a number, picture or state before a sentence, but allow words where a character is talking. So: ten screen fixes, one opening and short cat tips.
 
 ![Three seconds in](start.png) ![Three venues, one star each, and no reason why](shows.png) ![Where does The Fridge Hum go?](song.png) ![Why not?](forgotten.png) ![The only page of the Book at first](albums.png) ![What does Charm do?](member.png)
 
@@ -87,7 +87,7 @@ In order of how much they help.
 
 It is there already: it sits on the first counter, closes up at night, turns up in postcards and is not for sale. Its picture is in the game too.
 
-**When it talks.** Once per tip, at the moment the question comes up and never before. One or two short sentences and one button. Seven tips after the opening, spread over the first hours. Everything it says has to be true on the screen behind it.
+**When it talks.** Once per tip, at the moment the question comes up and never before. One or two short sentences and one button. Eight tips after the opening, spread over the first hours. Everything it says has to be true on the screen behind it.
 
 **When it does not.** Never for something a goal already teaches. Never two in a row.
 
@@ -99,7 +99,8 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 | First opening, 2 of 2 | Sell instruments and get famous. Fame opens more shops, and one day the garage. I hear music in there at night. |
 | Back from the first show, nearly always 1 star. With more, it skips the first two sentences | One star. Fair. A louder band gets more: better instruments, better songs, more practice. |
 | Before the first songwriting game | Tap a color when it reaches the line. Tapping wildly makes it worse. I have paws. I know. |
-| First song on an album | Old songs go on an album. Five make one, and every album makes every show more famous. |
+| First song on an album | The oldest song makes room and goes on an album. Five make one, and every album makes every show more famous. |
+| First time the setlist is full with more than one song. Lights up the dashed one | The dashed song is next to go. Oldest first, even a hit. I am older, and I stay. |
 | First star a song loses | Songs get tired after a few shows. So do I. Write a new one. |
 | First musician on the sofa | Somebody is on my sofa. Move a box and they fit on the stage. |
 | First dig | Less dust means you are close. Do not try this at home. You would never stop. |
@@ -127,7 +128,8 @@ What changed while drawing them:
 ## What is built
 
 - **The cat** is in `src/content/cat.ts` (what it says), `tipNow` in `src/game.ts` (when) and `src/ui/cat.tsx` (how it looks). To add a tip: a line in `TIPS`, a moment in `tipNow` and a test in `e2e/cat.spec.ts`.
-- **A tip is told once its button is tapped,** and stays told. The ids are in the save, which is version 20. Players from before start with the opening and everything they have seen already marked as told.
+- **A tip is told once its button is tapped,** and stays told. The ids are in the save, which is version 21. Players from before start with the opening and everything they have seen already marked as told. Only the tip about the dashed song is new to everybody who has the band, because [the queue](../songs/README.md#the-queue) is.
+- **No *To beat* row.** Since the setlist is a queue, every new song gets a slot, so the mock of a song that was not good enough no longer happens.
 - **Two tips never follow each other** within 20 seconds, unless something opens that needs one. The songwriting game and the street wait while the cat talks.
 - **The first customer** walks up when the opening closes, as fast as before.
 - **Two goals:** *Make a stage spot* is the eighth and *Finish an album* the tenth, both for $2,000 and 80 fame. Whoever was at the old *Finish an album* goes on to *Finish 5 albums*, with the old $150,000 and 10,000 fame if they had finished one.

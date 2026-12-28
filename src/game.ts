@@ -107,6 +107,7 @@ export function tipNow(): Said | null {
     if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
     if (!onBand()) return null;
     if (b.stats.shows && !heard('stars')) return 'stars';
+    if (b.slots > 1 && band.nextOut(b) && !heard('queue')) return 'queue';
     const spot = band.nextSpot(b); return !b.tour && !!spot && fameLevel(state.fame) >= spot.level && band.wantsSpot(b) && band.onSofa(b).length > 0 && 'sofa';
   })();
   return !id || heard(id) ? null : { id, ...TIPS[id], ...(id == 'stars' && firstStars == 1 ? { text: ONE_STAR } : {}) };

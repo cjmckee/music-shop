@@ -23,7 +23,9 @@ export const TIPS = {
   /** Before the first songwriting game, which waits. */
   jam: { text: 'Tap a color when it reaches the line. Tapping wildly makes it worse. I have paws. I know.', reply: 'I am ready', at: '.pads' },
   /** The first song to leave the setlist. */
-  album: { text: 'Old songs go on an album. Five make one, and every album makes every show more famous.', reply: 'Goodbye, old song', at: '.kept' },
+  album: { text: 'The oldest song makes room and goes on an album. Five make one, and every album makes every show more famous.', reply: 'Goodbye, old song', at: '.kept' },
+  /** The first time a full setlist has more than one song, and one of them is marked. */
+  queue: { text: 'The dashed song is next to go. Oldest first, even a hit. I am older, and I stay.', reply: 'Of course you do', at: '.set .out' },
   /** The first star a song loses. */
   tired: { text: 'Songs get tired after a few shows. So do I. Write a new one.', reply: 'Sleep well', at: '.tired' },
   /** The first musician the stage has no room for. */
