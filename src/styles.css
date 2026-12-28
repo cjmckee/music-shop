@@ -249,6 +249,8 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .stars .worn{filter:grayscale(1) brightness(3)}
 .set b,.lines b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set .stars,.lines .stars{flex:none}
 .set .hit{margin:0 -5px;padding:0 5px;border-radius:7px;background:#ffe08a}
+/* next to go: dashed like a free slot. It takes no room, because the longest names need the whole line */
+.set .out{position:relative;margin:0 -5px;padding:0 5px;border-radius:7px;outline:2px dashed #8d88a5;outline-offset:-1px}
 .lines{display:grid;gap:3px;padding:8px 10px;border-radius:12px;background:var(--tint)}.lines div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .stamp{padding:2px 14px 4px;border:3px solid var(--line);border-radius:10px;background:var(--hot);color:#fff;font:400 27px/1.1 var(--px);text-decoration:none;transform:rotate(-3deg)}
 .center h2{text-align:center}

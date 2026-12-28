@@ -15,7 +15,7 @@ const MARKS = ['Fame level 6', 'Fame level 8', 'Backyard party', 'Coffee shop', 
 it.each([
   ['Plays constantly, helps customers', 30, 53, 33, 54, 65, 92, 149, 126, 156, 196],
   ['Plays constantly, never helps', 54, 80, 50, 89, 105, 129, 223, 194, 233, 289],
-  ['10 min, then 3 min every 45 min', 28, 40, 28, 34, 45, 58, 70, 58, 70, 76],
+  ['10 min, then 3 min every 45 min', 28, 40, 28, 40, 45, 58, 70, 58, 70, 76],
 ] as [string, ...number[]][])('%s: matches the plan within 20%%', (name, ...plan) => {
   const m = typical(BOTS.find(b => b.name == name)!, 120, 9, 'Keys');
   plan.forEach((minutes, i) => { const mark = MARKS[i]!; expect(m[mark]!.played / minutes, mark).toBeGreaterThan(.8); expect(m[mark]!.played / minutes, mark).toBeLessThan(1.2); });

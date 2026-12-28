@@ -1,6 +1,6 @@
 # Songwriting upgrades
 
-**Status: live since December 27, 2026, in v0.2.0.** The rules for songs are in [Songs](README.md).
+**Status: live since December 27, 2026, in v0.2.0.** The rules for songs are in [Songs](README.md). The numbers are from before the setlist became a [queue](README.md#the-queue), which forgets no songs.
 
 ![In the garage](upgrades-gear.png) ![Writing, on the smallest phone](upgrades-jam.png) ![A new song, on the smallest phone](upgrades-song.png)
 

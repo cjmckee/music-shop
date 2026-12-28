@@ -4,7 +4,7 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 export interface ShelfState {
   open: boolean;
@@ -66,7 +66,7 @@ export interface BandState {
   spots: number;
   slots: number;
   venues: number;
-  /** The setlist, best first. Never more than there are slots. */
+  /** The setlist, oldest first. Never more than there are slots. */
   songs: Song[];
   /** Old songs in the order they were replaced. Every five of them are an album. */
   kept: Pick<Song, 'name' | 'stars'>[];

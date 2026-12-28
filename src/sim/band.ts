@@ -117,7 +117,8 @@ export function collectShow(s: State): ShowResult | null {
 
 // ---- Songs ----
 
-export const bestFirst = (songs: Song[]) => [...songs].sort((a, b) => starsNow(b) - starsNow(a));
+/** The song the next one pushes off the setlist: the oldest, however good it is. Null while there is a free slot. */
+export const nextOut = (b: BandState): Song | null => b.songs.length < b.slots ? null : b.songs[0]!;
 
 export function write(s: State): boolean {
   if (!s.band || s.band.writing) return false;
@@ -127,8 +128,7 @@ export function write(s: State): boolean {
 
 /** One more show for everything they played. Returns what lost a star. Songs written while they were away are still new. */
 export function wear(b: BandState, played: string[]): Song[] {
-  const tired = b.songs.filter(x => { if (!played.includes(x.name)) return false; const before = starsNow(x); x.plays++; return starsNow(x) < before; });
-  b.songs = bestFirst(b.songs); return tired.map(x => ({ ...x }));
+  return b.songs.filter(x => { if (!played.includes(x.name)) return false; const before = starsNow(x); x.plays++; return starsNow(x) < before; }).map(x => ({ ...x }));
 }
 
 /** Somebody's go at a song. id: a member with a try of their own. take: an extra one on the tape recorder, from 0. Without either it is the whole band's. */
@@ -137,7 +137,7 @@ export interface Go { id?: string; take?: number }
 export interface Try extends Go { stars: number }
 /** Which of SCORES the songwriting game ended with. */
 export type Score = 0 | 1 | 2;
-export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The percent chance of one more star. */ chance: number; /** The game added it. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The percent chance of one more star. */ chance: number; /** The game added it. */ extra: boolean; /** The oldest song, which went on an album to make room if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
 
 export const stageSkill = (b: BandState) => { const on = onStage(b); return on.reduce((n, m) => n + m.skill, 0) / on.length; };
 /** Every try at the next song: the band's, what is on tape, and those of anybody on stage who brings their own. */
@@ -165,11 +165,11 @@ export function collectSong(s: State, rnd: () => number, score: Score): NewSong 
   const b = s.band;
   if (!b?.writing || b.writing.left > 0) return null;
   const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), chance = starChance(b, score), extra = best < HIT && rnd() * 100 < chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
-  // on a tie the newer one goes first, so new songs get heard. Whichever is last then has no place: the new one is forgotten, and an old one goes on an album
-  const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length;
-  b.songs = all.slice(0, b.slots); b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
+  // a queue: the new one always gets a slot, even when it is worse than what goes. Otherwise a setlist ends up as nothing but hits, and there is no more reason to write
+  const before = albums(b).length; b.songs.push(song); const out = b.songs.splice(0, b.songs.length - b.slots);
+  b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
   tell(s, { on: 'song', stars: song.stars });
-  return { name: song.name, stars: song.stars, tries, score, chance, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
+  return { name: song.name, stars: song.stars, tries, score, chance, extra, kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
 }
 
 // ---- Albums ----

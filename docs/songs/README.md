@@ -2,7 +2,7 @@
 
 **Status: live.** The rules are in `src/sim/band.ts`, the odds and names in `src/content/band.ts`, the albums in `src/content/albums.ts`, and the screens in `src/ui/band.tsx`, `src/ui/song.tsx` and `src/ui/albums.tsx`.
 
-Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever. With both [songwriting upgrades](upgrades.md) bought it is two times in three.
+Decided by the owner: song stars involve luck, songs wear out per show and not over time, a worn song lowers Sound, writing stays unlimited, and old songs are kept on albums from the first version on. The band rolls once, and Wim once more. Everybody plays the minigame, which has three scores and gives a chance of one more star, never a sure one. A great band takes long to build, so it writes a hit about every third time, and weak bands hardly ever. With both [songwriting upgrades](upgrades.md) bought it is two times in three. Since v0.3.0 the setlist is a [queue](#the-queue): the oldest song goes, not the weakest.
 
 ![The setlist](band.png) ![Writing](jam.png) ![A great score and its star](great.png) ![A hit](hit.png) ![A finished album](album.png) ![The first song on an album](early.png) ![Albums in the Book](albums.png) ![After a show](review.png)
 
@@ -16,8 +16,8 @@ Decided by the owner: song stars involve luck, songs wear out per show and not o
 2. **The minigame gives a chance of one more star,** up to 5. The [rhyme book](upgrades.md) adds to that chance. A song that is ready waits until it is played.
 3. **A song with 5 stars is a hit.**
 4. **A song loses a star every 6 shows it is played at,** two at most, and never the last one.
-5. **A new song takes the place of the weakest one** when it has as many stars or more.
-6. **A replaced song goes on an album,** always. A new song that isn't good enough for the setlist is forgotten. Nothing waits behind the setlist, so a new slot stays free until the next song.
+5. **A new song takes the place of the oldest one,** however good either of them is. There is no way to turn a new song down.
+6. **A replaced song goes on an album,** always. No song is forgotten. Nothing waits behind the setlist, so a new slot stays free until the next song.
 7. **Five songs make an album,** which adds fame to every show for good: 1% for each of its stars. An album has the average stars of its songs, counted as when they were new.
 
 Nothing changes while the player is away: only shows wear songs out. A venue that is open stays open.
@@ -65,13 +65,34 @@ Every star in the setlist is still 5% Sound. For the strongest band that is abou
 
 ## On screen
 
-- **Setlist:** a lost star turns white, so a tired 5 looks different from a fresh 4. A hit is gold.
+- **Setlist:** the newest song is on top. The one at the bottom is next to go, with the dashed line of a free slot around it, unless there still is a free slot. A lost star turns white, so a tired 5 looks different from a fresh 4. A hit is gold.
 - **Writing:** a box for the band, one for each extra take, one for Wim, and a meter with a mark for each score. The box at its end has the chance of one more star.
 - **A new song:** a list of who had a try and the stars it got, *The band*, *Take two*, *Take three* and *Wim*, with the best one in gold. *You* has the score, the chance and whether the star came. Below it, which song goes on an album. Tries always show, so anything that adds one later gets its own row.
 - **After a show:** the songs that lost a star.
 - **The Book:** a third page, *Albums*, with the next one filling up. The Book tab appears with the first song on an album, long before there are goals or a collection in it. *Albums* is its only page then.
 
+## The queue
+
+**Why:** the weakest song used to go, and a new one that was weaker still was forgotten. Writing is much faster than playing, so hits were replaced by newer hits before they wore out, and every setlist ended up as nothing but hits.
+
+**Measured** with the four robots that have a band, the middle of 7 runs each. *Late* is after everything is bought.
+
+| | Weakest goes | Oldest goes |
+|---|---|---|
+| Late shows with nothing but fresh hits | 93 to 100% | 4 to 13% |
+| Average song in a late setlist | 5.0 stars | 4.5 to 4.6 |
+| Songs forgotten before everything is bought | 14 to 45% | none |
+| Albums when everything is bought | 5 to 9 | 6 to 18 |
+| Everything bought, plays constantly and helps | 9.4 h | 9.7 h |
+
+- **Turning down a bad song** brought the setlists full of hits back, so nobody can.
+- **Not writing** is the way around a queue. A constant player who waited for a hit to wear out wrote a third as many songs late in the game, for 4.7 stars instead of 4.5 and half the albums. If players do that, wear is the thing to change. A star every 2 shows was too much: short visits reached the concert hall after 50 hours instead of 38.
+- **Names go faster,** because every song is kept. Constant players needed up to 99 before everything was bought, so there are 120 now.
+
 ## What the robots say
+
+From before the songwriting upgrades and the queue.
+
 
 The middle of 7 runs for the first and third player, 5 for the others. The first gets *Shaky* 1 time in 5, *Good* 9 in 20 and *Great* 7 in 20, like the last two. The one who never helps always gets *Shaky*. Hours played for the first two, hours on the clock for the last two.
 
@@ -98,8 +119,10 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 - A song remembers its stars when new and its shows. `starsNow` is what is left, and everything about Sound asks that.
 - `goes` lists every try there is, for the boxes and for the rolls. `songTries` rolls with `rnd`, like everything with luck. The screen shows every try. `jamShare` and `jamScore` rate the minigame, `SCORES` has the numbers, and `starChance` adds the rhyme book.
 - Wear goes to the songs the band left with, which `show.songs` remembers, not to one written while they were away.
+- `band.songs` is in the order the songs were written, so the first is the oldest. `nextOut` is the one that goes next.
 - `band.kept` is every old song, in order. Albums, their names, covers and fame all follow from that list.
 - Save version 16: songs people already had start as new. The band used to remember five songs, however short the setlist was. Those behind it, up to four, are the first on an album. Hits among them count for the goal.
+- Save version 20: the setlist used to be saved best first. For those the most played song counts as the oldest, and of two with as many shows the one that was further down.
 - `tests/band.test.ts` has the odds, wear and albums, `tests/save.test.ts` old and broken saves, and `e2e/songs.spec.ts` the screens and that every name fits.
 
 ## Texts
@@ -125,6 +148,31 @@ The middle of 7 runs for the first and third player, 5 for the others. The first
 | Four Chords and a Fine | Dad Found the Drums | Umbrella for One |
 | Tuesday Again | Out of Office | Small Boat, Big Piano |
 | The Cat Counted Us In | Ask Me After Soup | |
+
+60 more came with the queue:
+
+| | | |
+|---|---|---|
+| Wrong Key, Right Door | Cold Toast Serenade | Borrowed Tent |
+| Nobody Saw the Swan | Seven Left Gloves | The Kettle Knows |
+| Half Price Moon | Do Not Bend | Sit Down, Gerald |
+| Rain Check, Again | Two Chairs, One Cushion | The Neighbors Voted |
+| Cheese Before Midnight | Load-Bearing Tambourine | My Dentist Can Dance |
+| A Very Long Receipt | The Pigeon Was First | Microwave Sunrise |
+| Forty Minutes to Dave | No Ball Games | Batteries Not Included |
+| The Other Umbrella | Wipe Your Feet | Slightly Used Heart |
+| Press Nine for Love | The Sofa Wins | Keep Refrigerated |
+| Banjo in the Bath | I Waved at a Stranger | Shake Well Before Use |
+| Grandma Plays Bass | Not My Casserole | The Map Was Upside Down |
+| Late Fee Lullaby | Who Fed the Drummer? | Wrong Birthday Cake |
+| The Moth Got In | Mind the Accordion | Thursday Took My Hat |
+| One More Biscuit | The Printer Is Crying | Assembly Required |
+| Who Moved the Ladder? | Pickle Jar Promise | Squeaky Shopping Cart |
+| Hello, Traffic Cone | Everything Is Damp | Do Not Feed the Tenor |
+| Spare Key, Wrong Frog | Bring Your Own Spoon | The Clock Is Wrong |
+| Asleep in Aisle Four | Twelve Unread Messages | The Goldfish Remembers |
+| Hold My Triangle | Knock Twice, Then Leave | Emergency Karaoke |
+| Caution: Wet Floor | Elbow Room | The Van Smells of Onions |
 
 ### Album names
 

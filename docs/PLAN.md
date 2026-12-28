@@ -114,7 +114,7 @@ Members improve by playing shows and by using better instruments from the shop.
 
 ### Songs
 
-Writing a song takes 8 minutes, and how good it gets is luck. Better bands have better odds, and playing the minigame well gives a chance of one more star. The best songs fill a setlist, which starts at one slot and grows to five. Songs wear out as they are played, and old ones go on albums that add fame to every show: [docs/songs/README.md](songs/README.md).
+Writing a song takes 8 minutes, and how good it gets is luck. Better bands have better odds, and playing the minigame well gives a chance of one more star. New songs fill a setlist, which starts at one slot and grows to five. When it is full, the oldest one makes room. Songs wear out as they are played, and old ones go on albums that add fame to every show: [docs/songs/README.md](songs/README.md).
 
 ### Shows
 

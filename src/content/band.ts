@@ -83,6 +83,14 @@ export const SONGS = [
   'Laminated', 'You Again', 'Polite Applause', 'Crumbs', 'Drive Slowly, There Is Cake', 'Mostly Harmony', 'Everyone Forgot the Bridge', 'Ballad of the Spare Chair',
   'It Was Like That Already', 'Mild Panic', 'No Socks, No Service', 'The Goose Is Back', 'Four Chords and a Fine', 'Dad Found the Drums', 'Umbrella for One', 'Tuesday Again',
   'Out of Office', 'Small Boat, Big Piano', 'The Cat Counted Us In', 'Ask Me After Soup',
+  'Wrong Key, Right Door', 'Cold Toast Serenade', 'Borrowed Tent', 'Nobody Saw the Swan', 'Seven Left Gloves', 'The Kettle Knows', 'Half Price Moon', 'Do Not Bend',
+  'Sit Down, Gerald', 'Rain Check, Again', 'Two Chairs, One Cushion', 'The Neighbors Voted', 'Cheese Before Midnight', 'Load-Bearing Tambourine', 'My Dentist Can Dance', 'A Very Long Receipt',
+  'The Pigeon Was First', 'Microwave Sunrise', 'Forty Minutes to Dave', 'No Ball Games', 'Batteries Not Included', 'The Other Umbrella', 'Wipe Your Feet', 'Slightly Used Heart',
+  'Press Nine for Love', 'The Sofa Wins', 'Keep Refrigerated', 'Banjo in the Bath', 'I Waved at a Stranger', 'Shake Well Before Use', 'Grandma Plays Bass', 'Not My Casserole',
+  'The Map Was Upside Down', 'Late Fee Lullaby', 'Who Fed the Drummer?', 'Wrong Birthday Cake', 'The Moth Got In', 'Mind the Accordion', 'Thursday Took My Hat', 'One More Biscuit',
+  'The Printer Is Crying', 'Assembly Required', 'Who Moved the Ladder?', 'Pickle Jar Promise', 'Squeaky Shopping Cart', 'Hello, Traffic Cone', 'Everything Is Damp', 'Do Not Feed the Tenor',
+  'Spare Key, Wrong Frog', 'Bring Your Own Spoon', 'The Clock Is Wrong', 'Asleep in Aisle Four', 'Twelve Unread Messages', 'The Goldfish Remembers', 'Hold My Triangle', 'Knock Twice, Then Leave',
+  'Emergency Karaoke', 'Caution: Wet Floor', 'Elbow Room', 'The Van Smells of Onions',
 ];
 
 /** What the band says about a new song with 1 to 5 stars. */

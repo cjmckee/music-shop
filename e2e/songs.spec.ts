@@ -9,21 +9,28 @@ import { expect, jam, saved, start, test } from './play.ts';
 const known = (s: State) => {
   s.fame = 700_000; s.cash = 50_000; s.stats.helped = 40; s.goal.index = 40; s.depts.push(...DEPARTMENTS.slice(1, 6).map(d => newDept(d.id, 8))); formBand(s, 'Slightly Flat');
   const b = s.band!; b.spots = 6; b.slots = 4; b.venues = 5; b.stats.shows = 30; b.goal = 6; b.members.forEach(m => { m.skill = 5; }); arrange(s, lineup(s, null));
-  b.songs = [{ name: 'The Duck Knows', stars: 5, plays: 2 }, { name: 'Wet Sock Blues', stars: 5, plays: 5 }, { name: 'Please Hold', stars: 3, plays: 1 }, { name: 'Gary Has the Keys', stars: 4, plays: 14 }]; b.kept = [['Eleven Spoons', 4], ['Soup Weather', 4], ['Laminated', 3], ['Middle Seat', 5]].map(([name, stars]) => ({ name: name as string, stars: stars as number }));
+  b.songs = [{ name: 'Gary Has the Keys', stars: 4, plays: 14 }, { name: 'Wet Sock Blues', stars: 5, plays: 5 }, { name: 'The Duck Knows', stars: 5, plays: 2 }, { name: 'Please Hold', stars: 3, plays: 1 }]; b.kept = [['Eleven Spoons', 4], ['Soup Weather', 4], ['Laminated', 3], ['Middle Seat', 5]].map(([name, stars]) => ({ name: name as string, stars: stars as number }));
 };
 const tab = (page: Page, name: string) => page.locator('#tabs button', { hasText: name }).click();
 const fits = async (page: Page, what = '#sheet') => expect(await page.locator(what).evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
 const shot = (page: Page, name: string) => process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png` }) : null;
 
-test('a hit takes the place of a worn song, which finishes an album', async ({ page }) => {
+test('a new song takes the place of the oldest one, which finishes an album', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => .99; }); await start(page, s => { known(s); s.band!.writing = { total: 480, left: 0 }; });
-  await tab(page, 'Band'); await expect(page.locator('.set .hit')).toHaveCount(2); await expect(page.locator('.set .stars').last()).toHaveAttribute('aria-label', '2 of 5 stars, 4 when it was new'); await fits(page, '.band'); await shot(page, 'band');
+  await tab(page, 'Band'); await expect(page.locator('.set .hit')).toHaveCount(2); await expect(page.locator('.set .stars').last()).toHaveAttribute('aria-label', '2 of 5 stars, 4 when it was new'); await expect(page.locator('.set .out')).toHaveText('Next to go: Gary Has the Keys'); await expect(page.locator('.set .out')).toHaveCount(1); await fits(page, '.band'); await shot(page, 'band');
   await page.getByRole('button', { name: 'Finish the song' }).click(); await expect(page.getByLabel('Wim has a try')).toBeVisible(); await fits(page);
   await page.getByRole('button', { name: 'Close' }).click(); await expect(page.getByText("It's a hit!")).toBeVisible(); await expect(page.locator('.drafts b')).toHaveText(['The band', 'Wim', 'You']); await expect(page.locator('.score')).toHaveText('Shaky'); await expect(page.locator('.drafts button')).toHaveCount(0); await expect(page.locator('.kept')).toContainText('Gary Has the Keys'); await fits(page); await page.waitForTimeout(250); await shot(page, 'hit');
   await page.getByRole('button', { name: 'Add to the setlist' }).click(); await expect(page.getByRole('heading', { name: 'The album is out!' })).toBeVisible(); await expect(page.locator('#sheet .lines>div')).toHaveCount(5); await expect(page.getByLabel('+4% fame')).toBeVisible(); await page.waitForTimeout(250); await shot(page, 'album'); await fits(page);
   await page.getByRole('button', { name: 'Into the Book' }).click(); await expect(page.getByRole('tab', { name: 'Albums' })).toHaveAttribute('aria-selected', 'true'); await expect(page.getByRole('tab', { name: 'Collection' })).toHaveCount(0); await expect(page.getByLabel('0 of 5 songs')).toBeVisible(); await shot(page, 'albums');
   await page.locator('[data-album]').click(); await expect(page.locator('#sheet')).toContainText('Middle Seat'); await fits(page);
-  const b = (await saved(page)).band!; expect([b.songs.length, b.songs[0]!.stars, b.kept.length, b.stats.hits]).toEqual([4, 5, 5, 1]);
+  const b = (await saved(page)).band!; expect(b.songs[0]!.name).toBe('Wet Sock Blues'); expect([b.songs.length, b.songs.at(-1)!.stars, b.kept.length, b.stats.hits]).toEqual([4, 5, 5, 1]);
+});
+
+test('even a hit leaves when it is the oldest, and nothing is marked while there is a free slot', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0; }); await start(page, s => { known(s); s.cash = 700_000; s.band!.songs.push(s.band!.songs.shift()!); s.band!.writing = { total: 480, left: 0 }; });
+  await tab(page, 'Band'); await expect(page.locator('.set .out')).toHaveText('Next to go: Wet Sock Blues'); await shot(page, 'hit-out'); await page.getByRole('button', { name: 'Finish the song' }).click(); await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.kept')).toContainText('Wet Sock Blues'); await page.getByRole('button', { name: 'Add to the setlist' }).click(); await page.getByRole('button', { name: 'Into the Book' }).click(); await tab(page, 'Band');
+  await expect(page.locator('.set .out')).toHaveText('Next to go: The Duck Knows'); await page.getByRole('button', { name: /^Unlock song slot 5/ }).click(); await expect(page.locator('.set .free')).toHaveCount(1); await expect(page.locator('.set .out')).toHaveCount(0);
 });
 
 test('songs get tired after a show, and the setlist says so', async ({ page }) => {

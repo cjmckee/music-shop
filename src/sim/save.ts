@@ -11,7 +11,7 @@ import { MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { MAX_TRAINING } from '../content/staff.ts';
 import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { askOf, newBoard } from './board.ts';
-import { bestFirst, canPlay, cleanName } from './band.ts';
+import { canPlay, cleanName } from './band.ts';
 import { welcome } from './roster.ts';
 import { fameLevel, newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
 
@@ -69,6 +69,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   17: old => ({ ...old, v: 18, goal: { ...old.goal, index: ({ 13: 12, 14: 12, 15: 13, 16: 15 } as Record<number, number>)[old.goal?.index] ?? old.goal?.index } }),
   // 19: the rhyme book and the tape recorder
   18: old => ({ ...old, v: 19, band: old.band && { ...old.band, gear: { ...old.band.gear, rhymes: 0, tape: 0 } } }),
+  // 20: the setlist is a queue, in the order the songs were written. It used to be best first, so the order is a guess: the one with the most shows is the oldest, and of two with as many the one that was further down
+  19: old => ({ ...old, v: 20, band: old.band && { ...old.band, songs: named(old.band.songs).reverse().sort((a, b) => whole(b.plays) - whole(a.plays)) } }),
 };
 /** The last level there was before version 17. */
 const TOP_LEVEL = 26;
@@ -107,7 +109,7 @@ function parseBand(b: any, finds: FindsState): BandState | null {
   return {
     name: cleanName(String(b.name ?? '')) || 'The Band', members,
     spots, slots: whole(b.slots, 1, MAX_SLOTS), venues: whole(b.venues, 1, VENUES.length),
-    songs: bestFirst(songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) }))).slice(0, whole(b.slots, 1, MAX_SLOTS)), kept: songs(b.kept),
+    songs: songs(b.songs).map((x, i) => ({ ...x, plays: whole(named(b.songs)[i].plays) })).slice(-whole(b.slots, 1, MAX_SLOTS)), kept: songs(b.kept),
     show: venue ? { ...timer(b.show), venue: venue.id, stars: whole(b.show.stars, 1, 5), songs: names(b.show.songs) } : null,
     tour: route ? { ...timer(b.tour), route: route.id, cash: num(b.tour.cash), fame: num(b.tour.fame), songs: names(b.tour.songs), mailed: b.tour.mailed === true } : null,
     cards, mail,
