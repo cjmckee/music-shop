@@ -1,6 +1,6 @@
 import { ROUTE, type Route } from '../content/tours.ts';
 import { VENUES, type Venue } from '../content/venues.ts';
-import { isAway, playing, practise, reward, starsAt, wear } from './band.ts';
+import { isAway, playing, practise, reward, sound, starsAt, wear } from './band.ts';
 import type { Genre } from '../content/genres.ts';
 import type { BandState, Song, State } from './state.ts';
 
@@ -43,14 +43,14 @@ export function sendMail(b: BandState): boolean {
 /** Taken out of the mailbox, or looked at in the Book. */
 export const read = (b: BandState, at: NewCard) => { b.mail = b.mail.filter(x => x.route != at.route || x.card != at.card); };
 
-export interface TourResult { route: Route; cash: number; fame: number; card: NewCard | null; improved: string[]; found: Genre | null; tired: Song[] }
+export interface TourResult { route: Route; cash: number; fame: number; card: NewCard | null; improved: string[]; found: Genre | null; tired: Song[]; /** Their Sound before and after. */ sound: [number, number] }
 /** However long it was, the songs wear out and everybody learns as much as from one show. */
 export function collectTour(s: State): TourResult | null {
   const b = s.band, t = b?.tour;
   if (!b || !t || t.left > 0) return null;
   sendMail(b);
-  const route = ROUTE[t.route]!, { cash, fame } = t, genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, improved = practise(b, bestShow(b).venue.time);
+  const route = ROUTE[t.route]!, { cash, fame } = t, genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, before = sound(b), improved = practise(b, bestShow(b).venue.time);
   s.cash += cash; s.fame += fame; b.stats.tours++; b.tour = null; const tired = wear(b, t.songs); if (found) b.genres.push(found.id);
-  return { route, cash, fame, card: nextCard(b, route.id), improved, found, tired };
+  return { route, cash, fame, card: nextCard(b, route.id), improved, found, tired, sound: [before, sound(b)] };
 }
 export const cardsHere = (b: BandState) => Object.values(b.cards).reduce((n, x) => n + x, 0);

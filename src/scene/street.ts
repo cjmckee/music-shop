@@ -27,11 +27,12 @@ export const GARAGE = -112, STALL = -330, MAILBOX = -12, GROUND = 46;
 
 export interface Taps {
   dept(i: number): void; staff(i: number): void; unpack(dept: number, shelf: number, x: number, y: number): void; serve(a: Actor): void;
-  build(): void; garage(): void; kiosk(): void; market(): void; mail(): void; glide(dept: number): void;
+  build(): void; cat(): void; garage(): void; kiosk(): void; market(): void; mail(): void; glide(dept: number): void;
 }
 export type Hit = [x: number, y: number, w: number, h: number, tap: (x: number, y: number) => void];
 export interface Frame {
   g: CanvasRenderingContext2D; w: number; h: number; time: number; dt: number; cam: number; hour: number; still: boolean;
+  /** The cat is telling a new player about the garage. */ humming?: boolean;
   state: State; crowd: Crowd; hits: Hit[]; taps: Taps;
   /** Added after the customers, so nobody standing in front of a crate can block it. */
   crateHits: Hit[];
@@ -129,6 +130,7 @@ function garage(f: Frame, x: number, gy: number) {
     for (let y = 0; y < 52; y += 10) { R(g, x + 10, gy - 52 + y, 80, 9, '#f4f1ff'); R(g, x + 10, gy - 45 + y, 80, 2, '#d8d4e8'); }
     if (show && show.left > 0) { const [one, two] = ('route' in show ? ROUTE[show.route]! : VENUES.find(v => v.id == show.venue)!).sign; R(g, x + 38, gy - 46, 1, 8, INK); R(g, x + 62, gy - 46, 1, 8, INK); R(g, x + 19, gy - 39, 62, 25, INK); R(g, x + 20, gy - 38, 60, 23, '#ffe08a'); text(g, one, x + 50, gy - 32, 11, INK); text(g, two, x + 50, gy - 22, 11, INK); }
   }
+  if (f.humming) notes(f, x + 50, gy - 34);
   R(g, x + 28, gy - 68, 44, 11, INK); text(g, 'Garage', x + 50, gy - 62.5, 10.5, '#ffe08a'); f.hits.push([x, gy - 90, 100, 90, () => f.taps.garage()]);
   // the van drives in during the last seconds, and waits outside with a star until it is unloaded
   if (show && show.left < 4) g.drawImage(bus(b!.gear.bus), Math.round(x + 30 - show.left / 4 * 260), gy + 14 + (still || !show.left ? 0 : Math.floor(time * 8) % 2));
@@ -226,7 +228,7 @@ export function drawStreet(f: Frame) {
     const find = inWindow(s, i); if (find) { R(g, x + 65, gy - 51, 28, 27, INK); R(g, x + 66, gy - 50, 26, 25, GOLD); R(g, x + 68, gy - 48, 22, 21, '#fff6df'); g.drawImage(art(find.product, FOUND), x + 67, gy - 50); }
     // drawn last, so that the snoring floats in front of the tree
     d.shelves.forEach((_, j) => shelf(f, i, j, x + 32 + j * 33, gy));
-    g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) g.drawImage(art('cat'), x + 134, gy - 28, 16, 16);
+    g.drawImage(tree(), x + 148, gy - 56); clerk(f, i, x, gy, def.colors.trim); if (!i) { g.drawImage(art('cat'), x + 134, gy - 28, 16, 16); hits.push([x + 135, gy - 32, 20, 24, () => taps.cat()]); }
     if (hasBench(s, i)) g.drawImage(art('benches'), x + 151, gy - 21); if (hasLamp(s, i)) streetLamp(f, x - 1, gy);
     for (const o of d.orders) if (o.left < 4) g.drawImage(van(), Math.round(x + vanX(o.shelf) - o.left / 4 * 260), gy + 14 + (still ? 0 : Math.floor(time * 8) % 2));
   });

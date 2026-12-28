@@ -1,3 +1,5 @@
+import { ALBUM_SONGS } from '../content/albums.ts';
+import { FIRST_SPOTS } from '../content/band.ts';
 import { BAND_GOALS, BOOK_GOALS, GOALS, type BandGoal, type Goal } from '../content/goals.ts';
 import { VENUES } from '../content/venues.ts';
 import { albums } from './band.ts';
@@ -55,6 +57,8 @@ export function bandGoal(s: State): { goal: BandGoal; have: number; need: number
     case 'gear': return view(Object.values(b.gear).some(n => n > 0) ? 1 : 0);
     case 'genres': return view(b.genres.length, t.n);
     case 'hit': return view(b.stats.hits);
+    case 'album': return view(b.kept.length, ALBUM_SONGS);
+    case 'spot': return view(b.spots - FIRST_SPOTS);
     case 'albums': return view(albums(b).length, t.n);
     case 'members': return view(b.members.length, t.n);
   }

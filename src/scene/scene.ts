@@ -31,6 +31,8 @@ export class Scene {
     this.hits.findLast(h => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3])?.[4](e.clientX, e.clientY);
   }
   glide(dept: number) { this.target = lotCamera(dept, this.w); }
+  /** Music comes from the garage, long before anybody may look inside. */
+  humming = false;
   goHome() { this.cam = null; }
   startBuilding(dept: number) { this.fx.building = { dept, t: 0 }; this.glide(dept); }
   /** unpacked: the staff have already dealt with it, so the crate is only shown for a moment. */
@@ -62,6 +64,6 @@ export class Scene {
     this.cam = Math.max(lo, Math.min(hi, this.cam));
     this.hits = [];
     const now = new Date();
-    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx });
+    drawStreet({ g: this.g, w: this.w, h: this.h, time: performance.now() / 1000, dt, cam: this.cam, hour: now.getHours() + now.getMinutes() / 60, still: this.calm.matches, state, crowd: this.crowd, hits: this.hits, crateHits: [], taps: { ...this.taps, glide: i => this.glide(i) }, fx: this.fx, humming: this.humming });
   }
 }

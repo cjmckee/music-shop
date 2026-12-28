@@ -4,6 +4,7 @@ import { FAME_LEVELS } from './content/fame.ts';
 import { GRADES, SIGNED } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
+import { NOTHING_LEFT, ONE_STAR, OPENED, OPENING, TIPS, type Tip, type TipId } from './content/cat.ts';
 import { STAFF } from './content/staff.ts';
 import { CAST, FOUNDERS, HIT, MEMBERS } from './content/band.ts';
 import type { GearId, KioskId } from './content/extras.ts';
@@ -91,6 +92,28 @@ export function goalHere(): Aim | null {
   return band.bandWaiting(state) ? { of: 'noise', goal: NOISE_GOAL, done: false, have: 0, need: 1 } : guides()[0] ?? null;
 }
 
+/** Seconds of peace between two tips, unless something opens that needs one. */
+const REST = 20;
+let quietUntil = 0, firstStars = 0;
+export type Said = Tip & { id: TipId | typeof OPENED };
+const heard = (id: string) => state.tips.includes(id);
+/** What the cat has to say about what is on the screen now, if it has not said it before. */
+export function tipNow(): Said | null {
+  const s = ui.sheet, b = state.band;
+  if (!heard(OPENED)) return s ? null : { id: OPENED, ...OPENING[ui.card]! };
+  const id = ((): TipId | false | null => {
+    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' && !s.found && !!s.dig.open.length && 'dig';
+    if (!b || performance.now() < quietUntil) return null;
+    if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
+    if (!onBand()) return null;
+    if (b.stats.shows && !heard('stars')) return 'stars';
+    const spot = band.nextSpot(b); return !b.tour && !!spot && fameLevel(state.fame) >= spot.level && band.wantsSpot(b) && band.onSofa(b).length > 0 && 'sofa';
+  })();
+  return !id || heard(id) ? null : { id, ...TIPS[id], ...(id == 'stars' && firstStars == 1 ? { text: ONE_STAR } : {}) };
+}
+/** Tapping the goal bar gets the hint, and does not lead to another place or a panel. */
+export const catHelps = (a: Aim) => !a.done && a.of != 'noise' && (a.of != 'band' || onBand());
+
 export const game = {
   start(s: Scene, inside: Garage) {
     scene = s; garage = inside; comeBack(); let last = performance.now();
@@ -102,9 +125,9 @@ export const game = {
       const real = Math.max(0, (Date.now() - state.seen) / 1000);
       if (real > AWAY_AFTER) comeBack(); else { state.seen = Date.now(); react(advance(state, real * ui.speed, held())); }
       // customers wait while the player is busy elsewhere, but the street itself never stops
-      if (scene.update(dt, state, !!ui.sheet || !onStreet())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
-      if (newcomer && !ui.sheet) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
-      if (!ui.sheet && fameLevel(state.fame) > state.level) { const from = state.level, to = state.level = fameLevel(state.fame); sfx.fanfare(); open({ kind: 'levels', from, to }); save(); }
+      const tip = tipNow(); if (scene.update(dt, state, !!ui.sheet || !!tip || !onStreet())) { sfx.fanfare(); toast(`${deptDef(state.depts.at(-1)!).name} is open for business!`); const { id } = CAST[state.depts.length - 1]!; if (state.band && !FOUNDERS.includes(id)) newcomer = id; }
+      if (newcomer && !ui.sheet && !tip) { open({ kind: 'joined', id: newcomer }); newcomer = ''; }
+      if (!ui.sheet && !tip && fameLevel(state.fame) > state.level) { const from = state.level, to = state.level = fameLevel(state.fame); sfx.fanfare(); open({ kind: 'levels', from, to }); save(); }
       if (onBand()) garage.draw(state); else if (onStreet()) scene.draw(dt, state);
       if ((sinceDraw += dt) > .25) { sinceDraw = 0; notify(); }
       if ((sinceSave += dt) > SAVE_EVERY) { sinceSave = 0; save(); }
@@ -149,6 +172,7 @@ export const game = {
     cash(n: number) { state.cash += n; changed(); },
     /** As if the game had been closed all this time. */
     away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },
+    tips() { state.tips = [OPENED]; quietUntil = 0; open(null); changed(); toast('The cat will say it all again.', true); },
     fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
   },
   bringRepair(dept: number) { scene.crowd.bringRepair(dept); open(null); show('shop'); scene.glide(dept); toast('Something just broke.'); },
@@ -157,13 +181,25 @@ export const game = {
 
   tapGoal(at = goalHere()?.of) {
     if (!at) return; if (at == 'noise') return scene.glide(-1);
-    if (at == 'band') { const v = bandGoal(state)!; if (v.done) { claimBandGoal(state); return earned(v.goal); } return onBand() ? toast(v.goal.hint) : show('band'); }
+    if (at == 'band') { const v = bandGoal(state)!; if (v.done) { claimBandGoal(state); return earned(v.goal); } return onBand() ? toast(v.goal.hint, true) : show('band'); }
     const v = (at == 'book' ? bookGoal : currentGoal)(state)!, { kind } = v.goal.test;
     if (v.done) { (at == 'book' ? claimBookGoal : claimGoal)(state); return earned(v.goal); }
     const go = kind == 'department' ? state.depts.length : kind == 'kiosk' ? -1 : kind == 'finds' && finds.inTown(state) ? -2 : null;
     if (kind == 'onShow') show('book', 'finds'); else if (at == 'shop' || go != null) show('shop'); if (go != null) scene.glide(go);
-    toast(v.goal.hint);
+    toast(v.goal.hint, true);
   },
+  /** On the counter. The cat helps with the goal in the bar. */
+  tapCat() { if (goalHere()) return this.tapGoal(); sfx.tap(); toast(NOTHING_LEFT, true); },
+  /** The button below what the cat said. */
+  heard({ id }: Said) {
+    sfx.tap();
+    if (id == OPENED && ++ui.card < OPENING.length) { scene.humming = true; scene.glide(-1); return notify(); }
+    state.tips.push(id); quietUntil = performance.now() + REST * 1000;
+    if (id == OPENED) { ui.card = 0; scene.humming = false; scene.glide(0); scene.crowd.firstCustomer(); }
+    changed();
+  },
+  /** Where the boxes are that can be moved. */
+  firstBox: () => garage?.firstBox() ?? null,
   /** A note on the goals page: the reward if it is done, or else who asked. */
   tapNote(note: Note) { const paid = board.claimNote(state, note); if (paid) return earned(paid); sfx.tap(); open({ kind: 'note', note }); },
   /** To where it can be done. */
@@ -189,7 +225,7 @@ export const game = {
   /** One from the Book. */
   readCard(at: tours.NewCard) { tours.read(state.band!, at); sfx.tap(); open({ kind: 'card', at }); changed(); },
   // the panel opens first, so news of a new fame level shows on top of it
-  collectShow() { const result = band.collectShow(state); if (!result) return; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
+  collectShow() { const result = band.collectShow(state); if (!result) return; if (state.band!.stats.shows == 1) firstStars = result.stars; sfx.show(result.stars); open({ kind: 'review', result }); changed(); },
   /** An instrument from the shelf. The panel stays open, so the new numbers can be seen. */
   give(id: string, product: string, grade: number) { retune(() => band.give(state, id, product, grade, held())); },
   tapMarket() { sfx.tap(); if (finds.inTown(state)) open({ kind: 'market' }); else toast('The flea market has moved on. 4 stars at the coffee shop or anywhere bigger bring it back.'); },

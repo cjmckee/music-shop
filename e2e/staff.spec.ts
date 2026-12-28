@@ -9,7 +9,7 @@ test('somebody asleep at the counter is hired with a tap, and restocks by themse
   await start(page, three);
   await expect(page.locator('#goal')).toContainText('Wake somebody up');
   // a customer at the last spot wins the tap, so this one lands behind them
-  await tapStreet(page, 140, 24);
+  await tapStreet(page, 128, 24);
   await expect(page.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#sheet')).toContainText('Theo');
   await page.getByRole('button', { name: 'Hire Theo, $2,500' }).click();
@@ -26,7 +26,7 @@ test('somebody asleep at the counter is hired with a tap, and restocks by themse
 
 test('there is nobody to hire before the third shop', async ({ page }) => {
   await start(page, s => { three(s); s.depts.splice(2); });
-  await tapStreet(page, 140, 24);
+  await tapStreet(page, 128, 24);
   await expect(page.getByRole('heading', { name: 'Strings' })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Staff/ })).toHaveCount(0);
 });

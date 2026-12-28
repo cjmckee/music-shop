@@ -14,7 +14,7 @@ import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
+  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, onSofa, onStage, openSlot, soundParts, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
@@ -259,6 +259,10 @@ describe('gear for the garage', () => {
     const s = start(9); buyGear(s, 'bus'); buyGear(s, 'bus'); play(s, 'floor'); expect(s.band.show!.total).toBe(60); advance(s, 60); collectShow(s); play(s, 'floor'); expect(s.band.show!.total).toBe(264); advance(s, 264); collectShow(s);
     s.band.spots = 3; until(s, 'gus'); if (!member(s, 'gus').stage) trade(s, 'gus', 'moe'); play(s, 'floor'); expect(s.band.show!.total).toBe(Math.round(300 * .88 * .8));
   });
+  it('is all there is to Sound, together with the people and the setlist', () => {
+    const s = start(40), b = s.band; b.spots = 6; for (const id of ['gus', 'wim', 'cosima', 'vee', 'fergus', 'seraphina']) until(s, id); b.songs = [{ name: 'a', stars: 5, plays: 0 }, { name: 'b', stars: 4, plays: 6 }]; buyGear(s, 'amps');
+    for (const quiet of [null, ...b.members.map(m => m.id)]) { b.members.forEach(m => { m.stage = true; }); for (const m of b.members) if (m.id == quiet || onStage(b).length > 6) m.stage = false; const { people, stars, setlist, amps } = soundParts(b); expect(people.reduce((n, p) => n + p.adds, setlist + amps)).toBe(sound(b)); expect([stars, amps, people.length]).toEqual([8, 2, onStage(b).length]); expect(setlist).toBeGreaterThan(0); }
+  });
   it('amps add 2 Sound a level after the setlist, up to 10', () => { const s = start(), b = s.band; b.songs = [{ name: 'a', stars: 5, plays: 0 }]; const before = sound(b); buyGear(s, 'amps'); expect(sound(b)).toBe(before + 2); for (let i = 0; i < 9; i++) buyGear(s, 'amps'); expect(sound(b)).toBe(before + 10); });
   it('posters bring 10% more fame a level and no cash, also bought while they are away', () => {
     const s = start(), plain = reward(s.band, VENUES[3]!, 3); play(s, 'floor'); advance(s, 60); for (let i = 0; i < 5; i++) buyGear(s, 'posters'); const now = reward(s.band, VENUES[3]!, 3); expect(now.cash).toBe(plain.cash); expect(now.fame / plain.fame).toBeCloseTo(1.5, 3);
@@ -269,9 +273,9 @@ describe('gear for the garage', () => {
 
 describe('band goals', () => {
   it('can all be finished, and count work already done', () => {
-    const s = start(8), done: string[] = []; s.band.venues = VENUES.length; s.band.spots = 3; const step = () => { while (claimBandGoal(s)) done.push(''); };
+    const s = start(8), done: string[] = []; s.band.venues = VENUES.length; const step = () => { while (claimBandGoal(s)) done.push(''); };
     step(); expect(done).toHaveLength(0); gig(s); step(); write(s); advance(s, 480); collectSong(s, low, 0); step(); expect(bandGoal(s)!.goal.test).toMatchObject({ stat: 'gifts' }); Object.assign(s.depts[0]!.shelves[0]!, { grade: 1, stock: 5 }); give(s, 'dot', 'ukulele'); step();
-    expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 1 }); s.band.genres = ['picnic']; step(); until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'tour' }); s.band.stats.tours = 1; step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 5 }); s.band.genres = GENRES.map(g => g.id); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'hit' }); s.band.stats.hits = 1; step(); expect(bandGoal(s)).toMatchObject({ have: 0, need: 1 }); s.band.kept = Array.from({ length: 24 }, (_, i) => ({ name: `${i}`, stars: 3 })); step(); expect(bandGoal(s)).toMatchObject({ have: 4, need: 5 }); s.band.kept.push({ name: 'x', stars: 3 }); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'venue', id: 'festival' }); expect(bandGoal(s)!.have).toBe(0); s.band.stats.finale = 1; step(); expect(bandGoal(s)).toMatchObject({ have: 0, need: 18 }); s.band.cards = { lake: 6, coast: 6, long: 6 }; step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
+    expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 1 }); s.band.genres = ['picnic']; step(); until(s, 'gus'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'spot' }); openSpot(s); step(); expect(bandGoal(s)).toMatchObject({ goal: { test: { kind: 'album' } }, have: 1, need: 5 }); s.band.kept = Array.from({ length: 5 }, (_, i) => ({ name: `${i}`, stars: 3 })); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'gear' }); buyGear(s, 'posters'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'members', n: 4 }); until(s, 'wim'); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'tour' }); s.band.stats.tours = 1; step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'genres', n: 5 }); s.band.genres = GENRES.map(g => g.id); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'hit' }); s.band.stats.hits = 1; step(); expect(bandGoal(s)).toMatchObject({ have: 1, need: 5 }); s.band.kept = Array.from({ length: 24 }, (_, i) => ({ name: `${i}`, stars: 3 })); step(); expect(bandGoal(s)).toMatchObject({ have: 4, need: 5 }); s.band.kept.push({ name: 'x', stars: 3 }); step(); expect(bandGoal(s)!.goal.test).toEqual({ kind: 'venue', id: 'festival' }); expect(bandGoal(s)!.have).toBe(0); s.band.stats.finale = 1; step(); expect(bandGoal(s)).toMatchObject({ have: 0, need: 18 }); s.band.cards = { lake: 6, coast: 6, long: 6 }; step(); expect(done).toHaveLength(BAND_GOALS.length); expect(bandGoal(s)).toBeNull(); expect(s.band.goal).toBe(BAND_GOALS.length);
   });
 });
 

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FAME_LEVELS } from '../content/fame.ts';
 import { sfx } from '../audio/sound.ts';
-import { game, goalHere } from '../game.ts';
+import { catHelps, game, goalHere, tipNow } from '../game.ts';
 import { MEMBERS } from '../content/band.ts';
 import { RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { inTown } from '../sim/finds.ts';
@@ -9,7 +9,7 @@ import { Garage } from '../scene/garage.ts';
 import { Scene } from '../scene/scene.ts';
 import { marketCalls } from '../scene/street.ts';
 import { AskedSheet, bookCalls, BookPanel, NoteSheet } from './board.tsx';
-import { AlbumSheet } from './albums.tsx';
+import { AlbumSheet, FillingSheet } from './albums.tsx';
 import { DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
@@ -21,10 +21,12 @@ import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
+import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SoundSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Gets, Pic } from './bits.tsx';
 import { clock, hours, money } from './format.ts';
 import { CardSheet, LevelsSheet, PlaySheet, TourSheet } from './tours.tsx';
+import { CatSays } from './cat.tsx';
+import { FameSheet } from './fame.tsx';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
 import { BringSheet, HomeSheet, UpdateButton } from './home.tsx';
@@ -41,7 +43,7 @@ function useRolling(target: number) {
 function Hud() {
   const level = fameLevel(state.fame), from = FAME_LEVELS[level - 1]!, to = FAME_LEVELS[level], cash = useRolling(state.cash);
   return <header id="hud"><div id="cash"><Pic id="coin" size={28} alt="Cash" /><b>{money(cash)}</b></div>
-    <div id="fame"><Pic id="fame" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></div>
+    <button id="fame" onClick={() => { sfx.tap(); open({ kind: 'fame' }); }}><Pic id="fame" size={28} /><div><b>Fame level {level}</b><i class="bar"><s style={{ width: (to ? (state.fame - from) / (to - from) * 100 : 100) + '%' }} /></i></div></button>
     <button id="settings" aria-label="Settings" onClick={() => open({ kind: 'settings' })}><Pic id="gear" size={28} /></button></header>;
 }
 
@@ -50,7 +52,7 @@ function GoalBar() {
   const v = goalHere();
   // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
   if (!v) return null;
-  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done && <u>Claim</u>}</button>;
+  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done ? <u>Claim</u> : catHelps(v) && <Pic id="catface" size={36} alt="Ask the cat" />}</button>;
 }
 
 /** Something about the band is ready to be collected. */
@@ -89,6 +91,9 @@ function Content({ s }: { s: Sheet }) {
     case 'song': return <NewSongSheet song={s.song} />;
     case 'album': return <AlbumSheet album={s.album} fresh={s.fresh} />;
     case 'away': return <AwaySheet report={s.report} />;
+    case 'fame': return <FameSheet />;
+    case 'sound': return <SoundSheet />;
+    case 'filling': return <FillingSheet />;
     case 'settings': return <SettingsSheet />;
     case 'home': return <HomeSheet />;
     case 'bring': return <BringSheet />;
@@ -102,6 +107,8 @@ function SheetFrame({ s }: { s: Sheet }) {
   useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null; box.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
+      // whatever the cat says lies on top of this, and has keys of its own
+      if (tipNow()) return;
       if (e.key == 'Escape') return jam ? game.finishSong(0) : open(null); if (e.key != 'Tab' || !box.current) return;
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
@@ -126,11 +133,11 @@ export function App() { useGame(); return ui.outdated ? <Outdated /> : <Game />;
 
 let sheetKey = 0, lastSheet: Sheet | null = null;
 function Game() {
-  const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand(), book = onBook();
+  const street = useRef<HTMLCanvasElement>(null), inside = useRef<HTMLCanvasElement>(null), s = ui.sheet, band = onBand(), book = onBook(), tip = tipNow();
   // a new key per sheet resets its answers; the same object keeps them while the game redraws
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
-    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); }, market: () => game.tapMarket(), mail: () => game.openMail() }),
+    game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), cat: () => game.tapCat(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); }, market: () => game.tapMarket(), mail: () => game.openMail() }),
       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
     if (bringShop()) open({ kind: 'bring' });
     keepSave();
@@ -144,8 +151,9 @@ function Game() {
     {band && <BandPanel />}
     <GoalBar />
     {state.band && <Tabs />}
-    <div id="toast" class={ui.toast ? 'on' : ''} role="status">{ui.toast}</div>
+    <div id="toast" class={(ui.toast ? 'on' : '') + (ui.byCat ? ' by-cat' : '')} role="status">{ui.byCat && <Pic id="catface" size={36} />}<span>{ui.toast}</span></div>
     {s && <SheetFrame key={sheetKey} s={s} />}
+    {tip && <CatSays key={tip.text} tip={tip} />}
     <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : p.text.startsWith('+$') ? 'cash' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>
   </main>;
 }

@@ -5,20 +5,20 @@ import { sfx, wake } from '../audio/sound.ts';
 import { CREDIT, TRACKS } from '../content/music.ts';
 import { KIOSK } from '../content/extras.ts';
 import { HELP_FAME } from '../content/fame.ts';
-import { PRODUCTS } from '../content/departments.ts';
+import { PRODUCTS, type Product } from '../content/departments.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
 import { MAX_UPGRADE, MAX_VANS, UPGRADES, type UpgradeId } from '../content/upgrades.ts';
 import { MAX_TRAINING, STAFF } from '../content/staff.ts';
-import { MEMBERS } from '../content/band.ts';
+import { CAST, MAX_SKILL, MEMBERS } from '../content/band.ts';
 import { game } from '../game.ts';
 import type { Actor } from '../scene/crowd.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
-import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
@@ -57,6 +57,10 @@ function Stock({ dept }: { dept: number }) {
   </>;
 }
 
+/** What one sells for and what one costs to order, now and at the next grade. */
+const Prices = ({ p, grade, next }: { p: Product; grade: number; next: number | null }) => <>{([['coin', 'Sells for ', unitPrice], ['van', 'Costs ', unitCost]] as const).map(([id, alt, price]) => <span class="price" key={id}><Pic id={id} size={18} alt={alt} /><Step now={money(price(p, grade))} next={next && money(price(p, next))} /></span>)}</>;
+/** Nothing more to buy, but the musician of this shop signs their favorite once they are good enough. */
+const willSign = (dept: number, shelf: number) => { const d = state.depts[dept]!, m = CAST[dept]!; return d.shelves[shelf]!.grade == MAX_GRADE && deptDef(d).products[shelf]!.id == m.plays && state.band?.members.some(x => x.id == m.id) ? m : null; };
 function Upgrades({ dept }: { dept: number }) {
   const d = state.depts[dept]!, def = deptDef(d);
   return <>
@@ -65,10 +69,11 @@ function Upgrades({ dept }: { dept: number }) {
       const { open, grade } = d.shelves[i]!, who = signer(state, dept, i), cost = who ? signCost(state, dept, i) : gradeCost(d, i), next = cost == null ? null : GRADES[grade + 1]!;
       if (!open) return null;
       // the last step belongs to the musician of this shop
-      if (who) return <div class="row" key={p.id}><Pic id={p.id} grade={SIGNED} /><div><h3>Signed by {MEMBERS[who]!.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, SIGNED))} /><Pips level={grade} of={SIGNED} /></div>
+      if (who) return <div class="row" key={p.id}><Pic id={p.id} grade={SIGNED} /><div><h3>Signed by {MEMBERS[who]!.name}</h3><Prices p={p} grade={grade} next={next && SIGNED} /><Pips level={grade} of={SIGNED} /></div>
         {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Get the ${p.name} signed, ${money(cost)}`} onClick={() => game.sign(dept, i)}>Sign</Act>}</div>;
-      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Step now={money(unitPrice(p, grade))} next={next && money(unitPrice(p, grade + 1))} /><Pips level={grade} of={MAX_GRADE} /></div>
-        {cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
+      const later = willSign(dept, i);
+      return <div class="row" key={p.id}><Pic id={p.id} grade={grade} /><div><h3>{p.name}</h3><Prices p={p} grade={grade} next={later ? SIGNED : next && grade + 1} /><Pips level={grade} of={later ? SIGNED : MAX_GRADE} /></div>
+        {later ? <button class="btn act" disabled aria-label={`${later.name} signs it at skill ${MAX_SKILL}`}>Sign<small>{later.name}<Pips level={MAX_SKILL} of={MAX_SKILL} /></small></button> : cost == null || !next ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Make ${p.name} ${next.name}, ${money(cost)}`} onClick={() => game.improve(dept, i)}>Improve</Act>}</div>;
     })}
     <h3>This shop</h3>
     {UPGRADES.map(u => {
@@ -173,7 +178,7 @@ export function SettingsSheet() {
     <CopyCode /><PasteCode sure />
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
       <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
-      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button></div>
+      <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button><button class="btn alt" onClick={() => game.cheat.tips()}>Cat tips</button></div>
       <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
     <h3>Start over</h3>{sure ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure(true)}>Delete my shop</button>}
     <p id="version">v{version}</p>

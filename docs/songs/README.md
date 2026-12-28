@@ -158,5 +158,6 @@ In this order, and then *Leftovers, Volume 1*, 2, 3 and so on.
 | Goal | Cash | Fame |
 |---|---|---|
 | Write a hit | $150,000 | 10,000 |
-| Finish an album | $150,000 | 10,000 |
 | Finish 5 albums | $1,000,000 | 60,000 |
+
+*Finish an album* was between these two. Since v0.3.0 it comes much earlier and pays $2,000: see [Does the game teach itself?](../teaching/README.md)

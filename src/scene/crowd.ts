@@ -84,6 +84,8 @@ export class Crowd {
       mode: 'walk', kind: 'browse', visitor: null, dept: -1, to: 0, wait: 0, limit: 0, bought: null, grade: 0, grumpy: false, request: null, broken: null, asker: null, regular,
     });
   }
+  /** For a new player, once the opening is over: somebody walks straight to the counter, as if the game had only just begun. */
+  firstCustomer() { this.askIn = this.asked = 0; this.stroll(1, SPOT_X[0]! - FIRST_PACE * FIRST_REQUESTS[0]!, 1); this.actors.at(-1)!.speed = FIRST_PACE; }
   private leave(a: Actor, grumpy = false) { a.mode = 'out'; a.grumpy = grumpy; if (Math.random() < .25) a.dir = a.dir > 0 ? -1 : 1; }
 
   /** The nearest passer-by walking towards x, if there is one within reach. */

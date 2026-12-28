@@ -1,5 +1,6 @@
 import { NEXT_REQUEST, REFILL, REQUESTS } from '../content/asks.ts';
 import { HIT, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
+import { TOLD } from '../content/cat.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
 import { FIND, FOUND, TABLES } from '../content/finds.ts';
@@ -69,7 +70,18 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   17: old => ({ ...old, v: 18, goal: { ...old.goal, index: ({ 13: 12, 14: 12, 15: 13, 16: 15 } as Record<number, number>)[old.goal?.index] ?? old.goal?.index } }),
   // 19: the rhyme book and the tape recorder
   18: old => ({ ...old, v: 19, band: old.band && { ...old.band, gear: { ...old.band.gear, rhymes: 0, tape: 0 } } }),
+  // 20: the cat, who does not explain what somebody has seen already. And two goals for the band: a stage spot in eighth place, and the first album in tenth, no longer in nineteenth.
+  // Whoever was at that one goes on to the next, and gets what it used to pay if it was done
+  19: old => {
+    const b = old.band, paid = b?.goal == 18 && list(b.kept).length >= 5;
+    return { ...old, v: 20, cash: num(old.cash) + (paid ? 150000 : 0), fame: num(old.fame) + (paid ? 10000 : 0), tips: heard(old), band: b && { ...b, goal: b.goal >= 19 ? b.goal + 1 : b.goal >= 8 ? b.goal + 2 : b.goal >= 7 ? b.goal + 1 : b.goal } };
+  },
 };
+/** What a player of version 19 has found out without the cat. */
+function heard(old: any): string[] {
+  const b = old.band, { shows, songs } = b?.stats ?? {}, all: Record<string, boolean> = { opening: true, stars: shows > 0, jam: songs > 0, album: list(b?.kept).length > 0, tired: shows >= 6, sofa: b?.spots > 2, dig: list(old.finds?.owned).length > 0, board: !!b && old.depts.length > 2 };
+  return Object.keys(all).filter(id => all[id]);
+}
 /** The last level there was before version 17. */
 const TOP_LEVEL = 26;
 /** Keeps a player on the same goal when a new one goes in at this place in the list. */
@@ -150,7 +162,7 @@ export function parseSave(raw: unknown): State | null {
   // in two places at once: whoever plays it keeps it
   finds.windows = finds.windows.filter(p => !band?.members.some(m => m.grade == FOUND && m.product == p));
   const s: State = {
-    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), level: whole(d.level, 1, fameLevel(num(d.fame))), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, board: parseBoard(d.board), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
+    v: SAVE_VERSION, cash: num(d.cash), fame: num(d.fame), level: whole(d.level, 1, fameLevel(num(d.fame))), seen: num(d.seen), stats: stats(d.stats), boost: num(d.boost, 0, BOOST_SECONDS), band, kiosk: levels(KIOSK, d.kiosk), finds, board: parseBoard(d.board), tips: unique(d.tips, TOLD), goal: { index: Math.floor(num(d.goal?.index)), base: stats(d.goal?.base) },
     depts: d.depts.map((x: any, i: number) => {
       const products = DEPARTMENTS[i]!.products, vans = whole(x.vans, 1, MAX_VANS), going = list(x.orders).filter((o, n, all) => Number.isInteger(o?.shelf) && products[o.shelf] && all.findIndex(a => a?.shelf == o.shelf) == n).slice(0, vans);
       return {

@@ -22,10 +22,18 @@ export function AlbumSheet({ album: a, fresh = false }: { album: Album; fresh?: 
     {fresh && <button class="btn wide stick" onClick={() => { open(null); show('book', 'albums'); }}>Into the Book</button>}</>;
 }
 
+/** The one that is filling up: its songs, the places left, and what every star on it will bring. */
+export function FillingSheet() {
+  const b = state.band!, next = nextAlbum(b);
+  return <><Title>{next.name}</Title><div class="center"><Cover at={null} size={96} /></div>
+    <div class="lines">{b.kept.slice(next.at * ALBUM_SONGS).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}{Array.from({ length: ALBUM_SONGS - next.have }, (_, i) => <div key={i} class="place">Old song {next.have + i + 1}</div>)}</div>
+    <div class="total"><b>Every show</b><span class="worth"><Pic id="star" size={22} alt="Every star" /><i class="to" role="img" aria-label=" brings " /><FameShare share={ALBUM_FAME} /></span></div></>;
+}
+
 /** Newest first, below the one that is filling up. */
 export function Albums() {
   const b = state.band!, next = nextAlbum(b), all = albums(b);
   return <>{all.length > 0 && <div class="total"><b>Every show</b><FameShare share={albumFame(b)} /></div>}
-    <div class="album"><Cover at={null} size={66} /><div><h3>{next.name}</h3><span class="dots" role="img" aria-label={`${next.have} of ${ALBUM_SONGS} songs`}>{Array.from({ length: ALBUM_SONGS }, (_, i) => <u key={i} class={i < next.have ? 'on' : ''} />)}</span></div><b>{next.have} of {ALBUM_SONGS}</b></div>
+    <button class="album" onClick={() => { sfx.tap(); open({ kind: 'filling' }); }}><Cover at={null} size={66} /><div><h3>{next.name}</h3><span class="dots" role="img" aria-label={`${next.have} of ${ALBUM_SONGS} songs`}>{Array.from({ length: ALBUM_SONGS }, (_, i) => <u key={i} class={i < next.have ? 'on' : ''} />)}</span></div><b>{next.have} of {ALBUM_SONGS}</b></button>
     {all.toReversed().map(a => <button key={a.at} class="album" data-album={a.at} onClick={() => { sfx.tap(); open({ kind: 'album', album: a }); }}><Cover at={a.at} size={66} /><div><h3>{a.name}</h3><Stars n={a.stars} /></div><FameShare share={a.stars * ALBUM_FAME} /></button>)}</>;
 }

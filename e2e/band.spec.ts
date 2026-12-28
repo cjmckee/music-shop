@@ -179,7 +179,7 @@ for (const [how, score] of [['touch', 'Great50%'], ['keyboard', 'Great50%'], ['h
   if (how == 'touch' || how == 'keyboard') await jam(page, how); if (how == 'half') await jam(page, 'touch', 15);
   if (how == 'hammering') await page.evaluate(() => { const id = setInterval(() => { if (!document.querySelector('#jam')) return clearInterval(id); for (const key of ['1', '2', '3']) dispatchEvent(new KeyboardEvent('keydown', { key })); }, 120); });
   // with this luck every try gets 1 star, and the game always adds one
-  await expect(page.locator('.center .stars')).toHaveAttribute('aria-label', '2 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.score')).toHaveText(score); await expect(page.locator('.drafts b').first()).toHaveText('The band');
+  await expect(page.locator('.got .stars')).toHaveAttribute('aria-label', '2 of 5 stars', { timeout: 30_000 }); await expect(page.locator('.score')).toHaveText(score); await expect(page.locator('.drafts b').first()).toHaveText('The band');
   await page.getByRole('button', { name: 'Add to the setlist' }).click();
   await page.getByRole('button', { name: /^Unlock song slot/ }).click();
   await expect(page.locator('.set .stars')).toHaveCount(1); await expect(page.locator('.set .free')).toHaveCount(1);

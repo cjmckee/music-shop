@@ -6,7 +6,7 @@ import { art } from '../art/sprites.ts';
 import { sfx, tone } from '../audio/sound.ts';
 import { MEMBERS, SCORES } from '../content/band.ts';
 import { BEAT, LEAD, NEARLY, PERFECT, TUNES } from '../content/tunes.ts';
-import { game } from '../game.ts';
+import { game, tipNow } from '../game.ts';
 import { goes, isAway, jamScore, jamShare, onStage, starChance, type Score } from '../sim/band.ts';
 import { state } from '../store.ts';
 import { tryName, TryPic } from './band.tsx';
@@ -33,7 +33,7 @@ export function JamSheet() {
       if (now > score) sfx.good(); score = now; if (chance.current) chance.current.textContent = starChance(state.band!, now) + '%'; if (star.current) star.current.dataset.score = `${now}`;
     };
     strike.current = lane => {
-      flash[lane] = 1; const n = notes.find(n => !n.state && n.lane == lane && Math.abs(n.at - t) < NEARLY);
+      if (tipNow()) return; flash[lane] = 1; const n = notes.find(n => !n.state && n.lane == lane && Math.abs(n.at - t) < NEARLY);
       if (!n) { tone(41, .07, 'sawtooth', .04); combo = 0; if (t > LEAD - .5) { wrong++; count(); } return; }
       n.state = 'hit'; hits++; combo++; word = Math.abs(n.at - t) < PERFECT ? 'Perfect!' : 'Nice'; wordFor = .5;
       tone(n.midi + 12, .28, 'square', .07); tone(n.midi, .3, 'triangle', .14);
@@ -41,8 +41,8 @@ export function JamSheet() {
     };
     const keys = (e: KeyboardEvent) => { const lane = KEYS.indexOf(e.key); if (lane >= 0 && !e.repeat) { e.preventDefault(); strike.current(lane); } }; addEventListener('keydown', keys);
     const frame = (now: number) => {
-      // a hidden page gets no frames, so the song waits
-      const dt = Math.min(.1, (now - last) / 1000); t += dt; last = now; const c = canvas.current; if (!c) return;
+      // a hidden page gets no frames, so the song waits. It also waits for the cat to finish
+      const dt = tipNow() ? 0 : Math.min(.1, (now - last) / 1000); t += dt; last = now; const c = canvas.current; if (!c) return;
       const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (c.width != W || c.height != H) { c.width = W; c.height = H; }
       const k = Math.max(1, Math.floor(W / 170)), g = c.getContext('2d')!, w = Math.ceil(W / k), h = Math.ceil(H / k), line = h - 14, lane = Math.floor(w / 3), speed = 62;
       const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }, T = (t: string, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText(t, w / 2 + 1, y + 1); g.fillStyle = col; g.fillText(t, w / 2, y); };

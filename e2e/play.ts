@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEPARTMENTS } from '../src/content/departments.ts';
+import { OPENING, TOLD } from '../src/content/cat.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { fameLevel, newDept, newGame, type State } from '../src/sim/state.ts';
 
@@ -20,19 +21,17 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-/** Open the game, optionally with a prepared save. */
-export async function start(page: Page, change?: (s: State) => void) {
-  if (change) {
-    const s = newGame(Date.now());
-    change(s);
-    // nobody has to be told about these
-    s.level = fameLevel(s.fame);
-    await page.addInitScript(([key, value]) => {
-      if (sessionStorage.getItem('seeded')) return;
-      sessionStorage.setItem('seeded', '1');
-      localStorage.setItem(key!, value!);
-    }, [SAVE, JSON.stringify(s)]);
-  }
+/** Open the game, optionally with a prepared save. The cat has said everything, unless the save says what it has. */
+export async function start(page: Page, change: (s: State) => void = () => {}) {
+  const s = newGame(Date.now());
+  change(s);
+  // nobody has to be told about these
+  s.level = fameLevel(s.fame); if (!s.tips.length) s.tips = Object.keys(TOLD);
+  await page.addInitScript(([key, value]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem(key!, value!);
+  }, [SAVE, JSON.stringify(s)]);
   await page.goto('/');
   await page.waitForTimeout(300);
 }
@@ -80,3 +79,6 @@ export const jam = (page: Page, how: 'touch' | 'keyboard', keep = Infinity) => p
   };
   look();
 }, [how, keep] as const);
+
+/** Somebody without a save hears the opening first. */
+export async function meetCat(page: Page) { for (const card of OPENING) await page.getByRole('button', { name: card.reply }).click(); }

@@ -1,6 +1,6 @@
 # Does the game teach itself?
 
-**Status: audit of v0.2.1 and a proposal. Nothing here is built, and every text is a draft for the owner.**
+**Status: all of it is built, in v0.3.0. The first half is the audit of v0.2.1 that led to it, and [What is built](#what-is-built) has the differences.**
 
 How: every rule and screen was read, about 40 moments were played in a browser at 390 x 760, and robots measured when each mechanic first shows up. Robots are never confused, so what a person understands is a judgment here and not a measurement.
 
@@ -91,9 +91,9 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 
 **When it does not.** Never for something a goal already teaches. Never two in a row.
 
-**Asking again.** Tapping the cat on the counter gives the hint for the current goal. Today that tap opens the shop.
+**Asking again.** Tapping the cat on the counter gives the hint for the current goal. Before, that tap opened the shop.
 
-| When | Draft |
+| When | What it says |
 |---|---|
 | First opening, 1 of 2 | Welcome to Music Alley. You run the shop. I run you. |
 | First opening, 2 of 2 | Sell instruments and get famous. Fame opens more shops, and one day the garage. I hear music in there at night. |
@@ -109,7 +109,7 @@ Least sure of: the second one. It has to promise more than a shop without spoili
 
 ## Mock screens
 
-Made in the real game with prepared saves, and checked at 390 x 760 and 360 x 600. The owner liked the direction, and has not approved these screens yet.
+Made in the real game with prepared saves, and checked at 390 x 760 and 360 x 600. The owner approved them.
 
 ![The opening](mock/1-opening.png)
 ![The cat about the band](mock/2-cat-band.png)
@@ -124,13 +124,16 @@ What changed while drawing them:
 - An album that is not finished stays a grey cover, but lists its songs and empty places.
 - The row for an old song says *Goes on an album*.
 
-`prototype.diff` holds the code behind the pictures, on top of commit 34c51e8. It is rough: tips are not saved and most are not set off by the game, the opening shows up for every new save, *Make a stage spot* can never be finished, goals have no save step, every message at the top gets the cat's face, and nothing was tested. *10% sales* for the window is in it, but not in a picture.
+## What is built
 
-## For whoever builds it
+- **The cat** is in `src/content/cat.ts` (what it says), `tipNow` in `src/game.ts` (when) and `src/ui/cat.tsx` (how it looks). To add a tip: a line in `TIPS`, a moment in `tipNow` and a test in `e2e/cat.spec.ts`.
+- **A tip is told once its button is tapped,** and stays told. The ids are in the save, which is version 20. Players from before start with the opening and everything they have seen already marked as told.
+- **Two tips never follow each other** within 20 seconds, unless something opens that needs one. The songwriting game and the street wait while the cat talks.
+- **The first customer** walks up when the opening closes, as fast as before.
+- **Two goals:** *Make a stage spot* is the eighth and *Finish an album* the tenth, both for $2,000 and 80 fame. Whoever was at the old *Finish an album* goes on to *Finish 5 albums*, with the old $150,000 and 10,000 fame if they had finished one.
+- **Asking again:** the cat on the counter does the same as the goal bar. With no goals left it says so.
+- **Fame** in the bar at the top can be tapped, and shows what every level brings and what opens later.
+- **The robots** finish the shops within 1% of the time they took before. They do not read, so they say nothing about whether this helps. Watching somebody new play would.
+- **Playtest:** *Cat tips* in Settings makes the cat say everything again except the opening. *Start over* brings that back.
 
-- **What was told goes in the save,** as a list of ids, so that is save version 20. Somebody who is past a moment already has to start with that tip marked, or an update greets them with seven cats.
-- **The opening must not cost the first customer.** Nobody walks up while a panel is open, and the one meant for a new player would stroll past. Make the street's crowd when the opening closes. That first customer comes after 2.5 seconds today, and [that was worked on](../first-hour/README.md).
-- **Goals are saved by position.** Moving one and adding one needs a step in `src/sim/save.ts`, like versions 13 and 18.
-- **`npm run balance` before and after the goals change,** because they pay out earlier.
-- `start` in `e2e/play.ts` should mark every tip as told, or each browser test meets the cat.
-- On the street, the cat's own tap has to come after the one for the staff, which covers it from the third shop on.
+Left as it was: the list of venues scrolls late in the game. Below 5 stars the meter makes each open venue 16 pixels taller, so it scrolls a little further.

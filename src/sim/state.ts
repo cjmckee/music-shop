@@ -4,7 +4,7 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 export interface ShelfState {
   open: boolean;
@@ -107,6 +107,8 @@ export interface State {
   kiosk: Record<KioskId, number>;
   finds: FindsState;
   board: BoardState;
+  /** What the cat has said already, from src/content/cat.ts. */
+  tips: string[];
   /** Clock time of the last save, in milliseconds. */
   seen: number;
 }
@@ -123,7 +125,7 @@ export function newDept(id: string, stock: number): DeptState {
 
 /** $100 buys exactly the first order of ukuleles, so a new player can always restock. */
 export function newGame(now: number): State {
-  return { v: SAVE_VERSION, cash: 100, fame: 0, level: 1, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, board: newBoard(), seen: now };
+  return { v: SAVE_VERSION, cash: 100, fame: 0, level: 1, depts: [newDept('strings', 5)], goal: { index: 0, base: noStats() }, stats: noStats(), boost: 0, band: null, kiosk: { ...NO_KIOSK }, finds: { owned: [], windows: [], market: null, paid: false, goal: 0 }, board: newBoard(), tips: [], seen: now };
 }
 
 export const deptDef = (d: DeptState) => DEPARTMENTS.find(x => x.id == d.id)!;

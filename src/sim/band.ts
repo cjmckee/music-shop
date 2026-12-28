@@ -61,6 +61,12 @@ export function sound(b: BandState, crowd = 0): number {
   return AMP_SOUND * b.gear.amps + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
 }
 
+/** What Sound is made of, without a crowd. All of it together is sound(b). */
+export function soundParts(b: BandState): { people: { m: BandMember; adds: number }[]; /** Stars in the setlist. */ stars: number; setlist: number; amps: number } {
+  const on = onStage(b), people = on.map(m => ({ m, adds: memberSound(m) + (MEMBERS[m.id]!.quirk.each ?? 0) * on.length })), amps = AMP_SOUND * b.gear.amps;
+  return { people, stars: b.songs.reduce((n, x) => n + starsNow(x), 0), setlist: sound(b) - amps - people.reduce((n, p) => n + p.adds, 0), amps };
+}
+
 export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd); return v.sound.filter(need => n >= need).length; };
 
 /** The genre of whoever is on stage. Only the biggest counts, and of two that are as big, one that is still to be found. */
@@ -87,7 +93,7 @@ export function play(s: State, venue: string): boolean {
   return true;
 }
 
-export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** A tour that opened. */ route: Route | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null; /** Songs that lost a star, as they are now. */ tired: Song[] }
+export interface ShowResult { venue: Venue; stars: number; cash: number; fame: number; improved: string[]; rush: BandState['rush']; opened: Venue | null; /** A tour that opened. */ route: Route | null; /** Played for the first time. */ found: Genre | null; /** The flea market they brought to town. */ flyer: Table | null; /** Songs that lost a star, as they are now. */ tired: Song[]; /** Their Sound before and after, because they learn and songs wear out. */ sound: [number, number] }
 
 /** What everybody on stage learns from playing this long. Returns whose skill went up. */
 export function practise(b: BandState, seconds: number): string[] {
@@ -104,7 +110,7 @@ export function practise(b: BandState, seconds: number): string[] {
 export function collectShow(s: State): ShowResult | null {
   const b = s.band, show = b?.show;
   if (!b || !show || show.left > 0) return null;
-  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, on = onStage(b), improved = practise(b, venue.time);
+  const venue = VENUES.find(v => v.id == show.venue)!, { stars } = show, { cash, fame } = reward(b, venue, stars), genre = playing(b), found = genre && !b.genres.includes(genre.id) ? genre : null, on = onStage(b), before = sound(b), improved = practise(b, venue.time);
   let rush: BandState['rush'] = null;
   if (stars >= RUSH_STARS) b.rush = rush = { products: [...new Set(on.map(m => m.product))], left: RUSH_SECONDS * on.reduce((n, m) => n * (MEMBERS[m.id]!.quirk.rush ?? 1), 1) };
   let opened: Venue | null = null;
@@ -112,7 +118,7 @@ export function collectShow(s: State): ShowResult | null {
   const route = opened && ROUTES.find(r => r.opens == venue.id) || null; if (stars >= OPENS_NEXT && venue == VENUES.at(-1)) b.stats.finale++;
   s.cash += cash; s.fame += fame; b.stats.shows++; b.show = null; const tired = wear(b, show.songs); if (found) b.genres.push(found.id);
   tell(s, { on: 'show', venue: venue.id, stars, genre: genre?.id ?? null, stage: on });
-  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, route, found, flyer: flyer(s, venue.id, stars), tired };
+  return { venue, stars, cash, fame, improved, rush: rush && { ...rush }, opened, route, found, flyer: flyer(s, venue.id, stars), tired, sound: [before, sound(b)] };
 }
 
 // ---- Songs ----
@@ -137,7 +143,7 @@ export interface Go { id?: string; take?: number }
 export interface Try extends Go { stars: number }
 /** Which of SCORES the songwriting game ended with. */
 export type Score = 0 | 1 | 2;
-export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The percent chance of one more star. */ chance: number; /** The game added it. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null }
+export interface NewSong { name: string; stars: number; /** The best one counts. */ tries: Try[]; score: Score; /** The percent chance of one more star. */ chance: number; /** The game added it. */ extra: boolean; /** Good enough for the setlist. */ made: boolean; /** The old song that went on an album to make room, if there was none left. */ kept: BandState['kept']; /** The one that finished. */ album: Album | null; /** Their Sound without it and with it. */ sound: [number, number]; /** The last song on the setlist, which it had to beat when it was not made. */ beat: Song | null }
 
 export const stageSkill = (b: BandState) => { const on = onStage(b); return on.reduce((n, m) => n + m.skill, 0) / on.length; };
 /** Every try at the next song: the band's, what is on tape, and those of anybody on stage who brings their own. */
@@ -166,10 +172,11 @@ export function collectSong(s: State, rnd: () => number, score: Score): NewSong 
   if (!b?.writing || b.writing.left > 0) return null;
   const tries = songTries(b, rnd), best = Math.max(...tries.map(t => t.stars)), chance = starChance(b, score), extra = best < HIT && rnd() * 100 < chance, song: Song = { name: newName(b, rnd), stars: best + (extra ? 1 : 0), plays: 0 };
   // on a tie the newer one goes first, so new songs get heard. Whichever is last then has no place: the new one is forgotten, and an old one goes on an album
-  const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length;
+  const all = bestFirst([song, ...b.songs]), out = all.slice(b.slots).filter(x => x != song), before = albums(b).length, was = sound(b);
   b.songs = all.slice(0, b.slots); b.kept.push(...out.map(({ name, stars }) => ({ name, stars }))); b.writing = null; b.stats.songs++; if (song.stars >= HIT) b.stats.hits++;
   tell(s, { on: 'song', stars: song.stars });
-  return { name: song.name, stars: song.stars, tries, score, chance, extra, made: b.songs.includes(song), kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
+  const made = b.songs.includes(song);
+  return { name: song.name, stars: song.stars, tries, score, chance, extra, made, sound: [was, sound(b)], beat: made ? null : { ...b.songs.at(-1)! }, kept: b.kept.slice(b.kept.length - out.length), album: albums(b)[before] ?? null };
 }
 
 // ---- Albums ----

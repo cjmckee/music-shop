@@ -1,6 +1,6 @@
 import { PRODUCTS } from '../src/content/departments.ts';
 import { newDept, SAVE_VERSION } from '../src/sim/state.ts';
-import { expect, press, saved, start, tapStreet, test } from './play.ts';
+import { expect, meetCat, press, saved, start, tapStreet, test } from './play.ts';
 
 test('a new player makes a sale within 30 seconds, then orders and unpacks', async ({ page }) => {
   await start(page);
@@ -158,7 +158,7 @@ test('a save code moves the shop, and a broken one is refused', async ({ page, b
   await page.getByRole('button', { name: 'Copy save code' }).click();
   const code = await page.getByLabel('Your save code').inputValue();
   const context = await browser.newContext(), other = await context.newPage();
-  await other.goto(page.url());
+  await other.goto(page.url()); await meetCat(other);
   await other.getByRole('button', { name: 'Settings' }).click();
   await other.getByLabel('Paste a save code').fill(code.slice(0, -9));
   await expect(other.locator('.warn')).toBeVisible();
@@ -182,8 +182,7 @@ test('a save from the first release still opens', async ({ page }) => {
 
 test('works when the browser blocks storage', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
-  await page.goto('/');
-  await page.waitForTimeout(500);
+  await page.goto('/'); await meetCat(page);
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.locator('.warn')).toContainText('not letting the game save');
 });

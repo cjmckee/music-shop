@@ -51,6 +51,8 @@ export type Sheet =
   | { kind: 'song'; song: NewSong }
   /** fresh: it was finished a moment ago. */
   | { kind: 'album'; album: Album; fresh?: boolean }
+  /** The one that is filling up. */
+  | { kind: 'filling' }
   /** A postcard. fresh: it was in the mailbox. */
   | { kind: 'card'; at: NewCard; fresh?: boolean }
   /** Back from a tour. */
@@ -59,6 +61,10 @@ export type Sheet =
   | { kind: 'levels'; from: number; to: number }
   | { kind: 'away'; report: AwayReport }
   | { kind: 'settings' }
+  /** What fame brings, and what opens next. */
+  | { kind: 'fame' }
+  /** What Sound is made of. */
+  | { kind: 'sound' }
   /** How to get the icon on an iPhone. */
   | { kind: 'home' }
   /** The first time that icon is opened: bring the shop from the browser. */
@@ -75,7 +81,8 @@ export type Page = 'goals' | 'finds' | 'albums' | 'cards';
 
 export const ui = {
   tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
-  sheet: null as Sheet | null, toast: '', pops: [] as Pop[],
+  /** How far the opening has got. */ card: 0,
+  sheet: null as Sheet | null, toast: '', /** The cat says it. */ byCat: false, pops: [] as Pop[],
   /** How loud, 0 to 1. 0 is off. */
   sound: START_VOLUME, music: START_VOLUME,
   /** Playtest only: how many game seconds pass per real second. */
@@ -132,7 +139,8 @@ export const onStreet = () => !onBand() && !onBook();
 export function show(tab: typeof ui.tab, page: Page = 'goals') { ui.tab = tab; ui.page = page; ui.toast = ''; notify(); }
 
 let toastTimer = 0;
-export function toast(text: string) { ui.toast = text; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { ui.toast = ''; notify(); }, 3200); notify(); }
+/** byCat: with the cat's face beside it. */
+export function toast(text: string, byCat = false) { ui.toast = text; ui.byCat = byCat; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { ui.toast = ''; notify(); }, 3200); notify(); }
 
 let popId = 0;
 export function pop(text: string, x: number, y: number, fame = false) {

@@ -1,3 +1,4 @@
+import { TOLD } from '../src/content/cat.ts';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -58,7 +59,7 @@ const kept = (page: Page) => page.evaluate(async () => { await navigator.service
 const waiting = (page: Page) => expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 10_000 }).toBe(true);
 const caches_ = (page: Page) => page.evaluate(async () => { const all: string[] = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) all.push(n + ' ' + new URL(r.url).pathname); return all; });
 async function play(page: Page, site: Site, change: (s: State) => void = () => {}) {
-  const s = newGame(Date.now()); s.cash = 4321; change(s);
+  const s = newGame(Date.now()); s.cash = 4321; s.tips = Object.keys(TOLD); change(s);
   await page.addInitScript(([key, value]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem(key!, value!); } }, [SAVE, JSON.stringify(s)]);
   await page.goto(site.url); await expect(cash(page)).toContainText('4,321'); await kept(page);
 }

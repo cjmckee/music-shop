@@ -11,7 +11,7 @@ import { game } from '../game.ts';
 import { cardsAhead, isOpen, tourPays, tourTime, type NewCard, type TourResult } from '../sim/tours.ts';
 import { isAway } from '../sim/band.ts';
 import { open, show, state } from '../store.ts';
-import { FoundGenre, Improved, Portrait, ShowsSheet, Tired } from './band.tsx';
+import { FoundGenre, Improved, Portrait, ShowsSheet, SoundStep, Tired } from './band.tsx';
 import { Act, Fame, FameGain, Pic, Time, Title } from './bits.tsx';
 import { hours, money } from './format.ts';
 
@@ -46,7 +46,7 @@ export const CardSheet = ({ at, fresh = false }: { at: NewCard; fresh?: boolean 
 
 export const TourSheet = ({ result: r }: { result: TourResult }) => <><h2 id="sheet-title">The band is back!</h2>{r.card ? <Mail at={r.card} /> : <div class="center"><Pic id={r.route.id} size={96} /><h3>{r.route.name}</h3></div>}
   <div class="gain"><div class="pay">+{money(r.cash)}</div><div class="pay"><FameGain n={r.fame} /></div></div>
-  <Tired songs={r.tired} /><Improved ids={r.improved} />{r.found && <FoundGenre genre={r.found} />}
+  <Tired songs={r.tired} /><Improved ids={r.improved} /><SoundStep sound={r.sound} />{r.found && <FoundGenre genre={r.found} />}
   <button class="btn wide stick" onClick={() => open(null)}>Unload the bus</button></>;
 
 /** The page in the Book: three places for each route, and three more once those are full. */

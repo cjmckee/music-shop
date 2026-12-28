@@ -108,6 +108,10 @@ export type BandTest =
   | { kind: 'hit' }
   /** This many finished albums. */
   | { kind: 'albums'; n: number }
+  /** The first one, counted in songs. */
+  | { kind: 'album' }
+  /** One more place on the stage than they began with. */
+  | { kind: 'spot' }
   /** Back from any tour. */
   | { kind: 'tour' }
   /** This many different postcards. */
@@ -115,7 +119,7 @@ export type BandTest =
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
 const BETTER = 'Tap someone to give them a better instrument, and write songs.';
-const ALBUM = 'Old songs go on an album when a new one takes their place.';
+const ALBUM = 'Old songs go on an album when a new one takes their place. Keep writing.';
 const RECORD = 'Tap the record to see which instruments go together.';
 export const BAND_GOALS: BandGoal[] = [
   { text: 'Play your first show', hint: 'Tap Play a show.', test: { kind: 'count', stat: 'shows' }, cash: 500, fame: 20 },
@@ -125,7 +129,9 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the backyard party', hint: BETTER, test: { kind: 'venue', id: 'yard' }, cash: 1500, fame: 60 },
   { text: 'Find a genre', hint: RECORD, test: { kind: 'genres', n: 1 }, cash: 1500, fame: 60 },
   { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
+  { text: 'Make a stage spot', hint: 'Tap the boxes beside the band.', test: { kind: 'spot' }, cash: 2000, fame: 80 },
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
+  { text: 'Finish an album', hint: ALBUM, test: { kind: 'album' }, cash: 2000, fame: 80 },
   { text: 'Buy something for the garage', hint: 'Tap the amps.', test: { kind: 'gear' }, cash: 2000, fame: 80 },
   { text: 'Find a fourth member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 4 }, cash: 3000, fame: 80 },
   { text: 'Get 4 stars at the corner bar', hint: BETTER, test: { kind: 'venue', id: 'bar' }, cash: 5000, fame: 120 },
@@ -136,7 +142,6 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the county fair', hint: BETTER, test: { kind: 'venue', id: 'fair' }, cash: 500000, fame: 30000 },
   { text: `Find all ${GENRES.length} genres`, hint: RECORD, test: { kind: 'genres', n: GENRES.length }, cash: 1000000, fame: 60000 },
   { text: 'Write a hit', hint: 'Tap Write a song. A hit has 5 stars.', test: { kind: 'hit' }, cash: 150000, fame: 10000 },
-  { text: 'Finish an album', hint: ALBUM, test: { kind: 'albums', n: 1 }, cash: 150000, fame: 10000 },
   { text: 'Finish 5 albums', hint: ALBUM, test: { kind: 'albums', n: 5 }, cash: 1000000, fame: 60000 },
   { text: 'Get 4 stars at the concert hall', hint: BETTER, test: { kind: 'venue', id: 'concert' }, cash: 1500000, fame: 100000 },
   { text: 'Get 4 stars at the stadium', hint: BETTER, test: { kind: 'venue', id: 'stadium' }, cash: 5000000, fame: 300000 },
