@@ -35,13 +35,29 @@ describe('at work', () => {
     }
     expect(s.depts[0]!.shelves.every(x => x.stock == 0)).toBe(true); expect(s.depts[0]!.orders).toEqual([]); expect(s.stats.ordered).toBeGreaterThan(20); expect(s.stats.ordered - s.stats.unpacked).toBeLessThan(2);
   });
-  it('restocks the emptiest shelf at the normal price, and the dearer one on a tie', () => {
+  it('does the quick trips first, at the normal price, and the long one once the others can wait', () => {
     const s = start(), d = s.depts[0]!, put = (...stock: number[]) => { d.orders = []; d.shelves.forEach((x, i) => { x.stock = stock[i]!; }); const cash = s.cash; advance(s, .01); return [d.orders[0]?.shelf, cash - s.cash]; };
-    expect(put(0, 1, 2)).toEqual([0, 100]); expect(put(0, 0, 0)).toEqual([2, 12 * 130]); expect(put(3, 1, 9)).toEqual([1, 480]); expect(put(4, 5, 5)).toEqual([undefined, 0]);
+    expect(put(0, 0, 0)).toEqual([0, 100]); expect(put(40, 0, 0)).toEqual([1, 480]); expect(put(40, 24, 0)).toEqual([2, 12 * 130]);
+    // ukuleles are not low, but would run out before the electric guitars are here
+    expect(put(9, 24, 0)).toEqual([0, 100]);
+    // half full, but 6 minutes away and gone in 5. And nothing at all while everything lasts
+    expect(put(40, 24, 6)).toEqual([2, 12 * 130]); expect(put(4, 6, 9)).toEqual([undefined, 0]);
+  });
+  it('never forgets a shelf for the others, in any shop, with or without upgrades', () => {
+    for (let dept = 0; dept < DEPARTMENTS.length; dept++) for (const level of [0, 5]) {
+      const s = newGame(0); s.cash = 1e15; while (openDepartment(s)) { /* the whole street */ } s.fame = 5e4; hire(s, dept);
+      const d = s.depts[dept]!, landed = [0, 0, 0]; d.upgrades = { van: level, shelves: level, window: level }; d.shelves.forEach(x => { x.open = true; x.stock = 0; });
+      for (const e of advance(s, 5 * HOUR)) if (e.type == 'delivered' && e.dept == dept) landed[e.shelf]!++;
+      expect(Math.min(...landed), `${d.id} ${level}`).toBeGreaterThanOrEqual(3); expect(landed[0], `${d.id} ${level}`).toBeGreaterThanOrEqual(landed[2]!);
+    }
+  });
+  it('keeps the quick ones on the shelf while the van is out for the long one', () => {
+    const s = start(), d = s.depts[0]!; let empty = 0; d.upgrades = { van: 5, shelves: 5, window: 5 }; s.fame = 5e4; advance(s, 600);
+    for (let t = 0; t < 2 * HOUR; t++) { advance(s, 1); if (d.shelves.slice(0, 2).some(x => x.stock < 1)) empty++; } expect(empty / (2 * HOUR)).toBeLessThan(.05);
   });
   it('spends every last dollar, but never more, and begs for a restock like anyone else', () => {
     const s = start(), d = s.depts[0]!; s.depts.forEach(x => x.shelves.forEach(y => { y.stock = 0; }));
-    s.cash = 480; advance(s, 1); expect([d.orders[0]!.shelf, s.cash]).toEqual([1, 0]);
+    s.cash = 100; advance(s, 1); expect([d.orders[0]!.shelf, s.cash]).toEqual([0, 0]);
     d.orders = []; s.cash = 7; expect(quote(s, d, deptDef(d).products[0]!).free).toBe(true); advance(s, 1); expect([d.orders[0]!.shelf, s.cash]).toEqual([0, 7]);
     // and so a shop that runs itself can never get stuck
     const sold = s.stats.sold; advance(s, HOUR); expect(s.stats.sold).toBeGreaterThan(sold + 20);
@@ -52,7 +68,7 @@ describe('at work', () => {
     advance(s, 4, 'ukulele'); expect(uke.stock).toBe(1); advance(s, 600, 'ukulele'); expect(uke.stock).toBeGreaterThanOrEqual(1); expect(help(s, 'ukulele', 'ukulele')).toBeGreaterThan(0);
   });
   it('keeps two vans busy, and counts every restock while the player is away', () => {
-    const s = start(), d = s.depts[0]!; d.vans = 2; d.shelves.forEach(x => { x.stock = 0; }); advance(s, 1); expect(d.orders.map(o => o.shelf)).toEqual([2, 1]);
+    const s = start(), d = s.depts[0]!; d.vans = 2; d.shelves.forEach(x => { x.stock = 0; }); advance(s, 1); expect(d.orders.map(o => o.shelf)).toEqual([0, 1]);
     d.orders = []; d.shelves.forEach(x => { x.stock = 0; }); d.staff = 3; expect(catchUp(s, s.seen + 4 * HOUR * 1000).restocked).toEqual([3, 0, 0]);
   });
   it('is the same in one long step or many short ones', () => {
@@ -64,6 +80,7 @@ describe('at work', () => {
 describe('while the player is away', () => {
   const nap = (trained: number, hours = 4) => { const s = start(); for (let i = 0; i < trained; i++) train(s, 0); const ordered = s.stats.ordered, r = catchUp(s, s.seen + hours * HOUR * 1000); return { s, r, orders: s.stats.ordered - ordered }; };
   it('restocks once for each training, then stops', () => { for (let n = 0; n <= MAX_TRAINING; n++) { const { r, orders, s } = nap(n); expect(orders).toBe(n); expect(r.restocked).toEqual([n, 0, 0]); expect(crates(s, 0)).toBe(0); } });
+  it('makes each restock count: the dearer one first on a tie', () => { const s = start(); train(s, 0); s.depts[0]!.shelves.forEach(x => { x.stock = 0; }); catchUp(s, s.seen + 60 * 1000); expect(s.depts[0]!.orders.map(o => o.shelf)).toEqual([2]); });
   it('starts afresh every time, and carries on as soon as somebody plays', () => { const { s } = nap(2); expect(catchUp(s, s.seen + HOUR * 1000).restocked[0]).toBeGreaterThan(0); const before = s.stats.ordered; advance(s, 1800); expect(s.stats.ordered - before).toBeGreaterThan(5); });
   it('unpacks what lands, even without training or after closing time', () => {
     for (const left of [HOUR, 6 * HOUR]) { const s = start(); s.depts.forEach(d => d.shelves.forEach(x => { x.stock = 0; })); for (const d of s.depts.slice(0, 2)) d.orders = [{ shelf: 2, units: 12, total: left, left }]; const r = catchUp(s, 20 * HOUR * 1000); expect(r.crates).toBe(1); expect([crates(s, 0), crates(s, 1)]).toEqual([0, 12]); if (left > 4 * HOUR) expect(s.depts[0]!.shelves[2]!.stock).toBe(12); }

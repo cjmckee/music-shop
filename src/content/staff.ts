@@ -22,5 +22,9 @@ export const STAFF_SHOPS = 3;
 export const TRAINING_COST = .8, TRAINING_GROWTH = 1.6;
 /** Each training is one more restock they do by themselves while the player is away. */
 export const MAX_TRAINING = 5;
-/** They restock a shelf once it is down to this share of a full order. */
+/** They restock a shelf once it is down to this share of a full order, or would be empty before the van is back with more. */
 export const RESTOCK_AT = .35;
+/** Before a long trip they do the quick ones that would run out meanwhile. Quick is this share of the long trip at most. */
+export const QUICK_TRIP = .25;
+/** They stock up on those until there are this many full orders on the shelf, if the van brings them this many times faster than they sell. If not, only once they are low, or it would never get to the long trip. */
+export const STOCK_UP = 2, KEEPS_UP = 2;

@@ -32,7 +32,7 @@ Bought in a shop, for that shop alone. Buying it at Brass does nothing for Strin
 
 | Upgrade | When it works | What it does | Example |
 |---|---|---|---|
-| Staff, hired | A crate lands, or the van is free | Unpacks it, or orders for the emptiest shelf at the normal price | Brass restocks itself while you play |
+| Staff, hired | A crate lands, or the van is free | Unpacks it, or orders what is running out at the normal price, quick trips first | Brass restocks itself while you play |
 | Staff, trained | While you are away | One more restock on their own per level, up to 5 | Level 3: 3 restocks, then they stop until you open the game |
 | Second van | Whenever you or the staff order | Two deliveries at once, for different shelves | Trumpets no longer wait 20 minutes behind the tubas |
 | Signed instrument | Every sale of that one instrument | Its value goes from 4 to 6 times the base, to buy and to sell. On stage it gives 1 more Sound | A tuba earns $3,960 profit, not $2,640. Trumpets do not change |
@@ -74,7 +74,7 @@ Already in the game: *Faster van*, *Bigger deliveries* and *Better window* work 
 
 There has always been somebody at the counter who does nothing. That becomes the joke: **once Brass is open, they are asleep.** Pay them and they wake up.
 
-- **Hired:** they unpack every crate, and restock the emptiest shelf whenever the van is free.
+- **Hired:** they unpack every crate, and restock whenever the van is free: the quick trips first, then the emptiest shelf. See [what they restock first](#what-they-restock-first).
 - **While the player is away** they unpack, but only restock a set number of times per shop. **Each training adds one, up to five.** The number fills up again as soon as the game is opened.
 - **They use the normal prices, van and cash.** The player can still order first, and nobody is ever paid wages.
 - **They never help customers.** That stays the player's job, because it is the fun part.
@@ -232,7 +232,8 @@ These are what the numbers above were measured with. `tidy` rounds to two digits
 | Hire | Offered once 3 shops are open, for any open shop. $2,500, $6,000, $25,000, $70,000, $160,000, $320,000, $650,000, $1,300,000 in street order |
 | Training, level n of 5 | `tidy(hire x 0.8 x 1.6^(n-1))` |
 | Unpacking | Every step, also while away, right after deliveries land |
-| Restocking | When the van is free: of the open shelves at 35% of a full order or less, with nothing on its way or in a crate, and affordable with all the cash, the one with the smallest share of a full shelf. On a tie, the dearer product. It goes through `order` |
+| Restocking, while playing | See [what they restock first](#what-they-restock-first) |
+| Restocking, while away | When the van is free: of the open shelves at 35% of a full order or less, with nothing on its way or in a crate, and affordable with all the cash, the one with the smallest share of a full shelf. On a tie, the dearer product. It goes through `order` |
 | Restocks while away | One for each training, counted per shop and filled up at the start of every `catchUp`. Untrained staff only unpack |
 | Second van | Offered once *Faster van* is at 5. $12,000, $30,000, $90,000, $250,000, $600,000, $1,300,000, $2,600,000, $5,200,000. Never two deliveries for one shelf |
 | Tour bus, amps, posters | `tidy(base x 3.2^level)` with base $8,000, $12,000 and $10,000, once there is a band |
@@ -244,6 +245,27 @@ These are what the numbers above were measured with. `tidy` rounds to two digits
 | Benches | `PATIENCE` + 10 x level |
 | Street lamps | `OFFLINE_CAP` + 2 hours x level |
 | Signed instrument | A fifth grade worth 6, for the shop's musician's favorite only, once it is Custom and they have skill 5. `tidy(gradeCost x 27)`. On stage it counts as grade 4, so 1 more Sound |
+
+### What they restock first
+
+At first they always took the emptiest shelf, and the dearest on a tie. With everything sold out, that sent the only van away for the electric guitars, and ukuleles that are 15 seconds away waited 6 minutes for it. The rule now, while the game is open:
+
+1. **What needs a restock:** a shelf at 35% of a full order or less, or one with less than a full order that would be empty before its own delivery lands.
+2. **Of those, the emptiest.** On a tie, the quickest trip.
+3. **Before the van leaves, the quick ones go first:** anything that takes a quarter of that trip or less and would run out meanwhile. If the van brings them twice as fast as they sell, they stock up to two full orders. If not, they wait until they are at 35%, or a slow van would never get to the long trip.
+
+The numbers are `RESTOCK_AT`, `QUICK_TRIP`, `STOCK_UP` and `KEEPS_UP` in `src/content/staff.ts`. Measured with one shop at a time for 8 hours, the average of all eight. The first column is the share of the profit it would make if nothing ever ran out:
+
+| Upgrades in the shop | Before | Now | Cheapest shelf empty, before | Now |
+|---|---|---|---|---|
+| None | 28% | 30% | 90% | 75% |
+| All at 2 | 46% | 52% | 78% | 51% |
+| All at 5 | 68% | 79% | 54% | 10% |
+| All at 5, two vans | 87% | 94% | 10% | 1% |
+
+**While the player is away the old rule stays.** Then they are short of restocks and not of vans, and the new rule would spend them on ukuleles: up to a third less income in 4 hours.
+
+The robots buy everything 4% to 7% sooner than with the old rule.
 
 ### The pictures and the prototype
 
