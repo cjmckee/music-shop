@@ -124,7 +124,7 @@ export function ReviewSheet({ result: r }: { result: ShowResult }) {
     {r.found && <FoundGenre genre={r.found} />}
     {r.opened && <div class="row fresh"><Pic id={r.opened.id} /><div><h3>{r.opened.name}</h3><CrowdSize n={r.opened.crowd} /></div><b>New!</b></div>}
     {r.route && <div class="row fresh"><Pic id={r.route.id} /><div><h3>{r.route.name}</h3><small>Tour, {r.route.hours} h</small></div><b>New!</b></div>}
-    {r.flyer && <div class="row fresh"><span class="flyer"><Pic id="flyer" /><Pic id={r.flyer.id} size={28} /></span><div><h3>Flea market</h3><small>{r.flyer.name}</small>{r.instead && <small>Instead of the {r.instead.name.toLowerCase()}</small>}</div><b>In town!</b></div>}
+    {r.flyer && <div class="row fresh"><span class="flyer"><Pic id="flyer" /><Pic id={r.flyer.id} size={28} /></span><div><h3>Flea market</h3><small>{r.flyer.name}</small>{r.instead && <small>The {r.instead.name} packed up.</small>}</div><b>In town!</b></div>}
     <button class="btn wide stick" onClick={() => open(null)}>Unload the van</button></>;
 }
 

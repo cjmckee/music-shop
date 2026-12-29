@@ -329,3 +329,4 @@ button.tag{position:relative}button.tag:after{content:'';position:absolute;inset
 @media(max-width:379px){#sheet .two .perk>img{width:24px;height:24px}#sheet .two .perk h3{font-size:18px}#sheet .two .perk>b{font-size:23px}}
 /* sells faster for a while, in the same gold as the clock on the street */
 .goodie{position:relative;display:block}.goodie b{position:absolute;left:-6px;top:-5px;padding:2px 5px;border:2px solid var(--line);border-radius:7px;background:var(--gold);font:400 17px/1 var(--px)}
+.fresh small{display:block;text-wrap:balance}

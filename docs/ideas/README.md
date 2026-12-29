@@ -203,7 +203,7 @@ All of them keep the rules of [the plan](../PLAN.md): the shop earns the money, 
 
 ## What the game does not explain
 
-**Built in v0.5.1,** all ten, the layout bug and both lines for the cat. Different from the table: the heading is *While on stage*, and the musician's bonus stands below it. The garage says *Stars for every song*, because the longer texts did not fit on a small phone. The review and the cat now speak about one thing at a time, the sales rush first. Everybody hears the two new lines once, also players from before.
+**Built in v0.5.1,** all ten, the layout bug and both lines for the cat. Different from the table: the heading is *While on stage*, and the musician's bonus stands below it. The garage says *Stars for every song*, because the longer texts did not fit on a small phone. A table that is replaced *packed up*. The review and the cat now speak about one thing at a time, the sales rush first. Everybody hears the two new lines once, also players from before.
 
 Checked on the screens and in the code, from the third shop on, and against the [older audit](../teaching/README.md). Worst first. **Most need a word on the screen. Two are worth a word from the cat.**
 

@@ -22,6 +22,12 @@ async function digUp(page: Page) {
   await expect(page.locator('.junk .hit')).toHaveCount(1); await expect(page.getByRole('heading', { name: 'Found it!' })).toBeVisible();
 }
 
+test('the review says which table packed up, and only when one did', async ({ page }) => {
+  const back = (market: string | null) => (s: State) => { late(s); s.finds.market = market; s.band!.show = { venue: 'bar', stars: 4, songs: [], total: 60, left: 0 }; }, row = page.locator('.fresh', { hasText: 'Flea market' });
+  await start(page, back('clearance')); await tab(page, 'Band'); await page.getByRole('button', { name: 'They are back!' }).click(); await expect(row).toContainText('Shoebox'); await expect(row).toContainText('The Garage clearance packed up.');
+  if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/packed-${page.viewportSize()!.width}.png`, scale: 'css' }); }
+  expect(await row.evaluate(e => [e, ...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0 && !x.closest('.flyer')))).toBe(false); await fits(page);
+});
 test('a good show brings the flea market, and what is dug up goes into the Book', async ({ page }) => {
   await start(page, late); await expect(page.locator('#tabs button')).toHaveCount(3); await tab(page, 'Band'); await page.getByRole('button', { name: 'Play a show' }).click();
   await expect(page.getByAltText('Brings the flea market: Estate sale')).toBeVisible(); await expect(page.locator('.venue .flyer .px+.px')).toHaveCount(4);

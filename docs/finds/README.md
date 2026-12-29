@@ -32,7 +32,7 @@
 
 - **Every such show brings a flyer.** There is no luck in it, and no timer. The venues before the Coffee shop bring nothing.
 - **One dig, then it packs up.** Until then it waits, so nobody misses it by being away.
-- **A newer flyer brings its own table in place of the one that is there,** unless that one is paid for. Otherwise a player saving up for an Estate sale could not dig anywhere else. The review says *Instead of the estate sale*.
+- **A newer flyer brings its own table in place of the one that is there,** unless that one is paid for. Otherwise a player saving up for an Estate sale could not dig anywhere else. The review says *The Estate sale packed up.*
 - A table only holds finds for shops that are open, and never the same thing twice. No flyer comes when nothing is left for that table.
 - The list of shows has a small picture of the table on each venue where the band would get the 4 stars it takes.
 - The first flyer opens the spot on the street and the Book. When the market is away, the spot has a notice board.
