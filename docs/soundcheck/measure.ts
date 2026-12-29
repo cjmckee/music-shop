@@ -1,5 +1,5 @@
 // Lets three simulated players fill a board, one pass at a time. `npx vite-node docs/soundcheck/measure.ts [seeds] [first seed]`
-import { joins, KINDS, LADDER, passesAt, starsFor, work, type Box, type Cell, type Person } from './rules.ts';
+import { join, joins, KINDS, LADDER, passesAt, starsFor, work, type Box, type Cell, type Person } from './rules.ts';
 
 const STAGES = LADDER.map(v => [v.name, v.passes, v.rows, v.cols, v] as const);
 const START = 50; // high enough that no row can go below 0, and taken off again
@@ -23,14 +23,14 @@ function run(seed: number, how: 'random' | 'quick' | 'puzzler') {
     if (how == 'random') { const b = three[any(3)]!, free = cells.flatMap((r, i) => r.flatMap((c, j) => c ? [] : [[i, j]])); if (free.length) { const [i, j] = free[any(free.length)]!; cells[i!]![j!] = b; } else { const same = cells.flat().find(c => c && joins(c, b)); if (same) same.level++; } return; }
     if (how == 'quick') { // the best place for one of the three right now, or on top of the same one. Nothing is moved
       let top = { v: value(), go: () => {} };
-      for (const b of three) for (let i = 0; i < cells.length; i++) for (let j = 0; j < cells[0]!.length; j++) { const was = cells[i]![j]!, next = was && joins(was, b) ? { k: b.k, level: b.level + 1 } : b; cells[i]![j] = next; const v = value(); cells[i]![j] = was; if (v > top.v) top = { v, go: () => { cells[i]![j] = next; } }; }
+      for (const b of three) for (let i = 0; i < cells.length; i++) for (let j = 0; j < cells[0]!.length; j++) { const was = cells[i]![j]!, next = was && joins(was, b) ? join(was) : b; cells[i]![j] = next; const v = value(); cells[i]![j] = was; if (v > top.v) top = { v, go: () => { cells[i]![j] = next; } }; }
       top.go(); return;
     }
     // tries all three, with a little moving about, and joins two when that is no loss
     const tried = three.map(b => ({ b, ...best(260, 1, cells, [...spare, b]) })).sort((a, b) => b.v - a.v), t = tried[0]!; cells = t.cells; spare = t.spare;
-    const plain = (b: Box) => +(KINDS[b.k]!.says.match(/\d/)?.[0] ?? 0); choices++; if (plain(t.b) < Math.max(...three.map(plain))) bigger++;
+    const plain = (b: Box) => +(KINDS[b.k]!.says[0].match(/\d/)?.[0] ?? 0); choices++; if (plain(t.b) < Math.max(...three.map(plain))) bigger++;
     for (let again = true; again;) { again = false; const all = [...cells.flat(), ...spare].filter(b => b != null);
-      outer: for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) if (joins(all[i]!, all[j]!)) { const gone = (b: Cell) => b == all[i] ? null : b == all[j] ? { k: b!.k, level: b!.level + 1 } : b, c = best(260, 1, cells.map(r => r.map(gone)), spare.map(gone).filter(b => b != null)); if (c.v >= value()) { cells = c.cells; spare = c.spare; again = true; break outer; } } }
+      outer: for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) if (joins(all[i]!, all[j]!)) { const gone = (b: Cell) => b == all[i] ? null : b == all[j] ? join(b!) : b, c = best(260, 1, cells.map(r => r.map(gone)), spare.map(gone).filter(b => b != null)); if (c.v >= value()) { cells = c.cells; spare = c.spare; again = true; break outer; } } }
     if (spare.length > 5) { spare.sort((a, b) => a.level - b.level); spare.splice(0, 3); take(); }
   };
   return STAGES.map(([name, passes, rows, cols]) => {

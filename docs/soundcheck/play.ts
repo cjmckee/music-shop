@@ -11,7 +11,7 @@ import { MEMBERS } from '../../src/content/band.ts';
 import { DEPARTMENTS, PRODUCTS } from '../../src/content/departments.ts';
 import { GENRES } from '../../src/content/genres.ts';
 import { PICS } from './boxes.ts';
-import { joins, KINDS, LADDER, passesAt, starsFor, times, work, type Box, type Cell, type Person } from './rules.ts';
+import { join, joins, KINDS, LADDER, passesAt, starsFor, TOP, work, type Box, type Cell, type Person } from './rules.ts';
 
 /** Who, their shop, what they play at first, and their share of what the band brings. */
 const BAND = [['dot', 'strings', 'ukulele', 1.2], ['moe', 'percussion', 'bongos', 1], ['gus', 'brass', 'tuba', 1.1], ['wim', 'woodwind', 'sax', 1], ['cosima', 'keys', 'grand', .9], ['vee', 'electronic', 'synth', .8]] as const;
@@ -19,7 +19,7 @@ const FREE = 6, OPENS = 4, sells = (shop: string) => DEPARTMENTS.find(d => d.id 
 
 const root = document.querySelector<HTMLElement>('#play')!;
 interface Game { at: number; order: string[]; plays: Record<string, string>; cells: Cell[][]; spare: Box[]; passes: number; drawn: number; extra: number; offer: Box[] | null; big: boolean; heard?: string[] }
-let g: Game, sel: string | null = null, tell = '', before = 0, /** The spares picked to trade in, while somebody is picking. */ giving: number[] | null = null;
+let g: Game, sel: string | null = null, tell = '', before = 0, /** The spares picked to trade in, while somebody is picking. */ giving: number[] | null = null, /** The cat has just spoken, and waits for something to happen. */ rest = false;
 const any = (n: number) => Math.floor(Math.random() * n), KEY = 'sound-check-try-2';
 const venue = () => LADDER[g.at]!;
 function people(v = venue()): Person[] {
@@ -44,7 +44,7 @@ function go(at: number) {
   g.cells = Array.from({ length: v.rows }, (_, i) => Array.from({ length: v.cols }, (_, j) => g.cells[i]?.[j] ?? null));
 }
 function begin(big: boolean) {
-  const heard = big ? g?.heard ?? ['pass'] : []; giving = null;
+  rest = false;  const heard = big ? g?.heard ?? ['pass'] : []; giving = null;
   g = { at: 0, order: [], plays: {}, cells: [], spare: [], passes: 0, drawn: 0, extra: 0, offer: null, big, heard: big ? [...new Set(['pass', ...heard])] : [] }; sel = null; go(0);
   if (big) { // what somebody has at the county fair, dropped on the board without a thought
     for (let i = 1; i < 6; i++) go(i); g.passes = 4; g.drawn = 16; const bag: Box[] = [], by = people(), places = g.cells.flatMap((r, i) => r.map((_, j) => [i, j] as const));
@@ -52,7 +52,7 @@ function begin(big: boolean) {
     for (let i = 0; i < 16; i++) {
       let best = -1e9, done = () => {};
       for (const b of draw3(21)) for (const [y, x] of places) {
-        const was = g.cells[y]![x]!; if (was && !joins(b, was)) continue; const next = was ? { k: b.k, level: was.level + 1 } : b; g.cells[y]![x] = next;
+        const was = g.cells[y]![x]!; if (was && !joins(b, was)) continue; const next = was ? join(was) : b; g.cells[y]![x] = next;
         const n = work(by, g.cells).total + Math.random() / 2; g.cells[y]![x] = was; if (n > best) { best = n; done = () => { g.cells[y]![x] = next; }; }
       } done();
     }
@@ -70,59 +70,67 @@ function move(from: string, to: string) {
   if (from[0] == 'p' || to[0] == 'p') { if (from[0] == to[0]) { const a = +from.slice(2), b = +to.slice(2); [g.order[a], g.order[b]] = [g.order[b]!, g.order[a]!]; } return changed(); }
   if (to[0] == 's' && !get(to)) to = 's,' + g.spare.length;
   const a = get(from), b = get(to); if (!a) return paint();
-  if (b && joins(a, b)) { put(to, { k: b.k, level: b.level + 1 }); put(from, null); tell = about(get(to)!); } else { put(to, a); put(from, b); tell = about(a); }
+  if (b && joins(a, b)) { put(to, join(b)); put(from, null); tell = about(join(b)); } else { put(to, a); put(from, b); tell = about(a); }
   g.spare = g.spare.filter(Boolean); changed();
 }
-const about = (b: Box) => { const k = KINDS[b.k]!; return `<b>${k.name}</b> ${k.says}${b.level > 1 ? `, <b>x${times(b.level)}</b>` : ''}`; };
+const LV = (b: Box) => `<i class="lv ${b.level == TOP ? 'top' : ''}">Lv ${b.level}</i>`;
+const about = (b: Box) => { const k = KINDS[b.k]!; return `<b>${k.name}</b> ${b.level > 1 ? LV(b) : ''}<span>${k.says[b.level - 1]}</span>`; };
+const boxes = () => [...g.cells.flat(), ...g.spare].filter(b => b != null);
+/** What comes out when it is joined, if there is another one like it. */
+const twin = (b: Box) => boxes().some(x => x != b && joins(x, b)) ? join(b) : null;
 /** Everything about somebody that a box can care about. */
 const who = (i: number) => { const p = people()[i]!, plays = g.plays[p.id]!; return `<b>${MEMBERS[p.id]!.name}</b> Charm ${p.charm}<span class="swap">${sells(p.shop).map(x => `<button data-play="${p.id},${x}" aria-pressed="${x == plays}" aria-label="${PRODUCTS[x]!.name}">${pic(x, 34)}</button>`).join('')}</span>`; };
-function changed() { const n = now().total, d = n - before; before = n; paint(); if (d) { const t = document.querySelector('#total')!; t.insertAdjacentHTML('beforeend', `<em class="${d < 0 ? 'less' : ''}">${d > 0 ? '+' : '&minus;'}${Math.abs(d)}</em>`); } }
+function changed() { rest = false; const n = now().total, d = n - before; before = n; paint(); if (d) { const t = document.querySelector('#total')!; t.insertAdjacentHTML('beforeend', `<em class="${d < 0 ? 'less' : ''}">${d > 0 ? '+' : '&minus;'}${Math.abs(d)}</em>`); } }
 
 // ---- The screen ----
 const drawn = Object.fromEntries(Object.entries(PICS).map(([id, f]) => [id, sprite(24, 24, f).toDataURL()])), pic = (id: string, size: number, alt = '') => `<img class="px" src="${drawn[id] ?? artUrl(id, 0)}" width="${size}" height="${size}" alt="${alt}" draggable="false">`;
 const face = (id: string, w = 42) => `<img class="px" src="${portraitUrl(id, MEMBERS[id]!.look, g.plays[id]!, 1)}" width="${w}" height="${Math.round(w * 30 / 28)}" alt="${MEMBERS[id]!.name}" draggable="false">`;
-const cell = (b: Cell, at: string, adds: number | null) => `<button class="spot ${b ? '' : 'empty'} ${sel == at ? 'held' : ''} ${b && sel && sel[0] != 'p' && sel != at && get(sel) && joins(get(sel)!, b) ? 'same' : ''}" data-at="${at}" aria-label="${b ? `${KINDS[b.k]!.name}${b.level > 1 ? `, times ${times(b.level)}` : ''}` : 'Empty place'}">${b ? pic(b.k, 40) + (b.level > 1 ? `<i class="lv">x${times(b.level)}</i>` : '') : ''}${adds == null || !b ? '' : b.k == 'splitter' ? '<b class="down">&#9662;</b>' : `<b class="${adds ? '' : 'none'}">${adds ? '+' + adds : 0}</b>`}</button>`;
+const cell = (b: Cell, at: string, adds: number | null) => `<button class="spot ${b ? '' : 'empty'} ${sel == at ? 'held' : ''} ${b && sel && sel[0] != 'p' && sel != at && get(sel) && joins(get(sel)!, b) ? 'same' : ''}" data-at="${at}" aria-label="${b ? `${KINDS[b.k]!.name}${b.level > 1 ? `, level ${b.level}` : ''}` : 'Empty place'}">${b ? pic(b.k, 40) + (b.level > 1 ? LV(b) : '') : ''}${adds == null || !b ? '' : b.k == 'splitter' ? '<b class="down">&#9662;</b>' : `<b class="${adds ? '' : 'none'}">${adds ? '+' + adds : 0}</b>`}</button>`;
 
 /** What is in hand decides what turns green. A spare has nothing to gain from another place on the shelf. */
 const carries = (at: string) => at[0] == 'p' ? 'people' : at[0] == 's' ? 'carry' : 'carry down';
 
 function paint() {
-  const v = venue(), w = now(), stars = starsFor(v, w.total), need = v.need[stars - 1], last = g.at == LADDER.length - 1, by = people(), style = genre();
+  const v = venue(), w = now(), stars = starsFor(v, w.total), need = v.need[stars - 1], last = g.at == LADDER.length - 1, by = people(), style = genre(), held = sel && sel[0] != 'p' ? get(sel) : null;
   try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { /* it starts again next time */ }
   root.className = sel ? carries(sel) : ''; root.innerHTML = `<div class="tabs"><button data-new="small" aria-selected="${!g.big}">New band</button><button data-new="big" aria-selected="${g.big}">Big band</button></div>
     <div class="row where">${pic(v.id, 48)}<div><h3>${v.name}</h3><span class="stars" role="img" aria-label="${stars} of 5 stars">${Array.from({ length: 5 }, (_, i) => `<span class="${i < stars ? '' : 'off'}">${pic('star', 22)}</span>`).join('')}</span></div><div id="total"><small>Sound</small><b>${w.total}</b></div>
       <span class="meter"><span><i style="width:${need ? Math.min(100, w.total / need * 100) : 100}%"></i></span><b>${need ? `${w.total} of ${need}` : 'All five'}</b></span></div>
     <div class="rack">${v.rows > 2 ? `<div class="style">${pic('record', 22)}${style ? style.name : 'No genre'}</div>` : ''}${by.map((p, i) => `<div class="wire" style="--n:${v.cols}"><button class="who ${sel == 'p,' + i ? 'held' : ''}" data-at="p,${i}">${face(p.id)}${p.genre ? `<i>${pic('record', 18, 'in the genre')}</i>` : ''}</button><u>${p.start}${w.from[i] ? `<em class="${w.from[i]! < 0 ? 'less' : ''}">${w.from[i]! > 0 ? '+' : '&minus;'}${Math.abs(w.from[i]!)}</em>` : ''}</u>${g.cells[i]!.map((b, j) => cell(b, `${i},${j}`, w.added[i]![j]!)).join('')}<u class="out">${w.out[i]}</u></div>`).join('')}</div>
     <div class="spare"><h3>Spare</h3><div>${Array.from({ length: FREE }, (_, i) => cell(g.spare[i] ?? null, `s,${i}`, null)).join('')}</div></div>
-    <div class="info" aria-live="polite">${tell}</div>
+    <div class="info" aria-live="polite">${tell}${held && twin(held) ? `<span class="then">${LV(twin(held)!)} ${KINDS[held.k]!.says[twin(held)!.level - 1]}</span>` : ''}</div>
     <div class="two">${giving ? `<button class="btn alt" data-do="keep">Keep them</button><button class="btn gold" data-do="trade" ${giving.length == 3 ? '' : 'disabled'}>Trade ${giving.length} of 3<small>${pic('pass', 20)}for a pass</small></button></div>` : `${g.spare.length >= FREE ? `<button class="btn gold" data-do="give">Shelf full<small>Trade 3 for ${pic('pass', 20, 'a pass')}</small></button>` : g.passes ? `<button class="btn gold" data-do="draw">New box<small>${pic('pass', 20)}${g.passes} left</small></button>` : g.spare.length > 2 ? `<button class="btn gold" data-do="give">Trade 3<small>${pic('pass', 20)}for a pass</small></button>` : `<button class="btn alt" data-do="more">One more pass<small>${g.extra ? `${g.extra} extra so far` : 'If you are stuck'}</small></button>`}
       ${last ? `<button class="btn hot" disabled>${stars >= OPENS ? 'You did it!' : 'The last one'}</button>` : `<button class="btn hot" data-do="next" ${stars >= OPENS ? '' : 'disabled'}>${stars >= OPENS ? 'Next venue' : '4 stars needed'}<small>${LADDER[g.at + 1]!.name}</small></button>`}</div>`}
-    ${g.offer ? `<div id="shade"></div><section id="sheet"><div class="top"><h2>Keep one</h2><span class="tag">${by.map(p => face(p.id, 28)).join('')}</span></div><div class="picks">${g.offer.map((b, i) => `<button class="pick" data-take="${i}">${pic(b.k, 72)}<b>${KINDS[b.k]!.name}</b><small>${KINDS[b.k]!.says}</small>${[...g.cells.flat(), ...g.spare].some(x => x && joins(x, b)) ? '<span class="have">Joins yours</span>' : ''}</button>`).join('')}</div></section>` : ''}`;
+    ${g.offer ? `<div id="shade"></div><section id="sheet"><div class="top"><h2>Keep one</h2><span class="tag">${by.map(p => face(p.id, 28)).join('')}</span></div><div class="picks">${g.offer.map((b, i) => `<button class="pick" data-take="${i}">${pic(b.k, 72)}<b>${KINDS[b.k]!.name}</b><small>${KINDS[b.k]!.says[0]}</small>${twin(b) ? `<span class="have">Makes Lv ${twin(b)!.level}</span>` : ''}</button>`).join('')}</div></section>` : ''}`;
   if (giving) root.querySelectorAll('[data-at^="s,"]').forEach((s, i) => { if (g.spare[i]) s.classList.add(giving!.includes(i) ? 'gone' : 'give'); });
   catSays();
 }
 
 // ---- The cat, as in src/ui/cat.tsx ----
-const TIPS = {
+interface Tip { text: string; reply: string; at: () => Element | null | undefined; now: () => boolean; /** Also with a box in hand. */ held?: true }
+const TIPS: Record<'join' | 'pass' | 'move', Tip> = {
+  /** The first time two boxes can be joined, most often with the second one in hand. */
+  join: { text: 'You have two of these! Put one on the other and it gets better. Level 3 is the best there is, not counting me.', reply: 'Join them', held: true, now: () => boxes().some(twin) && (!sel || !!root.querySelector('.same')),
+    at: () => root.querySelector('.same') ?? [...root.querySelectorAll<HTMLElement>('[data-at]')].find(x => x.dataset.at![0] != 'p' && get(x.dataset.at!) && twin(get(x.dataset.at!)!)) },
   /** With the first pass. */
-  pass: { text: 'A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty.', reply: 'One box, please', at: '.two .gold', now: () => g.passes > 0 && !g.drawn },
+  pass: { text: 'A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty.', reply: 'One box, please', at: () => root.querySelector('.two .gold'), now: () => g.passes > 0 && !g.drawn },
   /** Once two boxes are plugged in and nothing is in hand. */
-  move: { text: 'Nothing is glued down. Move a box and watch its number. I do this with glasses.', reply: 'Let me try', at: '.rack', now: () => g.cells.flat().filter(Boolean).length > 1 },
+  move: { text: 'Nothing is glued down. Move a box and watch its number. I do this with glasses.', reply: 'Let me try', at: () => root.querySelector('.rack'), now: () => g.cells.flat().filter(Boolean).length > 1 },
 };
 function catSays() {
-  const id = (Object.keys(TIPS) as (keyof typeof TIPS)[]).find(id => !g.heard?.includes(id) && TIPS[id].now()); if (!id || sel || g.offer || giving) return;
-  const t = TIPS[id], thing = root.querySelector(t.at)!; thing.scrollIntoView({ block: 'nearest' }); const r = thing.getBoundingClientRect(), left = root.getBoundingClientRect().left;
+  const id = (Object.keys(TIPS) as (keyof typeof TIPS)[]).find(id => !g.heard?.includes(id) && TIPS[id].now()); if (!id || rest || sel && !TIPS[id].held || g.offer || giving) return;
+  const t = TIPS[id], thing = t.at(); if (!thing) return; thing.scrollIntoView({ block: 'nearest' }); const r = thing.getBoundingClientRect(), left = root.getBoundingClientRect().left;
   root.insertAdjacentHTML('beforeend', `<div class="cat ${r.top + r.height / 2 > innerHeight * .55 ? 'high' : ''}"><i class="light" style="left:${r.left - left - 5}px;top:${r.top - 5}px;width:${r.width + 10}px;height:${r.height + 10}px"></i><section role="dialog" aria-modal="true" aria-label="The cat">${pic('cat', 96)}<p>${t.text}</p><button class="btn wide" data-heard="${id}">${t.reply}</button></section></div>`);
   root.querySelector<HTMLElement>('.cat button')!.focus({ preventScroll: true });
 }
 
 root.addEventListener('click', e => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!t) { if (sel && !dragged) { sel = null; paint(); } return; } const { do: act, new: fresh, take, play, heard } = t.dataset;
-  if (heard) { (g.heard ??= []).push(heard); return paint(); }
+  if (heard) { (g.heard ??= []).push(heard); rest = true; return paint(); }
   if (play) { const [id, x] = play.split(','); g.plays[id!] = x!; tell = who(g.order.indexOf(id!)); return changed(); }
   if (fresh) return begin(fresh == 'big');
   if (take) { const b = g.offer![+take]!; g.offer = null; g.passes--; g.drawn++; g.spare.push(b); /* straight into the hand, so the board shows where it can go */ sel = `s,${g.spare.length - 1}`; tell = about(b); return changed(); }
-  if (act == 'draw') { g.offer = draw3(levelNow()); return paint(); }
+  if (act == 'draw') { g.offer = draw3(levelNow()); sel = null; return paint(); }
   if (act == 'more') { g.passes++; g.extra++; return paint(); }
   if (act == 'give') { giving = []; sel = null; tell = 'Which three can go?'; return paint(); }
   if (act == 'keep') { giving = null; tell = ''; return paint(); }
@@ -146,6 +154,6 @@ addEventListener('pointerup', e => { const d = drag; if (d?.ghost) { d.ghost.rem
 addEventListener('pointercancel', () => { drag?.ghost?.remove(); drag = null; dragged = false; paint(); });
 
 let saved: Game | null = null; try { saved = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* a new one */ }
-if (saved?.order?.length && saved.plays && saved.cells.length == LADDER[saved.at]?.rows) { g = saved; before = now().total; tell = 'Where you left off.'; paint(); } else begin(false);
+if (saved?.order?.length && saved.plays && saved.cells.length == LADDER[saved.at]?.rows) { g = saved; for (const b of boxes()) b.level = Math.min(TOP, b.level); before = now().total; tell = 'Where you left off.'; paint(); } else begin(false);
 // what is lit up has to be measured again when the letters arrive or the window changes
 const again = () => { if (root.querySelector('.cat')) paint(); }; document.fonts.ready.then(again); addEventListener('resize', again);
