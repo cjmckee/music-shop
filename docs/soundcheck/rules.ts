@@ -56,7 +56,8 @@ export function work(people: Person[], cells: Cell[][]) {
 }
 /** Two of the same make one of the next level. */
 export const joins = (a: Box, b: Box) => a.k == b.k && a.level == b.level;
-export const passesAt = (level: number) => { let n = 0; for (let l = 6; l <= level; l++) n += 1 + Math.floor((l - 6) / 10); return n; };
+/** One for every fame level from 6 on. */
+export const passesAt = (level: number) => Math.max(0, level - 5);
 
 /**
  * Every venue after the shop floor. The band and the passes are what the robots of tools/bots.ts have when they get 4 stars there
@@ -66,7 +67,7 @@ export interface Venue { id: string; name: string; passes: number; rows: number;
 const at = (id: string, name: string, passes: number, rows: number, cols: number, people: number, today: number, need: Venue['need']): Venue => ({ id, name, passes, rows, cols, people, today, need });
 export const LADDER = [
   at('yard', 'Backyard party', 3, 2, 2, 18, 16, [17, 20, 24, 28]), at('coffee', 'Coffee shop', 7, 3, 3, 30, 31, [34, 42, 50, 59]), at('bar', 'Corner bar', 10, 4, 3, 49, 50, [59, 68, 79, 91]),
-  at('club', 'Music club', 18, 5, 3, 77, 76, [100, 114, 131, 151]), at('hall', 'Town hall', 23, 5, 3, 91, 89, [133, 142, 152, 167]), at('fair', 'County fair', 31, 6, 3, 110, 107, [162, 174, 188, 205]),
-  at('concert', 'Concert hall', 48, 6, 3, 126, 127, [190, 201, 216, 234]), at('stadium', 'Stadium', 57, 6, 3, 132, 141, [222, 233, 245, 258]), at('radio', 'Radio session', 72, 6, 3, 145, 157, [246, 256, 270, 286]), at('festival', 'Festival', 105, 6, 3, 152, 172, [279, 288, 300, 311]),
+  at('club', 'Music club', 14, 5, 3, 77, 76, [98, 110, 124, 136]), at('hall', 'Town hall', 17, 5, 3, 91, 89, [128, 137, 146, 158]), at('fair', 'County fair', 20, 6, 3, 110, 107, [152, 164, 177, 190]),
+  at('concert', 'Concert hall', 27, 6, 3, 126, 127, [182, 194, 207, 220]), at('stadium', 'Stadium', 29, 6, 3, 132, 141, [210, 214, 218, 228]), at('radio', 'Radio session', 33, 6, 3, 145, 157, [222, 229, 236, 248]), at('festival', 'Festival', 38, 6, 3, 152, 172, [240, 247, 255, 266]),
 ];
 export const starsFor = (v: Venue, sound: number) => 1 + v.need.filter(n => sound >= n).length;

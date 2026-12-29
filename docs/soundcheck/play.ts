@@ -8,22 +8,26 @@ import { sprite } from '../../src/art/draw.ts';
 import { portraitUrl } from '../../src/art/player.ts';
 import { artUrl } from '../../src/art/sprites.ts';
 import { MEMBERS } from '../../src/content/band.ts';
-import { PRODUCTS } from '../../src/content/departments.ts';
+import { DEPARTMENTS, PRODUCTS } from '../../src/content/departments.ts';
+import { GENRES } from '../../src/content/genres.ts';
 import { PICS } from './boxes.ts';
 import { joins, KINDS, LADDER, passesAt, starsFor, work, type Box, type Cell, type Person } from './rules.ts';
 
-const BAND = [['dot', 'strings', 'ukulele', 0, 2, 1.2], ['moe', 'percussion', 'bongos', 1, 1, 1], ['gus', 'brass', 'tuba', 2, 3, 1.1], ['wim', 'woodwind', 'sax', 2, 4, 1], ['cosima', 'keys', 'grand', 2, 5, .9], ['vee', 'electronic', 'synth', 1, 1, .8]] as const;
-/** Lounge Fever, once all three are there. */
-const GENRE = ['moe', 'wim', 'cosima'], FREE = 6, OPENS = 4;
+/** Who, their shop, what they play at first, and their share of what the band brings. */
+const BAND = [['dot', 'strings', 'ukulele', 1.2], ['moe', 'percussion', 'bongos', 1], ['gus', 'brass', 'tuba', 1.1], ['wim', 'woodwind', 'sax', 1], ['cosima', 'keys', 'grand', .9], ['vee', 'electronic', 'synth', .8]] as const;
+const FREE = 6, OPENS = 4, sells = (shop: string) => DEPARTMENTS.find(d => d.id == shop)!.products.map(p => p.id);
 
-interface Game { at: number; order: string[]; cells: Cell[][]; spare: Box[]; passes: number; drawn: number; extra: number; offer: Box[] | null; big: boolean }
+const root = document.querySelector<HTMLElement>('#play')!;
+interface Game { at: number; order: string[]; plays: Record<string, string>; cells: Cell[][]; spare: Box[]; passes: number; drawn: number; extra: number; offer: Box[] | null; big: boolean }
 let g: Game, sel: string | null = null, tell = '', before = 0;
-const any = (n: number) => Math.floor(Math.random() * n), KEY = 'sound-check-try';
+const any = (n: number) => Math.floor(Math.random() * n), KEY = 'sound-check-try-2';
 const venue = () => LADDER[g.at]!;
 function people(v = venue()): Person[] {
-  const here = BAND.slice(0, v.rows), all = here.reduce((n, b) => n + b[5], 0), start = here.map(b => Math.round(v.people * b[5] / all)); start[0]! += v.people - start.reduce((n, x) => n + x, 0);
-  return g.order.map(id => { const i = here.findIndex(b => b[0] == id), [, shop, , tier, charm] = here[i]!; return { id, shop, tier, charm, genre: v.rows > 4 && GENRE.includes(id), start: start[i]! }; });
+  const here = BAND.slice(0, v.rows), all = here.reduce((n, b) => n + b[3], 0), start = here.map(b => Math.round(v.people * b[3] / all)), style = genre(); start[0]! += v.people - start.reduce((n, x) => n + x, 0);
+  return g.order.map(id => { const i = here.findIndex(b => b[0] == id), shop = here[i]![1]; return { id, shop, tier: sells(shop).indexOf(g.plays[id]!), charm: MEMBERS[id]!.charm, genre: !!style?.plays.includes(g.plays[id]!), start: start[i]! }; });
 }
+/** The biggest one they can play as they stand there, as in the game. */
+const genre = () => GENRES.filter(x => x.plays.every(p => g.order.some(id => g.plays[id] == p))).sort((a, b) => b.plays.length - a.plays.length)[0] ?? null;
 const now = () => work(people(), g.cells);
 
 function draw3(level: number): Box[] {
@@ -36,14 +40,22 @@ const levelNow = () => { let l = 6; while (passesAt(l) < g.drawn) l++; return l;
 /** Goes on to a venue: more people, longer rows and the passes earned on the way. */
 function go(at: number) {
   const v = LADDER[at]!, had = at ? LADDER[at - 1]!.passes : 0; g.at = at; g.passes += v.passes - had;
-  for (const b of BAND.slice(0, v.rows)) if (!g.order.includes(b[0])) g.order.push(b[0]);
+  for (const b of BAND.slice(0, v.rows)) if (!g.order.includes(b[0])) { g.order.push(b[0]); g.plays[b[0]] = b[2]; }
   g.cells = Array.from({ length: v.rows }, (_, i) => Array.from({ length: v.cols }, (_, j) => g.cells[i]?.[j] ?? null));
 }
 function begin(big: boolean) {
-  g = { at: 0, order: [], cells: [], spare: [], passes: 0, drawn: 0, extra: 0, offer: null, big }; sel = null; go(0);
+  g = { at: 0, order: [], plays: {}, cells: [], spare: [], passes: 0, drawn: 0, extra: 0, offer: null, big }; sel = null; go(0);
   if (big) { // what somebody has at the county fair, dropped on the board without a thought
-    for (let i = 1; i < 6; i++) go(i); g.passes = 5; g.drawn = 26; const bag: Box[] = [];
-    for (let i = 0; i < 26; i++) { const three = draw3(21), b = three.find(x => bag.some(y => joins(x, y))) ?? three[any(3)]!, same = bag.find(y => y.level < 3 && joins(b, y)); if (same) same.level++; else bag.push(b); }
+    for (let i = 1; i < 6; i++) go(i); g.passes = 4; g.drawn = 16; const bag: Box[] = [], by = people(), places = g.cells.flatMap((r, i) => r.map((_, j) => [i, j] as const));
+    // every box was picked by somebody sensible, and only then did they all fall off
+    for (let i = 0; i < 16; i++) {
+      let best = -1e9, done = () => {};
+      for (const b of draw3(21)) for (const [y, x] of places) {
+        const was = g.cells[y]![x]!; if (was && !joins(b, was)) continue; const next = was ? { k: b.k, level: was.level + 1 } : b; g.cells[y]![x] = next;
+        const n = work(by, g.cells).total + Math.random() / 2; g.cells[y]![x] = was; if (n > best) { best = n; done = () => { g.cells[y]![x] = next; }; }
+      } done();
+    }
+    bag.push(...g.cells.flat().filter(b => b != null));
     bag.sort(() => Math.random() - .5); g.cells = g.cells.map(r => r.map(() => bag.pop() ?? null)); g.spare = bag.slice(0, FREE);
   }
   tell = big ? 'Six people and a mess. Drag the boxes around.' : 'Use your passes. Then drag the boxes around.'; before = now().total; paint();
@@ -62,21 +74,21 @@ function move(from: string, to: string) {
 }
 const about = (b: Box) => { const k = KINDS[b.k]!; return `<b>${k.name}${b.level > 1 ? ' ' + b.level : ''}</b> ${k.says}`; };
 /** Everything about somebody that a box can care about. */
-const who = (i: number) => { const p = people()[i]!, b = BAND.find(b => b[0] == p.id)!; return `<b>${MEMBERS[p.id]!.name}</b> ${PRODUCTS[b[2]]!.name}, ${['the cheapest', 'neither cheap nor dear', 'the dearest'][p.tier]} in the shop. Charm ${p.charm}${p.genre ? ', in the genre' : ''}`; };
+const who = (i: number) => { const p = people()[i]!, plays = g.plays[p.id]!; return `<b>${MEMBERS[p.id]!.name}</b> Charm ${p.charm}<span class="swap">${sells(p.shop).map(x => `<button data-play="${p.id},${x}" aria-pressed="${x == plays}" aria-label="${PRODUCTS[x]!.name}">${pic(x, 34)}</button>`).join('')}</span>`; };
 function changed() { const n = now().total, d = n - before; before = n; paint(); if (d) { const t = document.querySelector('#total')!; t.insertAdjacentHTML('beforeend', `<em class="${d < 0 ? 'less' : ''}">${d > 0 ? '+' : '&minus;'}${Math.abs(d)}</em>`); } }
 
 // ---- The screen ----
 const drawn = Object.fromEntries(Object.entries(PICS).map(([id, f]) => [id, sprite(24, 24, f).toDataURL()])), pic = (id: string, size: number, alt = '') => `<img class="px" src="${drawn[id] ?? artUrl(id, 0)}" width="${size}" height="${size}" alt="${alt}" draggable="false">`;
-const face = (id: string, w = 42) => { const b = BAND.find(b => b[0] == id)!; return `<img class="px" src="${portraitUrl(id, MEMBERS[id]!.look, b[2], 1)}" width="${w}" height="${Math.round(w * 30 / 28)}" alt="${MEMBERS[id]!.name}" draggable="false">`; };
+const face = (id: string, w = 42) => `<img class="px" src="${portraitUrl(id, MEMBERS[id]!.look, g.plays[id]!, 1)}" width="${w}" height="${Math.round(w * 30 / 28)}" alt="${MEMBERS[id]!.name}" draggable="false">`;
 const cell = (b: Cell, at: string, adds: number | null) => `<button class="spot ${b ? '' : 'empty'} ${sel == at ? 'held' : ''} ${b && sel && sel[0] != 'p' && sel != at && get(sel) && joins(get(sel)!, b) ? 'same' : ''}" data-at="${at}" aria-label="${b ? `${KINDS[b.k]!.name}, level ${b.level}` : 'Empty place'}">${b ? pic(b.k, 40) + (b.level > 1 ? `<i class="lv">${b.level}</i>` : '') : ''}${adds == null || !b ? '' : b.k == 'splitter' ? '<b class="down">&#9662;</b>' : `<b class="${adds ? '' : 'none'}">${adds ? '+' + adds : 0}</b>`}</button>`;
 
 function paint() {
-  const v = venue(), w = now(), stars = starsFor(v, w.total), need = v.need[stars - 1], last = g.at == LADDER.length - 1, by = people();
+  const v = venue(), w = now(), stars = starsFor(v, w.total), need = v.need[stars - 1], last = g.at == LADDER.length - 1, by = people(), style = genre();
   try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { /* it starts again next time */ }
-  document.querySelector('#play')!.innerHTML = `<div class="tabs"><button data-new="small" aria-selected="${!g.big}">New band</button><button data-new="big" aria-selected="${g.big}">Big band</button></div>
+  root.className = !sel ? '' : sel[0] == 'p' ? 'people' : 'carry'; root.innerHTML = `<div class="tabs"><button data-new="small" aria-selected="${!g.big}">New band</button><button data-new="big" aria-selected="${g.big}">Big band</button></div>
     <div class="row where">${pic(v.id, 48)}<div><h3>${v.name}</h3><span class="stars" role="img" aria-label="${stars} of 5 stars">${Array.from({ length: 5 }, (_, i) => `<span class="${i < stars ? '' : 'off'}">${pic('star', 22)}</span>`).join('')}</span></div><div id="total"><small>Sound</small><b>${w.total}</b></div>
       <span class="meter"><span><i style="width:${need ? Math.min(100, w.total / need * 100) : 100}%"></i></span><b>${need ? `${w.total} of ${need}` : 'All five'}</b></span></div>
-    <div class="rack">${by.map((p, i) => `<div class="wire" style="--n:${v.cols}"><button class="who ${sel == 'p,' + i ? 'held' : ''}" data-at="p,${i}">${face(p.id)}${p.genre ? `<i>${pic('record', 18, 'in the genre')}</i>` : ''}</button><u>${p.start}${w.from[i] ? `<em class="${w.from[i]! < 0 ? 'less' : ''}">${w.from[i]! > 0 ? '+' : '&minus;'}${Math.abs(w.from[i]!)}</em>` : ''}</u>${g.cells[i]!.map((b, j) => cell(b, `${i},${j}`, w.added[i]![j]!)).join('')}<u class="out">${w.out[i]}</u></div>`).join('')}</div>
+    <div class="rack">${v.rows > 2 ? `<div class="style">${pic('record', 22)}${style ? style.name : 'No genre'}</div>` : ''}${by.map((p, i) => `<div class="wire" style="--n:${v.cols}"><button class="who ${sel == 'p,' + i ? 'held' : ''}" data-at="p,${i}">${face(p.id)}${p.genre ? `<i>${pic('record', 18, 'in the genre')}</i>` : ''}</button><u>${p.start}${w.from[i] ? `<em class="${w.from[i]! < 0 ? 'less' : ''}">${w.from[i]! > 0 ? '+' : '&minus;'}${Math.abs(w.from[i]!)}</em>` : ''}</u>${g.cells[i]!.map((b, j) => cell(b, `${i},${j}`, w.added[i]![j]!)).join('')}<u class="out">${w.out[i]}</u></div>`).join('')}</div>
     <div class="spare"><h3>Spare</h3><div>${g.spare.map((b, i) => cell(b, `s,${i}`, null)).join('')}${g.spare.length < FREE ? cell(null, `s,${g.spare.length}`, null) : ''}</div>${g.spare.length > 2 ? `<button class="btn alt" data-do="trade">3 for${pic('pass', 24, 'a pass')}</button>` : ''}</div>
     <div class="info" aria-live="polite">${tell}</div>
     <div class="two">${g.passes ? `<button class="btn gold" data-do="draw" ${g.spare.length >= FREE ? 'disabled' : ''}>New box<small>${pic('pass', 20)}${g.passes} left</small></button>` : `<button class="btn alt" data-do="more">One more pass<small>${g.extra ? `${g.extra} extra so far` : 'If you are stuck'}</small></button>`}
@@ -84,9 +96,9 @@ function paint() {
     ${g.offer ? `<div id="shade"></div><section id="sheet"><div class="top"><h2>Keep one</h2><span class="tag">${by.map(p => face(p.id, 28)).join('')}</span></div><div class="picks">${g.offer.map((b, i) => `<button class="pick" data-take="${i}">${pic(b.k, 72)}<b>${KINDS[b.k]!.name}</b><small>${KINDS[b.k]!.says}</small>${[...g.cells.flat(), ...g.spare].some(x => x && joins(x, b)) ? '<span class="have">You have one</span>' : ''}</button>`).join('')}</div></section>` : ''}`;
 }
 
-const root = document.querySelector<HTMLElement>('#play')!;
 root.addEventListener('click', e => {
-  const t = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!t) return; const { do: act, new: fresh, take } = t.dataset;
+  const t = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!t) { if (sel && !dragged) { sel = null; paint(); } return; } const { do: act, new: fresh, take, play } = t.dataset;
+  if (play) { const [id, x] = play.split(','); g.plays[id!] = x!; tell = who(g.order.indexOf(id!)); return changed(); }
   if (fresh) return begin(fresh == 'big');
   if (take) { const b = g.offer![+take]!; g.offer = null; g.passes--; g.drawn++; g.spare.push(b); sel = null; tell = about(b); return changed(); }
   if (act == 'draw') { g.offer = draw3(levelNow()); return paint(); }
@@ -101,7 +113,7 @@ root.addEventListener('click', e => {
 let drag: { at: string; x: number; y: number; ghost: HTMLElement | null } | null = null, dragged = false;
 root.addEventListener('pointerdown', e => { dragged = false; const t = (e.target as HTMLElement).closest<HTMLElement>('[data-at]'); if (t && (t.dataset.at![0] == 'p' || get(t.dataset.at!))) drag = { at: t.dataset.at!, x: e.clientX, y: e.clientY, ghost: null }; });
 addEventListener('pointermove', e => {
-  if (!drag) return; if (!drag.ghost) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; const from = root.querySelector(`[data-at="${drag.at}"]`)!; dragged = true; sel = null; drag.ghost = document.createElement('div'); drag.ghost.id = 'ghost'; drag.ghost.append(from.querySelector('img')!.cloneNode()); document.body.append(drag.ghost); from.classList.add('lifted'); if (drag.at[0] != 'p') { tell = about(get(drag.at)!); root.querySelector('.info')!.innerHTML = tell; for (const s of root.querySelectorAll<HTMLElement>('[data-at]')) { const b = s.dataset.at![0] == 'p' || s.dataset.at == drag.at ? null : get(s.dataset.at!); if (b && joins(b, get(drag.at)!)) s.classList.add('same'); } } }
+  if (!drag) return; if (!drag.ghost) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; const from = root.querySelector(`[data-at="${drag.at}"]`)!; dragged = true; sel = null; drag.ghost = document.createElement('div'); drag.ghost.id = 'ghost'; drag.ghost.append(from.querySelector('img')!.cloneNode()); document.body.append(drag.ghost); from.classList.add('lifted'); root.className = drag.at[0] == 'p' ? 'people' : 'carry'; if (drag.at[0] != 'p') { tell = about(get(drag.at)!); root.querySelector('.info')!.innerHTML = tell; for (const s of root.querySelectorAll<HTMLElement>('[data-at]')) { const b = s.dataset.at![0] == 'p' || s.dataset.at == drag.at ? null : get(s.dataset.at!); if (b && joins(b, get(drag.at)!)) s.classList.add('same'); } } }
   drag.ghost.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 44}px)`;
   const over = under(e); root.querySelectorAll('.over').forEach(x => x.classList.remove('over')); over?.classList.add('over');
 });
@@ -110,4 +122,4 @@ addEventListener('pointerup', e => { const d = drag; if (d?.ghost) { d.ghost.rem
 addEventListener('pointercancel', () => { drag?.ghost?.remove(); drag = null; dragged = false; paint(); });
 
 let saved: Game | null = null; try { saved = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* a new one */ }
-if (saved?.order?.length && saved.cells.length == LADDER[saved.at]?.rows) { g = saved; before = now().total; tell = 'Where you left off.'; paint(); } else begin(false);
+if (saved?.order?.length && saved.plays && saved.cells.length == LADDER[saved.at]?.rows) { g = saved; before = now().total; tell = 'Where you left off.'; paint(); } else begin(false);
