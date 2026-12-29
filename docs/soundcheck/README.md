@@ -8,6 +8,8 @@
 - Moving boxes around is the game, and Sound and the venues are worked out anew around it.
 - Boxes may be about 40% of the Sound, to start with.
 - **The board never changes by itself.** Another genre or instrument changes what the boxes add, and putting that right is part of the puzzle.
+- **Joining works twice,** for every box. Three spares for a pass is a fair trade.
+- One or two cat tips teach it.
 - Places are nearly square, a little larger than a box, and turn green when something in hand can go there.
 
 <img src="7-play.png" width="240" alt="A box in hand, with every empty place in green and Join on its twin">
@@ -30,19 +32,43 @@
 
 ## The boxes
 
-22 of them. They turn up from fame level 6 on, simple ones first. Two of the same join into the next level, which adds more.
+22 of them. They turn up from fame level 6 on, simple ones first. What happens with two of the same is under [joining](#joining-and-running-out-of-space).
 
 | What matters | Boxes |
 |---|---|
 | **The instrument's shop** | One for each of the eight shops, such as *Cowbell* and *Plunger*: +1, or +3 for its own |
 | **The person** | *Toy amp*: +3 on a shop's cheapest instrument, or +1. *Speaker tower*: the same for the dearest. *Spotlight*: as much as their charm. *Jukebox*: +3 for somebody in the genre, or nothing |
 | **The place** | *Big plug*: +3 in the first place, or +1. *Big finish*: +2 for every box before it. *Long cable*: +2 for every empty place in its row. *Goose*: +7, or nothing when something touches it |
-| **The boxes around it** | *Echo*: again what the box before it added. *Mirror*: the same as the box above. *Power strip*: +1 for every box that touches it. *Splitter*: half of the row so far, for the row below. *Fuzz*: +4, and -1 for the rows above and below. *Choir*: +1 for every different shop box on the board |
+| **The boxes around it** | *Echo*: repeats the box before it, once. *Mirror*: repeats the box above it, once. *Power strip*: +1 for every box that touches it. *Splitter*: half of the row so far, for the row below. *Fuzz*: +4, and -1 for the rows above and below. *Choir*: +1 for every different shop box on the board |
 
 - It works the way people read: along the row, then on to the next one.
-- **A copy cannot be copied.** Before that rule, walls of echoes and mirrors beat everything, up to +478.
+- **Copies are kept small.** *Echo* and *Mirror* cannot copy each other, and they repeat what a box does once, however often it was joined. Without the first rule boxes added up to +478, and without the second up to +511.
 - Cheap instruments, charm and genres matter for Sound now. Genres only pay a bonus today.
-- Three spare boxes can be traded for a new pass, so a bad draw is never wasted.
+
+## Joining, and running out of space
+
+- **Two boxes with the same sign join into one that works twice.** Two of those work four times. The sign says *x2* or *x4*. Joining never costs any Sound that a good place cannot bring back, it frees a place, and it cannot be undone.
+- *Fuzz* takes twice as much from its neighbors too.
+- **Six spares fit on the shelf.** They add nothing there, and trade places with the board at any time.
+- **A new box goes straight into the hand,** so everything it can do is green at once, with *Join* on its twin. Tapping anything else leaves it on the shelf.
+- **With a full shelf** the button says so and offers the trade: pick any three spares, get one pass. Nobody can get stuck, because a full shelf always has three, and passes wait for as long as it takes.
+
+<img src="10-trade.png" width="240" alt="Three of six spares picked to trade for a pass">
+
+## What the cat says
+
+In the form the game has already (`src/content/cat.ts`): a card, one button and a light on what it is about, once.
+
+| When | The cat | The player | Lit up |
+|---|---|---|---|
+| The first pass | A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty. | One box, please | The button |
+| Two boxes are plugged in | Nothing is glued down. Move a box and watch its number. I do this with glasses. | Let me try | The board |
+
+<img src="8-cat-pass.png" width="240" alt="The cat about the first pass"> <img src="9-cat-move.png" width="240" alt="The cat about moving boxes">
+
+Joining, the shelf and trades have no tip. They come up days later, and the screen says it: *Joins yours* on a new box, *Join* on the twin, *Shelf full* on the button. If players miss joining, that would be the third tip.
+
+In the game the first one belongs on the Band tab, with the light on the Sound button.
 
 ## The venues
 
@@ -55,19 +81,19 @@
 | Corner bar | 10 | 50 | 79 | 1 | 4 | 4 |
 | Music club | 14 | 76 | 124 | 1 | 4 | 4 |
 | Town hall | 17 | 89 | 146 | 1 | 4 | 4 |
-| County fair | 20 | 107 | 177 | 1 | 4 | 4 |
-| Concert hall | 27 | 127 | 207 | 1 | 3 to 4 | 4 |
-| Stadium | 29 | 141 | 218 | 1 | 2 to 4 | 4 to 5 |
-| Radio session | 33 | 157 | 236 | 1 | 2 to 4 | 5 |
-| Festival | 38 | 172 | 255 | 1 | 1 to 3 | 4 |
+| County fair | 20 | 107 | 177 | 1 | 4 | 4 to 5 |
+| Concert hall | 27 | 127 | 212 | 1 | 4 | 5 |
+| Stadium | 29 | 141 | 226 | 1 | 3 to 4 | 5 |
+| Radio session | 33 | 157 | 246 | 1 | 3 to 4 | 5 |
+| Festival | 38 | 172 | 270 | 1 | 2 | 4 to 5 |
 
-- **Up to the county fair, putting every box in its best place is enough.** After that, moving older boxes starts to pay.
+- **Up to the concert hall, putting every box in its best place is enough.** After that, moving older boxes starts to pay.
 - **Arranging matters.** The same boxes shuffled add well under half of what they add in good places.
-- **Boxes are about 40% of the Sound** from the coffee shop on.
+- **Boxes are 40 to 48% of the Sound** from the coffee shop on.
 - **The draw decides little.** Everybody who arranged got 4 stars up to the concert hall, and 23 of 27 at the festival.
-- **The biggest number is often wrong.** In 6 of 10 draws, the best of three boxes was not the one with the biggest number on it.
-- **The board fills up slowly.** 16 to 18 of the 18 places are taken at the festival, and most boxes are level 1 or 2, so there is a lot left to join.
-- In 24 random starts of *Big band*, moving boxes alone got 4 stars 15 times, and with the four passes every time.
+- **The biggest number is often wrong.** In almost 6 of 10 draws, the best of three boxes was not the one with the biggest number on it.
+- **The board fills up slowly.** About 16 of the 18 places are taken at the festival, and most boxes are single or joined once, so there is a lot left to join.
+- In 24 random starts of *Big band*, moving boxes alone got 4 stars 11 times, and with the four passes every time.
 
 ## Not solved yet
 

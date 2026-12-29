@@ -23,8 +23,9 @@ u em{font:400 18px/1 var(--px);color:#7ff0b0}u em.less{color:#ff9c8a}
 .lv{position:absolute;left:calc(50% - 26px);top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);border:2px solid var(--line);font:400 16px/14px var(--px);color:var(--ink);text-align:center}
 .held{background:#ffc53d66;outline:3px solid var(--gold)}.same{outline:3px solid #7ff0b0;background:#2f8f63}.same:after{content:'Join';position:absolute;top:-9px;right:-5px;padding:0 5px 1px;border:2px solid var(--line);border-radius:8px;background:#7ff0b0;color:var(--ink);font:400 16px/1 var(--px);z-index:1}.over.over{background:#7ff0b0;outline:3px solid #fff}.lifted{opacity:.3}
 #ghost{position:fixed;left:0;top:0;z-index:9;pointer-events:none}#ghost img{width:56px;height:56px;filter:drop-shadow(0 6px 0 #0004)}
-.spare{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;background:var(--tint);border-radius:12px;padding:6px 10px;min-height:60px}
-.spare>div{display:grid;grid-template-columns:repeat(6,minmax(0,50px));gap:2px}.spare .over{outline-color:var(--gold)}.spare .btn{min-height:44px;flex-direction:row;gap:3px;padding:3px 7px;font-size:19px}.spare .lv{left:0}
+.spare{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:var(--tint);border-radius:12px;padding:6px 8px;min-height:60px}
+.spare>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.spare .over{outline-color:var(--gold)}.spare .lv{left:-1px}
+.give{outline:2px dashed #8d82a8}.gone{outline:3px solid var(--gold);background:#ffc53d66}.gone>img{opacity:.35}
 .info{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;font-size:15.5px;line-height:1.3}.swap{display:flex;gap:6px;margin-left:auto}.swap button{padding:3px 5px;border:2px solid var(--line);border-radius:9px;background:#fff;min-width:46px;min-height:42px;display:grid;place-items:center}.swap [aria-pressed=true]{background:var(--gold)}
 .info b{font:400 21px/1 var(--px)}
 .two .btn small{align-items:center}
@@ -32,3 +33,6 @@ u em{font:400 18px/1 var(--px);color:#7ff0b0}u em.less{color:#ff9c8a}
 #shade,#sheet{position:fixed}#sheet{max-width:440px;margin:0 auto}#sheet .tag{display:flex;background:var(--tint)}
 @media(max-width:350px){.spare h3{display:none}}
 @media(max-height:660px){#play{gap:6px;padding-top:6px}.wire{grid-template-columns:40px 30px repeat(var(--n),48px) 40px}.spot{height:43px}.spot img{width:36px;height:36px}.who>img{width:36px;height:39px}.info{min-height:38px}}
+
+/* the cat's own look is in src/styles.css. This page scrolls, so here it stays with the window */
+.cat{position:fixed;left:50%;right:auto;width:min(100%,440px);transform:translateX(-50%);z-index:20}.cat section{margin-bottom:12px}.cat.high section{margin-top:120px}
