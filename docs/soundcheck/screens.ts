@@ -1,7 +1,8 @@
 // Rough screens for Sound check, laid over the running game. See README.md. shoot.mjs opens the game with a prepared
 // save, loads this file into the page and calls draw(). Nothing here is part of the game.
 import './screens.css';
-import { sprite, GOLD, GOLD_DARK, INK, type Pen } from '../../src/art/draw.ts';
+import { sprite } from '../../src/art/draw.ts';
+import { PICS } from './boxes.ts';
 import { portraitUrl } from '../../src/art/player.ts';
 import { artUrl } from '../../src/art/sprites.ts';
 import { MEMBERS, SONG_SOUND } from '../../src/content/band.ts';
@@ -9,19 +10,6 @@ import { DEPARTMENTS, PRODUCTS } from '../../src/content/departments.ts';
 
 // ---- The boxes ----
 
-const box = (color: string, face: (p: Pen) => void) => (p: Pen) => { p.r(3, 1, 18, 22, color); p.r(3, 1, 18, 1, '#ffffff66'); p.r(3, 19, 18, 4, '#0003'); p.r(1, 10, 2, 4, '#8d88a5'); p.r(21, 10, 2, 4, '#8d88a5'); face(p); };
-const PICS: Record<string, (p: Pen) => void> = {
-  strings: box('#ffb36b', p => { p.e(12, 10, 6, 6, INK); p.e(12, 10, 4.6, 4.6, '#fff1d0'); p.e(12, 10, 2.6, 2.6, INK); p.e(12, 10, 1.4, 1.4, '#ffb36b'); p.l(17, 13, 19, 17, 1, INK); }),
-  cowbell: box('#ff8a7a', p => { p.r(10, 3, 4, 2, INK); p.r(8, 5, 8, 11, INK); p.r(6, 13, 12, 4, INK); p.r(9, 6, 6, 9, GOLD); p.r(7, 14, 10, 2, GOLD); p.r(13, 6, 2, 9, GOLD_DARK); }),
-  plunger: box('#ffe08a', p => { p.r(11, 3, 3, 8, INK); p.r(12, 3, 1, 8, '#d9924a'); p.e(12.5, 14, 6, 4.5, INK); p.e(12.5, 13.5, 4.6, 3.2, '#d63d3f'); p.r(6, 15, 13, 2, INK); }),
-  reed: box('#8fe0a0', p => { p.r(9, 3, 7, 14, INK); p.r(10, 4, 5, 6, '#fff1d0'); p.r(10, 10, 5, 6, '#d9b26a'); }),
-  metronome: box('#cbb8ff', p => { for (let y = 0; y < 13; y++) p.r(11 - Math.floor(y / 3), 4 + y, 3 + Math.floor(y / 3) * 2, 1, INK); for (let y = 1; y < 12; y++) p.r(12 - Math.floor(y / 3), 4 + y, 1 + Math.floor(y / 3) * 2, 1, '#d9924a'); p.l(12, 14, 16, 5, 1, '#fff'); p.r(14, 7, 3, 2, GOLD); }),
-  button: box('#8fd6f5', p => { p.e(12, 12, 7, 5, INK); p.e(12, 11.5, 5.6, 3.8, '#8d88a5'); p.e(12, 9.5, 4.6, 4, INK); p.e(12, 9, 3.6, 3, '#e8344e'); p.r(10, 7, 3, 1, '#ffb3bd'); }),
-  echo: box('#5fd3c4', p => { for (const [x, c] of [[13, '#2a9d97'], [10, '#38c7c0'], [7, '#fff']] as const) { p.r(x + 3, 4, 1, 8, c); p.r(x, 11, 4, 3, c); } }),
-  fuzz: box('#b05ad6', p => { for (let i = 0; i < 14; i++) p.r(5 + i, [10, 6, 12, 5, 13, 8, 4, 14, 6, 11, 5, 13, 7, 10][i]!, 1, 4, '#fff'); }),
-  splitter: box('#c6cde2', p => { p.r(6, 5, 6, 2, INK); p.r(11, 5, 2, 11, INK); p.r(11, 9, 7, 2, INK); p.r(16, 8, 2, 4, INK); p.r(10, 14, 4, 2, INK); }),
-  pass: p => { p.l(8, 1, 12, 8, 2, '#d63d3f'); p.l(16, 1, 12, 8, 2, '#d63d3f'); p.r(5, 8, 14, 15, '#fff'); p.r(5, 8, 14, 4, '#7a3fd0'); p.r(10, 9, 4, 1, INK); p.r(11, 13, 2, 8, GOLD); p.r(8, 15, 8, 2, GOLD); p.r(9, 18, 6, 1, GOLD); },
-};
 const drawn: Record<string, string> = Object.fromEntries(Object.entries(PICS).map(([id, f]) => [id, sprite(24, 24, f).toDataURL()]));
 const pic = (id: string, size: number) => `<img class="px" src="${drawn[id] ?? artUrl(id, 0)}" width="${size}" height="${size}" alt="">`;
 
