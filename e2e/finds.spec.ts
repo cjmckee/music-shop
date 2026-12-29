@@ -55,6 +55,14 @@ test('a find moves between its musician and the window, and the old instrument c
   await page.locator('[data-item=find-tuba]').click(); const s = await saved(page); expect(s.finds.windows).toEqual([]); expect(s.band!.members[2]).toMatchObject({ product: 'tuba', grade: FOUND });
 });
 
+test('the name of every shop stays inside its button, also on a very narrow phone', async ({ page }) => {
+  await start(page, s => { late(s); s.finds.owned = FINDS.map(f => f.product); }); await tab(page, 'Book'); await page.getByRole('tab', { name: 'Finds' }).click();
+  for (const width of [page.viewportSize()!.width, 320]) { await page.setViewportSize({ width, height: page.viewportSize()!.height }); for (const d of DEPARTMENTS) {
+    await page.locator(`[data-find=${d.products[0]!.id}]`).click(); await expect(page.locator('[data-place=window] .shop')).toHaveText(d.name);
+    expect(await page.locator('[data-place=window]').evaluate(e => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.shop')!); const t = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return Math.min(t.left - b.left, b.right - t.right); }), `${d.name} at ${width}`).toBeGreaterThan(5);
+    await page.keyboard.press('Escape'); } }
+});
+
 test('a shop puts its finds in the window, also one a musician is playing', async ({ page }) => {
   await start(page, s => { late(s); s.finds.owned = ['trumpet', 'trombone', 'tuba']; s.finds.windows = ['trumpet']; Object.assign(s.band!.members[2]!, { product: 'tuba', grade: FOUND, spare: { product: 'tuba', grade: 3 } }); s.depts[2]!.staff = 0; });
   await press(page, 'Manage ' + named('Strings')); await expect(page.getByRole('tab')).toHaveCount(3); await page.getByRole('button', { name: 'Close' }).click(); await press(page, 'Manage ' + named('Brass')); await page.getByRole('tab', { name: 'Window' }).click(); await fits(page); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/window-${page.viewportSize()!.width}.png` });

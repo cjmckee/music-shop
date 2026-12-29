@@ -224,7 +224,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .junk .hit{background:var(--gold)}.junk .hit img{width:96%;height:96%;animation:burst .5s}
 .prize{display:grid;justify-items:center;gap:8px;padding:12px 0 10px;border-radius:14px;background:repeating-conic-gradient(var(--ray) 0 15deg,var(--tint) 15deg 30deg);--ray:#e2eafb;text-align:center}
 .prize.rare{--ray:#cfe4fb}.prize.legendary{--ray:#ffe9b0}
-.homes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.homes .pick{align-content:center;min-height:112px}.homes .pick small{font-weight:800}.homes .now small{color:#fff}
+.homes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.homes .pick b{white-space:normal}.homes .pick{align-content:center;min-height:112px}.homes .pick small{font-weight:800}.homes .now small{color:#fff}
 .glass{display:grid;place-items:center;width:58px;height:58px;border:3px solid var(--line);border-radius:4px;background:#fff6df;box-shadow:inset 0 0 0 3px var(--gold)}
 /* the Book */
 .book{position:absolute;inset:0;display:grid;grid-template-rows:auto;align-content:start;gap:8px;padding:9px 12px;background:#6b3820;overflow:auto}
