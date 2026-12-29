@@ -22,7 +22,7 @@ The rest of this page describes the first design, with posters and a long list o
 | Woodwind | Wim | Recorder | 2 | 4 | An extra try for songs |
 | Keys | Cosima | Grand piano | 3 | 5 | Sales rush lasts x2 |
 | Electronic | Vee | Synthesizer | 3 | 1 | +3 Sound for crowds over 50 |
-| Folk | Fergus | Bagpipes | 4 | 5 | Everyone learns x2 |
+| Folk | Fergus | Bagpipes | 4 | 5 | Everyone on stage learns x2 |
 | Orchestra | Seraphina | Concert harp | 4 | 5 | +1 Sound for everyone on stage |
 
 **Songs changed too:** their stars are luck now, they wear out, and old ones go on albums. See [songs](../songs/README.md).

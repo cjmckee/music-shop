@@ -76,6 +76,19 @@ test('a song gets tired', async ({ page }) => {
   await page.getByRole('button', { name: 'They are back!' }).click(); await says(page, 'tired'); await expect(sheet(page).locator('.change')).toHaveText('Sound2221');
 });
 
+test('whoever is on stage finishes the song: only when somebody better is resting and can still go up', async ({ page }) => {
+  const ready = (s: State) => { garage(s, 3); only(s, 'finish'); const b = s.band!; b.writing = { total: 480, left: 0 }; b.members[2]!.skill = 4; }; await start(page, ready); await tab(page, 'Band'); await says(page, 'finish'); await expect(page.getByRole('button', { name: 'Finish the song' })).toBeVisible();
+});
+for (const [why, change] of [['the best are on stage', (s: State) => { s.band!.members.forEach(m => { m.skill = 3; }); }], ['the band is away', (s: State) => { s.band!.show = { venue: 'floor', stars: 1, songs: [], total: 300, left: 200 }; }]] as const) test(`nothing to say about who finishes the song when ${why}`, async ({ page }) => {
+  await start(page, s => { garage(s, 3); only(s, 'finish'); s.band!.writing = { total: 480, left: 0 }; s.band!.members[2]!.skill = 4; change(s); }); await tab(page, 'Band'); await page.waitForTimeout(800); await expect(cat(page)).toHaveCount(0);
+});
+test('the first sales rush, and only one tip for one review', async ({ page }) => {
+  await start(page, s => { garage(s); s.tips = Object.keys(TIPS).filter(x => x != 'rush' && x != 'tired').concat(OPENED); const b = s.band!; b.songs = [{ name: 'Soup Weather', stars: 5, plays: 5 }]; b.stats.shows = 5; b.show = { venue: 'floor', stars: 4, songs: ['Soup Weather'], total: 60, left: 0 }; }); await tab(page, 'Band');
+  await page.getByRole('button', { name: 'They are back!' }).click(); await says(page, 'rush'); await expect(sheet(page).locator('.rush')).toContainText('Sales rush'); await page.waitForTimeout(500); await expect(cat(page)).toHaveCount(0);
+  // the shop shows it on what they played, and only there
+  await page.getByRole('button', { name: 'Unload the van' }).click(); await tab(page, 'Shop'); await press(page, `Manage ${named('Strings')}`); await expect(sheet(page).getByRole('img', { name: 'Sales rush' })).toHaveCount(1); await expect(sheet(page).locator('.row', { hasText: 'Ukulele' })).toContainText('x1.5');
+});
+
 test('somebody is on the sofa, but not right after another tip', async ({ page }) => {
   await start(page, s => { garage(s, 3); only(s, 'sofa'); }); await tab(page, 'Band'); await says(page, 'sofa');
 });
@@ -113,5 +126,5 @@ test('the meter at a venue, a full stage in the list of Sound, and the album tha
   const fits = async () => expect(await sheet(page).evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].map(n => Math.max(0, n)))).toEqual([0, 0]);
   await page.getByRole('button', { name: 'Play a show' }).click(); await expect(sheet(page).getByRole('img', { name: /^Sound \d+ of \d+ for one more star$/ }).first()).toBeVisible(); await fits(); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Sound/ }).click(); await expect(sheet(page).locator('.parts>*')).toHaveCount(8); await fits(); await sheet(page).getByRole('button', { name: /Dot/ }).click(); await expect(sheet(page)).toContainText('+4%'); await page.keyboard.press('Escape');
-  await tab(page, 'Book'); await page.getByRole('tab', { name: 'Albums' }).click(); await page.locator('.album').first().click(); await expect(sheet(page).locator('.lines>div')).toHaveCount(5); await expect(sheet(page)).toContainText('Old song 3'); await fits();
+  await tab(page, 'Book'); await page.getByRole('tab', { name: 'Albums' }).click(); await page.locator('.album').first().click(); await expect(sheet(page).locator('.lines>div')).toHaveCount(5); await expect(sheet(page)).toContainText('Old song 3'); await expect(sheet(page).locator('.worth')).toHaveText('+3%'); await expect(sheet(page).locator('.worth').getByRole('img', { name: '3 of 5 stars' })).toBeVisible(); await fits();
 });

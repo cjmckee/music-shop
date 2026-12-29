@@ -6,7 +6,7 @@
 
 ## The two upgrades
 
-Both are bought in the garage, below the bus, the amps and the posters, under a heading of their own: *Every song*.
+Both are bought in the garage, below the bus, the amps and the posters, under a heading of their own: *Stars for every song*.
 
 | | What it does | Levels | Prices |
 |---|---|---|---|

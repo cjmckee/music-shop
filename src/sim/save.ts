@@ -80,6 +80,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   },
   // 22: the cat explains the first find, but not to somebody who has already done something with one
   21: old => ({ ...old, v: 22, tips: list(old.finds?.owned).length && (list(old.finds.windows).length || list(old.band?.members).some(m => m?.grade == FOUND)) ? [...list(old.tips), 'find'] : old.tips }),
+  // 23: the cat explains who finishes a song and what a sales rush is. Nothing did before, so everybody hears it
+  22: old => ({ ...old, v: 23 }),
 };
 /** What a player of version 20 has found out without the cat. */
 function heard(old: any): string[] {

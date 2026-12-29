@@ -95,6 +95,8 @@ export function goalHere(): Aim | null {
 /** Seconds of peace between two tips, unless something opens that needs one. */
 const REST = 20;
 let quietUntil = 0, firstStars = 0;
+/** What was open when the cat last spoke. One tip is enough for it. */
+let saidOn: Sheet | null = null;
 export type Said = Tip & { id: TipId | typeof OPENED };
 const heard = (id: string) => state.tips.includes(id);
 /** What the cat has to say about what is on the screen now, if it has not said it before. */
@@ -102,11 +104,13 @@ export function tipNow(): Said | null {
   const s = ui.sheet, b = state.band;
   if (!heard(OPENED)) return s ? null : { id: OPENED, ...OPENING[ui.card]! };
   const id = ((): TipId | false | null => {
-    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
+    if (s && s == saidOn) return null;
+    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' && s.result.rush && !heard('rush') ? 'rush' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
     if (!b || performance.now() < quietUntil) return null;
     if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
     if (!onBand()) return null;
     if (b.stats.shows && !heard('stars')) return 'stars';
+    if (b.writing?.left == 0 && band.betterResting(b) && !heard('finish')) return 'finish';
     if (b.slots > 1 && band.nextOut(b) && !heard('queue')) return 'queue';
     const spot = band.nextSpot(b); return !b.tour && !!spot && fameLevel(state.fame) >= spot.level && band.wantsSpot(b) && band.onSofa(b).length > 0 && 'sofa';
   })();
@@ -175,7 +179,7 @@ export const game = {
     cash(n: number) { state.cash += n; changed(); },
     /** As if the game had been closed all this time. */
     away(hours: number) { state.seen -= hours * 3600_000; open(null); comeBack(); },
-    tips() { state.tips = [OPENED]; quietUntil = 0; open(null); changed(); toast('The cat will say it all again.', true); },
+    tips() { state.tips = [OPENED]; quietUntil = 0; saidOn = null; open(null); changed(); toast('The cat will say it all again.', true); },
     fame() { state.fame = Math.max(state.fame, FAME_LEVELS[fameLevel(state.fame)] ?? 0); changed(); },
   },
   bringRepair(dept: number) { scene.crowd.bringRepair(dept); open(null); show('shop'); scene.glide(dept); toast('Something just broke.'); },
@@ -197,7 +201,7 @@ export const game = {
   heard({ id }: Said) {
     sfx.tap();
     if (id == OPENED && ++ui.card < OPENING.length) { scene.humming = true; scene.glide(-1); return notify(); }
-    state.tips.push(id); quietUntil = performance.now() + REST * 1000;
+    state.tips.push(id); saidOn = ui.sheet; quietUntil = performance.now() + REST * 1000;
     if (id == OPENED) { ui.card = 0; scene.humming = false; scene.glide(0); scene.crowd.firstCustomer(); }
     changed();
   },

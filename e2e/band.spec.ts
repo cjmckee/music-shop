@@ -110,6 +110,12 @@ test('a shop from before the band opens with everything in it, and hears the noi
   expect([s.v, s.band, s.cash, s.fame, s.depts.length, s.goal.index, s.stats.helped]).toEqual([SAVE_VERSION, null, 4321, 760, 2, 18, 40]);
 });
 
+test('while the band is away, the button says when somebody can go on stage, and what they are good at only counts there', async ({ page }) => {
+  await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 1, songs: [], total: 300, left: 200 }; }); await tab(page, 'Band');
+  await page.locator('.tag').click(); await page.locator('.parts button', { hasText: 'Dot' }).click(); await expect(page.getByRole('heading', { name: 'While on stage' })).toBeVisible(); await expect(page.locator('.stats')).toContainText('+5% fame');
+  const go = page.getByRole('button', { name: 'Rest on the sofa' }); await expect(go).toBeDisabled(); await expect(go).toContainText(/Back in\s*3:\d\d/);
+});
+
 test('a better instrument changes Sound and the shelf, but not during a show', async ({ page }) => {
   await start(page, s => { named(s); Object.assign(s.depts[0]!.shelves[0]!, { grade: 2, stock: 200, progress: -1 }); Object.assign(s.depts[0]!.shelves[2]!, { open: true, stock: 50 }); });
   await tab(page, 'Band');

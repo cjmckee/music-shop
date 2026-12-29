@@ -83,7 +83,7 @@ test('a hit with every try there is fits on the sheet', async ({ page }) => {
 
 test('the garage sells the rhyme book and the tape recorder, for every song', async ({ page }) => {
   await start(page, s => { known(s); s.cash = 782_000; s.band!.gear.rhymes = 2; });
-  await tab(page, 'Band'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.locator('#sheet h3').filter({ hasText: /^Every/ })).toHaveText(['Every show', 'Every song']);
+  await tab(page, 'Band'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.locator('#sheet h3').filter({ hasText: /every /i })).toHaveText(['Every show', 'Stars for every song']);
   const book = page.locator('.row', { hasText: 'Rhyme book' }), tape = page.locator('.row', { hasText: 'Tape recorder' }); await expect(book).toContainText(/\+10%.*\+15% chance/); await expect(tape).toContainText(/1.*2 tries/); await page.waitForTimeout(250); await fits(page); await shot(page, 'garage');
   // also with the longest numbers, on one line
   const long = await page.locator('.goods small').evaluateAll(all => all.filter(e => e.scrollWidth > e.clientWidth).length); expect(long).toBe(0);

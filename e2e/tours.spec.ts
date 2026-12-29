@@ -40,6 +40,11 @@ test('the band comes back with a postcard and the pay', async ({ page }) => {
   await page.reload(); await page.waitForTimeout(500); await expect(page.locator('#sheet')).toHaveCount(0);
 });
 
+test('six people who get better at once have their skill apart from each other, and all in the panel', async ({ page }) => {
+  await start(page, s => { nearly(s, 'coast', 0); const b = s.band!; b.tour!.mailed = true; b.members.forEach(m => { m.skill = 4; m.practice = 12.9; }); }); await tab(page, 'Band'); await page.getByRole('button', { name: 'They are back!' }).click({ timeout: 6000 }); await expect(page.locator('.grew .pips')).toHaveCount(6); await page.waitForTimeout(400);
+  const gaps = await page.locator('.grew').evaluate(e => { const box = e.getBoundingClientRect(), all = [...e.querySelectorAll('.pips')].map(p => p.getBoundingClientRect()); return [all[0]!.left - box.left, ...all.slice(1).map((r, i) => r.left - all[i]!.right), box.right - all.at(-1)!.right]; }); for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(3); expect(await page.locator('#sheet').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('the mailbox beside the garage can be tapped', async ({ page }) => {
   await start(page, s => nearly(s, 'lake', .5)); await expect.poll(async () => (await saved(page)).band!.mail.length, { timeout: 15_000 }).toBe(1); await page.waitForTimeout(500);
   // it can be seen from the first shop

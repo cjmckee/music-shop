@@ -1,13 +1,13 @@
 # The later hours: a review and eight ideas
 
-**Status: proposals from December 29, 2026. Nothing here is built or decided.** The screens are rough drawings over the real game. Every name, text and price on them is a first guess.
+**Status: December 29, 2026. The owner wants none of the eight ideas for now, so nothing here is planned.** Decided: [how fame would be spent](#one-decision-first-spending-fame). Built in v0.5.1: [what the game did not explain](#what-the-game-does-not-explain). The screens are rough drawings over the real game. Every name, text and price on them is a first guess.
 
 ## In short
 
 - **The last new thing to do arrives about 40% of the way through.** That is tours. After it come more shops, bigger venues and dearer copies of upgrades the player already knows.
 - **After everything is bought, the band is mostly away.** Players who look in now and then have it on tour 85 to 90% of the time, and most of the Band tab is grey while it is gone.
 - **Money piles up, and fame cannot be spent at all.**
-- **My pick for the next version:** [song ideas](#1-song-ideas), [crazes](#2-crazes) and the [battle of the bands](#3-battle-of-the-bands), with the [missing explanations](#what-the-game-does-not-explain) fixed on the way.
+- **My pick, if any of it comes back:** [song ideas](#1-song-ideas), [crazes](#2-crazes) and the [battle of the bands](#3-battle-of-the-bands), with the [missing explanations](#what-the-game-does-not-explain) fixed on the way.
 
 ## What the later hours are like
 
@@ -37,7 +37,7 @@ What that means for a player:
 
 Three of the ideas cost fame, because it has no use now. **Suggested: fame can be spent, and the Fame Level never goes down.** The level counts all the fame ever earned, and the buttons use what has not been spent. Nothing that is open can close again.
 
-The other way is a ticket for every new level, and things cost tickets. It is easier to understand, but the band's best shows would no longer feel like income.
+**Decided by the owner:** the level never drops. Fame works like a threshold: enough of it buys something, and every purchase makes the next one cost more.
 
 ## The ideas
 
@@ -188,7 +188,7 @@ All of them keep the rules of [the plan](../PLAN.md): the shop earns the money, 
 
 **Watch out:** nearly all of it is drawing, and it gives the player less to do than the others.
 
-## What I would build, in this order
+## What I would have built, in this order
 
 | Version | What | Why then |
 |---|---|---|
@@ -202,6 +202,8 @@ All of them keep the rules of [the plan](../PLAN.md): the shop earns the money, 
 **Left out on purpose:** prestige, because starting again only helps once there is more to do the second time. World tours, because the band is away too much already. Seasonal events, because they need new content every year.
 
 ## What the game does not explain
+
+**Built in v0.5.1,** all ten, the layout bug and both lines for the cat. Different from the table: the heading is *While on stage*, and the musician's bonus stands below it. The garage says *Stars for every song*, because the longer texts did not fit on a small phone. The review and the cat now speak about one thing at a time, the sales rush first. Everybody hears the two new lines once, also players from before.
 
 Checked on the screens and in the code, from the third shop on, and against the [older audit](../teaching/README.md). Worst first. **Most need a word on the screen. Two are worth a word from the cat.**
 

@@ -50,7 +50,7 @@ export const folk: Shop = {
     ],
     bad: ['A bald spot! My uncle has one too. They will get along.', 'You rubbed a note off. I never liked that one.'],
   },
-  member: { id: 'fergus', name: 'Fergus', plays: 'bagpipes', skill: 4, charm: 5, line: 'Was told to practice outside. Outside complained.', quirk: { coach: 2 }, quirkText: 'Everyone learns x2', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#3a9455', legs: '#a8323e' } },
+  member: { id: 'fergus', name: 'Fergus', plays: 'bagpipes', skill: 4, charm: 5, line: 'Was told to practice outside. Outside complained.', quirk: { coach: 2 }, quirkText: 'Everyone on stage learns x2', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#3a9455', legs: '#a8323e' } },
   goals: [
   { text: `Open ${SHOP_NAME.folk}`, hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'folk' }, cash: 200000, fame: 3000 },
   { text: 'Repair something in 7 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 7 }, cash: 200000, fame: 3000 },

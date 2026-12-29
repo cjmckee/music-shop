@@ -4,7 +4,7 @@ import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 export interface ShelfState {
   open: boolean;

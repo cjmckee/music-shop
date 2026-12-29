@@ -33,6 +33,10 @@ describe('the flea market', () => {
     for (const v of VENUES) for (const stars of [1, 2, 3, 4, 5]) { s.finds.market = null; const t = TABLES.find(t => t.venues.includes(v.id)); expect(flyer(s, v.id, stars)?.id, v.id + stars).toBe(stars > 3 ? t?.id : undefined); expect(inTown(s)).toBe(stars > 3 && t ? t : null); }
   });
   it('is part of what a show brings', () => { const s = start(); s.band.venues = 8; s.band.gear.amps = 5; arrange(s, lineup(s, null)); play(s, 'coffee'); advance(s, 4000); expect(s.finds.market).toBeNull(); expect(collectShow(s)!.flyer!.id).toBe('shoebox'); expect(s.finds.market).toBe('shoebox'); play(s, 'floor'); advance(s, 4000); expect(collectShow(s)!.flyer).toBeNull(); expect(s.finds.market).toBe('shoebox'); });
+  it('says which table a show takes the place of, but only when it is another one and still for sale', () => {
+    const show = (market: string | null, paid = false) => { const s = start(); s.band.venues = 8; s.band.gear.amps = 5; arrange(s, lineup(s, null)); s.finds.market = market; s.finds.paid = paid; play(s, 'coffee'); advance(s, 4000); const r = collectShow(s)!; return [r.flyer?.id, r.instead?.id]; };
+    expect([show(null), show('shoebox'), show('estate'), show('estate', true)]).toEqual([['shoebox', undefined], ['shoebox', undefined], ['shoebox', 'estate'], [undefined, undefined]]);
+  });
   it('waits, and a newer flyer brings its own table', () => { const s = start(); flyer(s, 'concert', 4); advance(s, 1e5); expect(inTown(s)!.id).toBe('estate'); flyer(s, 'bar', 4); expect(inTown(s)!.id).toBe('shoebox'); });
   it('gives one thing for each visit, never the same one twice, until there is nothing left', () => {
     const s = start(); let n = 0; for (const t of TABLES) { while (flyer(s, t.venues[0]!, 4)) { expect(payTable(s)).toBe(true); const f = dig(s, Math.random)!; expect(f.rarity).toBe(t.rarity); expect(s.finds.market).toBeNull(); expect(dig(s, Math.random)).toBeNull(); n++; } expect(leftOn(s, t)).toEqual([]); }

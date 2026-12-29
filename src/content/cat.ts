@@ -34,6 +34,10 @@ export const TIPS = {
   dig: { text: 'Less dust means you are close. Do not try this at home. You would never stop.', reply: 'Keep digging', at: '.junk button:disabled' },
   /** The first find, until one has a place. The player has to pick one of the two. */
   find: { text: 'A rare find! There is only one. Let the band play it to get louder, or show it in the window to sell more.', reply: 'Let me pick', at: '.homes' },
+  /** The first song that is ready while somebody better is resting. */
+  finish: { text: 'Whoever is on stage finishes the song. Send up your best.', reply: 'Best ones up', at: '.two .gold' },
+  /** The first show that makes people want what the band played. */
+  rush: { text: 'They want what the band just played. Fill those shelves, quickly.', reply: 'On my way', at: '.rush' },
   /** The first notes on the goals page. */
   board: { text: 'People pin favors here. Do the ones you like. They pay.', reply: 'Let me see', at: '.pinned' },
 } satisfies Record<string, Tip>;

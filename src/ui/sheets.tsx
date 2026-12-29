@@ -6,6 +6,7 @@ import { CREDIT, TRACKS } from '../content/music.ts';
 import { KIOSK } from '../content/extras.ts';
 import { HELP_FAME } from '../content/fame.ts';
 import { PRODUCTS, type Product } from '../content/departments.ts';
+import { RUSH_SPEED } from '../content/venues.ts';
 import { AWAY, HAPPY, NOT_FOR_SALE, WRONG } from '../content/text.ts';
 import { GRADES, MAX_GRADE, SIGNED } from '../content/grades.ts';
 import { BOOST_SECONDS, COFFEE_FAME, VISITORS, type VisitorId } from '../content/visitors.ts';
@@ -50,7 +51,7 @@ function Stock({ dept }: { dept: number }) {
       if (!sh.open) return <div class="row" key={p.id}><Pic id={p.id} locked /><div><h3>{p.name}</h3></div>
         <Act kind="gold" cost={money(p.unlock)} disabled={!d.shelves[i - 1]!.open || state.cash < p.unlock} onClick={() => game.unlock(dept, i)}>Unlock</Act></div>;
       const q = quote(state, d, p), time = deliveryTime(d, p, q.units);
-      return <div class="row" key={p.id}><Pic id={p.id} grade={sh.grade} /><div><h3>{p.name}</h3><small>{money(unitPrice(p, sh.grade))} each</small><span class="meter"><span><i style={{ width: Math.min(100, sh.stock / orderSize(d, p) * 100) + '%' }} /></span><b aria-label={`${sh.stock} left`}>{sh.stock}</b></span></div>
+      return <div class="row" key={p.id}><span class="goodie"><Pic id={p.id} grade={sh.grade} />{state.band?.rush?.products.includes(p.id) && <b role="img" aria-label="Sales rush">x{RUSH_SPEED}</b>}</span><div><h3>{p.name}</h3><small>{money(unitPrice(p, sh.grade))} each</small><span class="meter"><span><i style={{ width: Math.min(100, sh.stock / orderSize(d, p) * 100) + '%' }} /></span><b aria-label={`${sh.stock} left`}>{sh.stock}</b></span></div>
         {sh.crate ? <Act kind="gold" onClick={() => game.unpack(dept, i)}>Unpack {sh.crate}</Act>
           : coming ? <Act kind="van" time={coming.left} aria-label={`On its way, ${duration(coming.left)}`} disabled><Pic id="van" size={24} /></Act>
             : <Act cost={q.free ? 'Free' : money(q.cost)} time={time} disabled={!vanFree(d) || q.cost > state.cash} onClick={() => game.order(dept, i)}>{q.free ? 'Beg for' : 'Order'} {q.units}</Act>}
@@ -95,7 +96,7 @@ function Staff({ dept }: { dept: number }) {
   return <>
     <div class="ask"><Face look={{ ...clerk.look, apron: deptDef(state.depts[dept]!).colors.trim }} alt="" asleep={asleep(state, dept)} size={3.5} /><div class="say"><h3>{clerk.name}</h3>{clerk.line}</div></div>
     <h3>This shop</h3>
-    <div class="row"><Pic id="crate" /><div><h3>While you play</h3><small>Unpacks and restocks</small></div>
+    <div class="row"><Pic id="crate" /><div><h3>While you play</h3><small>Unpacks, and orders with your cash</small></div>
       {staff == null ? <Act kind="gold" cost={money(cost!)} disabled={state.cash < cost!} aria-label={`Hire ${clerk.name}, ${money(cost!)}`} onClick={() => game.hire(dept)}>Hire</Act> : <Act disabled>Hired</Act>}</div>
     {staff != null && <div class="row"><Pic id="moon" /><div><h3>While away</h3><Step now={cost == null ? times(staff) : staff} next={cost == null ? null : times(staff + 1)} /><Pips level={staff} of={MAX_TRAINING} /></div>
       {cost == null ? <Act disabled>Maxed</Act> : <Act kind="gold" cost={money(cost)} disabled={state.cash < cost} aria-label={`Train ${clerk.name}, ${money(cost)}`} onClick={() => game.train(dept)}>Train</Act>}</div>}

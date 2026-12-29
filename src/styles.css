@@ -132,11 +132,12 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .say.small{font-size:16px;padding:8px 12px}
 .name{display:grid;gap:4px}.name span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 input{width:100%;font:400 24px/1 var(--px);color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:10px;padding:8px 10px}
-.stats{display:grid;gap:2px}.stats div{display:flex;align-items:center;gap:10px}.stats div b{width:54px}.stats .pips{margin:0}.stats .pips u{width:20px;height:11px}
+.stats{display:grid;gap:2px}.stats div{display:flex;align-items:center;gap:10px}.stats div b{width:54px}.stats .pips{margin:0}.stats .pips u{width:20px;height:11px}.stats h3{font-size:22px}.stats p{font-weight:800;font-size:15px;line-height:1.25}
 .pick.now{background:var(--ink);color:#fff;box-shadow:none}
 .pips u{overflow:hidden}.pips s{display:block;height:100%;background:var(--go)}
-#sheet .rush{grid-template-columns:auto 1fr}.rush span:first-child{display:flex}.rush .pay{text-align:center;font-size:27px}.rush .pay{display:flex;justify-content:center;align-items:center;gap:6px}.stick{position:sticky;bottom:0}.up{position:absolute;right:0;top:4px;font:400 27px/1 var(--px);color:var(--god)}
+#sheet .rush{grid-template-columns:auto 1fr}.rush span:first-child{display:flex}.rush>div:last-child{display:grid;justify-items:center;gap:2px}.rush .pay{display:flex;align-items:center;gap:6px;font-size:23px}.stick{position:sticky;bottom:0}.up{position:absolute;right:0;top:4px;font:400 27px/1 var(--px);color:var(--god)}
 #sheet .grew{display:flex;justify-content:space-around}.grew>div{position:relative;display:grid;justify-items:center;padding:0 14px}.grew .pips{margin-top:3px}.grew .pips u{width:9px}
+#sheet .grew.many{padding-inline:4px}.many>div{padding:0}.many .px{width:42px;height:auto}.many .pips{gap:2px}.many .pips u{width:6px}.many .up{right:-3px;top:-5px;font-size:22px}
 #sheet .venue{grid-template-columns:auto minmax(0,1fr) auto}
 .ladder{display:grid;gap:7px}.shut{background:#f4f5fb!important}.shut h3{color:var(--soft)}
 .crowd{display:inline-flex;align-items:center;gap:3px;font-size:14px;color:var(--soft)}
@@ -326,3 +327,5 @@ button.tag{position:relative}button.tag:after{content:'';position:absolute;inset
 #sheet .opens b{min-width:44px;padding:5px 9px;border-radius:8px;background:var(--fame);color:#fff;font:400 23px/1 var(--px);text-align:center}
 #sheet .two .perk{display:flex;padding:8px;gap:6px}#sheet .two .perk h3{flex:1;font-size:20px}
 @media(max-width:379px){#sheet .two .perk>img{width:24px;height:24px}#sheet .two .perk h3{font-size:18px}#sheet .two .perk>b{font-size:23px}}
+/* sells faster for a while, in the same gold as the clock on the street */
+.goodie{position:relative;display:block}.goodie b{position:absolute;left:-6px;top:-5px;padding:2px 5px;border:2px solid var(--line);border-radius:7px;background:var(--gold);font:400 17px/1 var(--px)}

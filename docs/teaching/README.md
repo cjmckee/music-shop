@@ -52,12 +52,12 @@ Robots do not go looking for genres, so a person gets there sooner. Not much soo
 | Staff | Yes, they snore | Goal 28, right when it starts | Nothing |
 | Time away | Yes. *The cat closed up after 4 hours* does it well | The report | Nothing |
 | Instruments for the band | Yes, green is the best | Band goal 3 | Nothing |
-| Skill | Half. Bars fill up after shows | No | Comes with 2 and 3 above |
+| Skill | Half. Bars fill up after shows. [Fixed in v0.5.1](../ideas/README.md#what-the-game-does-not-explain) | No | Comes with 2 and 3 above |
 | Charm | **No.** Each point is 2% more fame, and nothing says so | No | *+4% fame* beside the bars |
 | Setlist slots | Yes, a lock with a price | No | Nothing |
 | The songwriting game | Mostly. A wrong tap costs half a note, and leaving gives the lowest score | No | A cat tip |
 | Genres | Yes. Shadows make a good puzzle | Band goal 6 | Nothing |
-| Sales rush | Half. *x1.5* beside a coin | No | Watch |
+| Sales rush | Half. *x1.5* beside a coin. [Fixed in v0.5.1](../ideas/README.md#what-the-game-does-not-explain) | No | Watch |
 | Next venue | Yes, four stars and a name | Band goals | Nothing |
 | Tours, postcards | Yes | Band goal 13 | Nothing |
 | Flea market | Yes, the flyer leads there | Book goal 1 | Nothing |

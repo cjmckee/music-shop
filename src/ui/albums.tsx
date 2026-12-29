@@ -1,5 +1,5 @@
 import { ALBUM_FAME, ALBUM_LINES, ALBUM_SONGS, ALBUMS } from '../content/albums.ts';
-import { albumFame, albums, nextAlbum, type Album } from '../sim/band.ts';
+import { albumFame, albums, albumStars, nextAlbum, type Album } from '../sim/band.ts';
 import { open, show, state } from '../store.ts';
 import { sfx } from '../audio/sound.ts';
 import { FameShare, Pic, Stars, Title } from './bits.tsx';
@@ -22,12 +22,12 @@ export function AlbumSheet({ album: a, fresh = false }: { album: Album; fresh?: 
     {fresh && <button class="btn wide stick" onClick={() => { open(null); show('book', 'albums'); }}>Into the Book</button>}</>;
 }
 
-/** The one that is filling up: its songs, the places left, and what every star on it will bring. */
+/** The one that is filling up: its songs, the places left, and what it would bring with the stars it has so far. */
 export function FillingSheet() {
-  const b = state.band!, next = nextAlbum(b);
+  const b = state.band!, next = nextAlbum(b), songs = b.kept.slice(next.at * ALBUM_SONGS), stars = songs.length ? albumStars(songs) : 0;
   return <><Title>{next.name}</Title><div class="center"><Cover at={null} size={96} /></div>
-    <div class="lines">{b.kept.slice(next.at * ALBUM_SONGS).map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}{Array.from({ length: ALBUM_SONGS - next.have }, (_, i) => <div key={i} class="place">Old song {next.have + i + 1}</div>)}</div>
-    <div class="total"><b>Every show</b><span class="worth"><Pic id="star" size={22} alt="Every star" /><i class="to" role="img" aria-label=" brings " /><FameShare share={ALBUM_FAME} /></span></div></>;
+    <div class="lines">{songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={x.stars} /></div>)}{Array.from({ length: ALBUM_SONGS - next.have }, (_, i) => <div key={i} class="place">Old song {next.have + i + 1}</div>)}</div>
+    <div class="total"><b>Every show</b><span class="worth">{stars ? <Stars n={stars} /> : <Pic id="star" size={22} alt="Every star" />}<i class="to" role="img" aria-label=" brings " /><FameShare share={(stars || 1) * ALBUM_FAME} /></span></div></>;
 }
 
 /** Newest first, below the one that is filling up. */
