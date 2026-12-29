@@ -292,7 +292,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### Later
 
-A unique result for each genre, crafting, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label.
+A unique result for each genre, crafting, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label. Ideas that are written out but not decided: [the later hours](ideas/README.md) and [something to do with fame](ideas/fame.md).
 
 ## Shop look: Instrument Street
 

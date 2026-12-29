@@ -1,6 +1,6 @@
 # The later hours: a review and eight ideas
 
-**Status: December 29, 2026. The owner wants none of the eight ideas for now, so nothing here is planned.** Decided: [how fame would be spent](#one-decision-first-spending-fame). Built in v0.5.1: [what the game did not explain](#what-the-game-does-not-explain). The screens are rough drawings over the real game. Every name, text and price on them is a first guess.
+**Status: December 29, 2026. The owner keeps the eight ideas on the list, but none is planned.** Nine newer ones, about fame, are in [Something to do with fame](fame.md). Decided: [how fame would be spent](#one-decision-first-spending-fame). Built in v0.5.1: [what the game did not explain](#what-the-game-does-not-explain). The screens are rough drawings over the real game. Every name, text and price on them is a first guess.
 
 ## In short
 
