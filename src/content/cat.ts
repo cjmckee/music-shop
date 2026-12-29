@@ -32,6 +32,8 @@ export const TIPS = {
   sofa: { text: 'Somebody is on my sofa. Move a box and they fit on the stage.', reply: 'Sorry about your sofa', at: BOXES },
   /** At the flea market, once the first thing has been lifted. */
   dig: { text: 'Less dust means you are close. Do not try this at home. You would never stop.', reply: 'Keep digging', at: '.junk button:disabled' },
+  /** The first find, until one has a place. The player has to pick one of the two. */
+  find: { text: 'A rare find! There is only one. Let the band play it to get louder, or show it in the window to sell more.', reply: 'Let me pick', at: '.homes' },
   /** The first notes on the goals page. */
   board: { text: 'People pin favors here. Do the ones you like. They pay.', reply: 'Let me see', at: '.pinned' },
 } satisfies Record<string, Tip>;

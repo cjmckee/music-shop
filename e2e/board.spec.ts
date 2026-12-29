@@ -3,7 +3,7 @@ import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { arrange, formBand, lineup } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
-import { expect, saved, start, tapStreet, test } from './play.ts';
+import { expect, saved, start, tapStreet, test, named } from './play.ts';
 
 /** Some shops with full shelves, and a band. The board holds what the test puts there. */
 const shops = (n: number) => (s: State) => {
@@ -45,6 +45,6 @@ test('somebody on the street waits with a request, also after a reload, and it g
   // the camera goes to the shop next door, where the person stands
   await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: 'Fix Percussion', exact: true }).click(); await page.waitForTimeout(1500);
   await expect(async () => { if (await page.locator('#sheet').count()) await page.keyboard.press('Escape'); await tapStreet(page, 14, -5); await expect(page.getByRole('heading', { name: 'The lighthouse keeper' })).toBeVisible({ timeout: 400 }); }).toPass({ timeout: 25_000 });
-  await fits(page); await page.getByRole('button', { name: 'Pin it up' }).click(); await tab(page, 'Book'); await expect(page.locator('.pinned.request')).toContainText('Repair 5 things at Brass'); await expect(page.locator('.pinned.request .cash')).toHaveText('$4,500');
+  await fits(page); await page.getByRole('button', { name: 'Pin it up' }).click(); await tab(page, 'Book'); await expect(page.locator('.pinned.request')).toContainText('Repair 5 things at ' + named('Brass')); await expect(page.locator('.pinned.request .cash')).toHaveText('$4,500');
   expect((await saved(page)).board).toMatchObject({ caller: null, request: { of: 'foghorn', have: 0 } }); await page.locator('.pinned.request').click(); await page.getByRole('button', { name: 'No thanks' }).click(); await expect(page.locator('.pinned.request')).toHaveCount(0);
 });

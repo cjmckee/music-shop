@@ -95,6 +95,9 @@ textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tabs button{min-height:44px;border-radius:9px;font:400 21px/1 var(--px);color:var(--soft)}
 .tabs [aria-selected=true]{background:var(--ink);color:#fff}
 .tabs.three{grid-template-columns:repeat(3,1fr)}
+.tabs.four{grid-template-columns:repeat(4,auto)}.tabs.four button{font-size:20px;padding-inline:0}
+/* the name of a shop, wherever it is written */
+.shop{color:#0a5f9e}#toast .shop,.guide .shop{color:#8fdcff}.guide.done .shop{color:inherit}
 .crew{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}.crew span{display:flex;align-items:end;gap:3px;font:400 23px/1 var(--px)}
 #pills{position:absolute;left:8px;top:8px;display:grid;justify-items:start;gap:6px;pointer-events:none}
 #pills>div{display:flex;align-items:center;gap:6px;padding:4px 10px;border:3px solid var(--line);border-radius:10px;background:var(--gold);font:400 20px/1 var(--px)}
@@ -285,7 +288,6 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 .wall{border:3px solid var(--line);border-radius:8px;background:#e6c79c;overflow:hidden}.wall>.top{padding:3px 9px 4px;background:#5f5578;color:#fff}.wall h3,.wall .top span{font:400 21px/1 var(--px)}
 .wall>div:last-child{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:8px}.wall button{display:block;border:2px solid var(--line);background:#fff;padding:2px;line-height:0;box-shadow:0 2px 0 #0003}.wall button img{width:100%}.wall>div:last-child>i{border:2px dashed #a8794a;background:#0000;box-shadow:none;aspect-ratio:1.44;opacity:1}
 body .book:has(.wall){grid-auto-rows:max-content;grid-template-rows:none}
-.pages.four{grid-template-columns:repeat(4,auto)}.pages.four button{font-size:20px;padding-inline:0}
 .levels{display:grid;justify-items:center;gap:6px;padding:14px 0 12px;border-radius:14px;background:repeating-conic-gradient(#ead9ff 0 15deg,var(--tint) 15deg 30deg)}.levels b{display:flex;align-items:center;gap:12px;font:400 62px/1 var(--px);color:var(--fame)}.levels b small{font-size:38px;color:var(--soft)}.levels .to{border-width:11px 0 11px 14px}
 #sheet .perk{grid-template-columns:auto 1fr auto}.perk>b{font:400 28px/1 var(--px);color:var(--go)}
 @media(max-height:640px){.mail>div{font-size:16px;padding:7px 10px}.wall>div:last-child{gap:5px;padding:5px 6px}.road{height:28px}.trip{padding:4px 10px 5px}.levels b{font-size:50px}}

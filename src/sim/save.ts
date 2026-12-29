@@ -78,6 +78,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
     const b = old.band, paid = b?.goal == 18 && list(b.kept).length >= 5;
     return { ...old, v: 21, cash: num(old.cash) + (paid ? 150000 : 0), fame: num(old.fame) + (paid ? 10000 : 0), tips: heard(old), band: b && { ...b, goal: b.goal >= 19 ? b.goal + 1 : b.goal >= 8 ? b.goal + 2 : b.goal >= 7 ? b.goal + 1 : b.goal } };
   },
+  // 22: the cat explains the first find, but not to somebody who has already done something with one
+  21: old => ({ ...old, v: 22, tips: list(old.finds?.owned).length && (list(old.finds.windows).length || list(old.band?.members).some(m => m?.grade == FOUND)) ? [...list(old.tips), 'find'] : old.tips }),
 };
 /** What a player of version 20 has found out without the cat. */
 function heard(old: any): string[] {

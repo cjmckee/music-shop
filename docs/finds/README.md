@@ -7,7 +7,8 @@
 - **A show with 4 or 5 stars, at the Coffee shop or anywhere bigger, brings home a flyer,** and the **flea market** comes to town, past the kiosk. The player pays for the table and digs until they find something. Then the market leaves.
 - **Where the band played decides which table comes,** and each table holds one rarity.
 - There are **24 finds, one for each instrument**, each with a name, a story and a look of its own.
-- A find goes to **its shop's musician** for more Sound, or into **its shop's window** for more sales.
+- A find goes to **its shop's musician** for more Sound, or into **its shop's window** for more sales. Both can be done from the Book, and the window also from the shop itself.
+- **The first find has to go somewhere** before its panel closes, and the cat says what it is. After that nobody has to choose.
 - The **Book** is a third tab. Everything not found yet is a shadow.
 - Finds can never be sold.
 
@@ -42,6 +43,14 @@
 - Each tap shows the bare table. **Cobwebs:** far away. **A little dust:** two steps away. **Polished, with a sparkle:** right next to it. Diagonal counts as one step. Following the dust takes 7 taps at most.
 - **The table is paid for first,** because the staff order stock by themselves and could spend the money in the meantime. A table that is paid for waits, even when the game is closed.
 - Nothing on screen explains the dust, as the interface rules ask. Watch in a playtest whether people see it.
+
+## In the shop
+
+![The Window tab of the Brass shop](window.png)
+
+A shop with a find of its own has a fourth tab, **Window**. It lists those finds with what each does for sales, and *Display* puts one in the window. When its musician is playing it, the row shows the Sound that costs.
+
+Whoever hands over a find plays a regular one of the same instrument from the shelf, so the genre on stage stays. With none in stock, they pick up what they had before the find.
 
 ## The 24 finds
 

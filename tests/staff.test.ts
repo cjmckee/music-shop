@@ -89,5 +89,5 @@ describe('while the player is away', () => {
 
 it('has goals that can be reached whenever they come up', () => {
   const s = start(), at = (text: string) => { s.goal.index = GOALS.findIndex(g => g.text == text); return currentGoal(s)!; }; expect(at('Wake somebody up').done).toBe(true); expect(at('Hire somebody in every shop')).toMatchObject({ have: 1, need: DEPARTMENTS.length });
-  while (openDepartment(s)) { /* the whole street */ } s.depts.forEach((_, i) => hire(s, i)); expect(currentGoal(s)!.done).toBe(true); expect(GOALS.findIndex(g => g.text == 'Wake somebody up')).toBe(GOALS.findIndex(g => g.text == 'Open the Brass shop') + 1);
+  while (openDepartment(s)) { /* the whole street */ } s.depts.forEach((_, i) => hire(s, i)); expect(currentGoal(s)!.done).toBe(true); expect(GOALS.findIndex(g => g.text == 'Wake somebody up')).toBe(GOALS.findIndex(g => g.text == 'Open ' + DEPARTMENTS[2]!.name) + 1);
 });

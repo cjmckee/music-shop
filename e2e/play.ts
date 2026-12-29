@@ -50,9 +50,11 @@ export const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorag
 export const press = async (page: Page, name: string) => { await page.getByRole('button', { name }).focus(); await page.keyboard.press('Enter'); };
 
 /** Every shop is open. */
-export const street = (s: State) => { s.fame = 700; s.cash = 100_000; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.text == 'Open the Brass shop'); s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); };
+export const street = (s: State) => { s.fame = 700; s.cash = 100_000; s.stats.helped = 40; s.goal.index = GOALS.findIndex(g => g.text == 'Open ' + DEPARTMENTS[2]!.name); s.depts.push(...DEPARTMENTS.slice(1).map(d => newDept(d.id, 8))); };
 /** With nothing to sell, only repairs come in. */
 export const repairs = (s: State) => { street(s); s.depts.forEach(d => { d.shelves[0]!.stock = 0; }); };
+/** What it says above the door of a shop, by what it is. */
+export const named = (kind: string) => DEPARTMENTS.find(d => d.kind == kind)!.name;
 /** Brings something broken to a shop and opens the job. The customer waits at one of three spots. */
 export async function broken(page: Page, shop: string, title: string) {
   await page.getByRole('button', { name: 'Settings' }).click();

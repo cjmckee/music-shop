@@ -1,5 +1,5 @@
 import { GOALS } from '../src/content/goals.ts';
-import { expect, press, saved, start, street, tapStreet, test } from './play.ts';
+import { expect, press, saved, start, street, tapStreet, test, named } from './play.ts';
 import type { State } from '../src/sim/state.ts';
 
 /** Three shops, everybody asleep, and nothing on the street in front of the counter. */
@@ -27,7 +27,7 @@ test('somebody asleep at the counter is hired with a tap, and restocks by themse
 test('there is nobody to hire before the third shop', async ({ page }) => {
   await start(page, s => { three(s); s.depts.splice(2); });
   await tapStreet(page, 128, 24);
-  await expect(page.getByRole('heading', { name: 'Strings' })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: named('Strings') })).toBeVisible(); await expect(page.getByRole('tab')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Staff/ })).toHaveCount(0);
 });
 
@@ -40,7 +40,7 @@ test('the report says who restocked while the player was away', async ({ page })
 
 test('a second van takes the place of the faster one, and brings two things at once', async ({ page }) => {
   await start(page, s => { three(s); s.depts[0]!.upgrades.van = 4; s.depts[0]!.shelves.forEach(x => { x.open = true; }); });
-  await press(page, 'Manage Strings'); await page.getByRole('tab', { name: 'Upgrades' }).click();
+  await press(page, 'Manage ' + named('Strings')); await page.getByRole('tab', { name: 'Upgrades' }).click();
   await page.getByRole('button', { name: /Upgrade: Faster van/ }).click();
   await page.getByRole('button', { name: 'Buy a second van, $12,000' }).click();
   await expect(page.getByRole('button', { name: /second van|Faster van/ })).toHaveCount(0);

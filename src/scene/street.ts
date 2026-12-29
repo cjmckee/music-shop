@@ -240,7 +240,7 @@ export function drawStreet(f: Frame) {
     g.globalAlpha = timeOfDay(f.hour) == 'night' ? .16 : .34; g.drawImage(outline((next ?? NEXT_LOT)!.id), lot, gy - 230); g.globalAlpha = 1;
     for (let i = 0; i < 13; i++) { R(g, lot + 2 + i * 12, gy - 24, 9, 24, INK); R(g, lot + 3 + i * 12, gy - 23, 7, 23, '#f2b872'); } R(g, lot, gy - 17, 160, 4, INK); R(g, lot, gy - 16, 160, 2, '#d9924a');
     if (next) {
-      const famous = fameLevel(s.fame) >= next.level; sign(g, 'Build ' + next.name, money(next.cost), lot + 80, gy - 74, 104, famous && s.cash >= next.cost ? '#1f9d63' : '#5f5578');
+      const famous = fameLevel(s.fame) >= next.level; sign(g, next.name, 'Build ' + money(next.cost), lot + 80, gy - 74, 104, famous && s.cash >= next.cost ? '#1f9d63' : '#5f5578');
       if (!famous) { R(g, lot + 58, gy - 95, 44, 22, INK); R(g, lot + 60, gy - 93, 40, 20, '#f4f1ff'); g.drawImage(art('fame'), lot + 62, gy - 91, 16, 16); text(g, String(next.level), lot + 88, gy - 82, 15, '#7a3fd0'); }
     } else sign(g, NEXT_LOT!.name, 'Coming soon', lot + 80, gy - 74, 104, '#5f5578');
     hits.push([lot, gy - 200, 160, 200, () => taps.build()]);

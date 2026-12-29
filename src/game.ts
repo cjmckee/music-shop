@@ -25,7 +25,7 @@ import { deptDef, fameLevel, type Note, type State } from './sim/state.ts';
 import { hire, train } from './sim/staff.ts';
 import * as tours from './sim/tours.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui } from './store.ts';
+import { notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui, type Sheet } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
@@ -102,7 +102,7 @@ export function tipNow(): Said | null {
   const s = ui.sheet, b = state.band;
   if (!heard(OPENED)) return s ? null : { id: OPENED, ...OPENING[ui.card]! };
   const id = ((): TipId | false | null => {
-    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' && !s.found && !!s.dig.open.length && 'dig';
+    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
     if (!b || performance.now() < quietUntil) return null;
     if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
     if (!onBand()) return null;
@@ -112,6 +112,8 @@ export function tipNow(): Said | null {
   })();
   return !id || heard(id) ? null : { id, ...TIPS[id], ...(id == 'stars' && firstStars == 1 ? { text: ONE_STAR } : {}) };
 }
+/** The very first find has to go somewhere before its panel closes, so nobody misses what finds are for. */
+export const mustPlace = (s: Sheet | null) => s?.kind == 'find' && !!s.fresh && state.finds.owned.length == 1 && !finds.anyPlaced(state);
 /** Tapping the goal bar gets the hint, and does not lead to another place or a panel. */
 export const catHelps = (a: Aim) => !a.done && a.of != 'noise' && (a.of != 'band' || onBand());
 
@@ -242,7 +244,8 @@ export const game = {
     const find = finds.dig(state, Math.random); if (!find) return open(null);
     s.found = find; sfx.fanfare(); changed(); setTimeout(() => { if (ui.sheet == s) open({ kind: 'find', find, fresh: true }); }, 1100);
   },
-  place(find: Find, to: 'band' | 'window') { if (to == 'band') retune(() => finds.place(state, find.product, to)); else if (finds.place(state, find.product, to)) { sfx.good(); changed(); } },
+  /** Taking it from a musician costs Sound, so that is shown too. */
+  place(find: Find, to: 'band' | 'window') { retune(() => finds.place(state, find.product, to), to == 'band' ? sfx.strum : sfx.good); },
   /** Everyone a genre needs, with the right instruments. */
   setUp(id: string) { if (retune(() => band.setUp(state, id, held()))) open(null); },
   /** To the sofa or the stage, asking who makes room when there is none. */
@@ -257,6 +260,6 @@ export const game = {
   finishSong(score: band.Score) { const song = band.collectSong(state, Math.random, score); if (!song) return; song.stars >= HIT ? sfx.show(song.stars) : sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   /** The song has been looked at. If an old one finished an album to make room, that comes next. */
   keepSong(song: band.NewSong) { if (song.album) sfx.fanfare(); open(song.album ? { kind: 'album', album: song.album, fresh: true } : null); },
-  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`The ${NEXT_LOT.name} shop is still being tuned. Coming soon.`); },
+  tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`${NEXT_LOT.name} is still being tuned. Coming soon.`); },
   replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); scene.goHome(); open(null); },
 };

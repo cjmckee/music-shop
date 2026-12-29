@@ -87,7 +87,7 @@ In order of how much they help.
 
 It is there already: it sits on the first counter, closes up at night, turns up in postcards and is not for sale. Its picture is in the game too.
 
-**When it talks.** Once per tip, at the moment the question comes up and never before. One or two short sentences and one button. Eight tips after the opening, spread over the first hours. Everything it says has to be true on the screen behind it.
+**When it talks.** Once per tip, at the moment the question comes up and never before. One or two short sentences and one button. Nine tips after the opening, spread over the first hours. Everything it says has to be true on the screen behind it.
 
 **When it does not.** Never for something a goal already teaches. Never two in a row.
 
@@ -104,6 +104,7 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 | First star a song loses | Songs get tired after a few shows. So do I. Write a new one. |
 | First musician on the sofa | Somebody is on my sofa. Move a box and they fit on the stage. |
 | First dig | Less dust means you are close. Do not try this at home. You would never stop. |
+| First find, until one has a place | A rare find! There is only one. Let the band play it to get louder, or show it in the window to sell more. |
 | The goals page opens | People pin favors here. Do the ones you like. They pay. |
 
 Least sure of: the second one. It has to promise more than a shop without spoiling *Caught jamming!*

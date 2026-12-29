@@ -5,8 +5,8 @@ import { FIND, FINDS, FOUND, RARITIES, SIZE, TABLES } from '../src/content/finds
 import { BOOK_GOALS, GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { advance } from '../src/sim/advance.ts';
-import { arrange, choices, collectShow, formBand, give, lineup, memberSound, play } from '../src/sim/band.ts';
-import { canPlace, clue, dig, flyer, inTown, inWindow, leftOn, marketKnown, newDig, payTable, place, whereIs, type Dig } from '../src/sim/finds.ts';
+import { arrange, choices, collectShow, formBand, give, lineup, memberSound, play, regular } from '../src/sim/band.ts';
+import { anyPlaced, canPlace, clue, dig, findsOf, flyer, inTown, inWindow, leftOn, marketKnown, newDig, payTable, place, whereIs, type Dig } from '../src/sim/finds.ts';
 import { bookGoal, claimBookGoal, currentGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
 import { parseSave } from '../src/sim/save.ts';
@@ -54,6 +54,13 @@ describe('where a find is', () => {
     s.depts[2]!.shelves.forEach(x => { x.stock = 0; }); place(s, 'trombone', 'window'); expect([m.product, m.grade, m.spare]).toEqual(['tuba', 4, undefined]);
     place(s, 'tuba', 'band'); expect(choices(s, 'gus')).toEqual([{ product: 'trombone', grade: FOUND }, { product: 'tuba', grade: 4 }]); expect(give(s, 'gus', 'tuba', 4)).toBe(true); expect([m.product, m.grade, m.spare]).toEqual(['tuba', 4, undefined]); expect(stock(s)[2]).toEqual([0, 0, 0]);
   });
+  it('goes to the window, and a regular one of the same instrument takes its place', () => {
+    const s = start(), m = gus(s); own(s, 'trombone'); m.grade = 4; s.depts[2]!.shelves[1]!.grade = 2; place(s, 'trombone', 'band'); const { gifts } = s.band.stats, next = regular(s, m); expect(place(s, 'trombone', 'window')).toBe(true);
+    expect(next).toEqual({ product: 'trombone', grade: 2 }); expect(m).toMatchObject(next); expect(m.spare).toBeUndefined(); expect([whereIs(s, 'trombone'), s.band.stats.gifts]).toEqual(['window', gifts]);
+    // the one they had before is in the shop now, and nothing is lost
+    expect(s.depts[2]!.shelves.map(x => x.stock)).toEqual([50, 49, 51]); expect(again(s)).toEqual(s);
+  });
+  it('is known to its own shop only', () => { const s = start(); expect(anyPlaced(s)).toBe(false); own(s, 'tuba', 'harp', 'trumpet'); expect(findsOf(s, 2).map(f => f.product)).toEqual(['trumpet', 'tuba']); expect(findsOf(s, 0)).toEqual([]); expect(anyPlaced(s)).toBe(false); place(s, 'harp', 'band'); expect(anyPlaced(s)).toBe(true); });
   it('makes room for something from the shelf, which takes back the one they had before', () => { const s = start(), m = gus(s); own(s, 'tuba'); place(s, 'tuba', 'band'); s.depts[2]!.shelves[0]!.grade = 3; expect(give(s, 'gus', 'trumpet', 3)).toBe(true); expect(s.depts[2]!.shelves.map(x => x.stock)).toEqual([49, 50, 51]); expect([m.product, m.grade, m.spare, whereIs(s, 'tuba')]).toEqual(['trumpet', 3, undefined, null]); });
   it('makes one shop sell faster from its window, by how rare it is', () => {
     const s = start(), rate = (i: number) => saleRate(s, s.depts[i]!, DEPARTMENTS[i]!.products[1]!), all = s.depts.map((_, i) => rate(i)); own(s, 'trumpet', 'trombone', 'tuba');

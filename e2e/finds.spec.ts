@@ -4,7 +4,7 @@ import { FINDS, FOUND } from '../src/content/finds.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { arrange, formBand, lineup } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
-import { expect, saved, start, tapStreet, test } from './play.ts';
+import { expect, named, saved, start, tapStreet, test } from './play.ts';
 
 /** Everything is open, and the band is good. */
 const late = (s: State) => {
@@ -53,6 +53,13 @@ test('a find moves between its musician and the window, and the old instrument c
   // the same from the band's side
   await tab(page, 'Band'); await press(page, 'Gus'); await expect(page.locator('.picks [data-item]')).toHaveCount(5); await fits(page); await page.locator('[data-item=find-trombone]').click(); await expect(page.getByRole('img', { name: /^Now: The Elevator Trombone/ })).toBeVisible();
   await page.locator('[data-item=find-tuba]').click(); const s = await saved(page); expect(s.finds.windows).toEqual([]); expect(s.band!.members[2]).toMatchObject({ product: 'tuba', grade: FOUND });
+});
+
+test('a shop puts its finds in the window, also one a musician is playing', async ({ page }) => {
+  await start(page, s => { late(s); s.finds.owned = ['trumpet', 'trombone', 'tuba']; s.finds.windows = ['trumpet']; Object.assign(s.band!.members[2]!, { product: 'tuba', grade: FOUND, spare: { product: 'tuba', grade: 3 } }); s.depts[2]!.staff = 0; });
+  await press(page, 'Manage ' + named('Strings')); await expect(page.getByRole('tab')).toHaveCount(3); await page.getByRole('button', { name: 'Close' }).click(); await press(page, 'Manage ' + named('Brass')); await page.getByRole('tab', { name: 'Window' }).click(); await fits(page); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/window-${page.viewportSize()!.width}.png` });
+  const row = (id: string) => page.locator(`#sheet [data-find=${id}]`); await expect(row('trumpet').getByRole('button')).toBeDisabled(); await expect(row('tuba')).toContainText("Gus's Sound"); await row('tuba').getByRole('button').click();
+  await expect(row('tuba').getByRole('button')).toHaveText('On display'); await expect(row('trumpet').getByRole('button')).toBeEnabled(); const s = await saved(page); expect(s.finds.windows).toEqual(['tuba']); expect(s.band!.members[2]).toMatchObject({ product: 'tuba', grade: 3 }); expect(s.band!.members[2]!.spare).toBeUndefined();
 });
 
 test('a table that costs too much waits, and an empty spot says how to bring it back', async ({ page }) => {

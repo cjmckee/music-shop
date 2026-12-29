@@ -2,6 +2,7 @@
 // and its art in src/art. Prices and times are tuned with `npm run balance`.
 
 import { SHOPS } from './shops.ts';
+import { SHOP_NAME } from './names.ts';
 
 export interface Product {
   id: string;
@@ -25,6 +26,8 @@ export interface Product {
 export interface Department {
   id: string;
   name: string;
+  /** What it is, plainly. For the robots and the playtest buttons, never in the game. */
+  kind: string;
   cost: number;
   /** Fame Level it takes to open. The shops earn the cash and the band is the fast way to the fame, so players need both. */
   level: number;
@@ -36,7 +39,7 @@ export interface Department {
 
 export const DEPARTMENTS: Department[] = [
   {
-    id: 'strings', name: 'Strings', cost: 0, level: 1, upgradeBase: 90,
+    id: 'strings', name: SHOP_NAME.strings, kind: 'Strings', cost: 0, level: 1, upgradeBase: 90,
     colors: { wall: '#ffb59c', stripe: '#ffa588', trim: '#d9553f' },
     products: [
       {
@@ -84,7 +87,7 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: 'percussion', name: 'Percussion', cost: 3200, level: 4, upgradeBase: 500,
+    id: 'percussion', name: SHOP_NAME.percussion, kind: 'Percussion', cost: 3200, level: 4, upgradeBase: 500,
     colors: { wall: '#ffe08a', stripe: '#ffd669', trim: '#d98a1e' },
     products: [
       {
@@ -132,7 +135,7 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: 'brass', name: 'Brass', cost: 25000, level: 8, upgradeBase: 2000,
+    id: 'brass', name: SHOP_NAME.brass, kind: 'Brass', cost: 25000, level: 8, upgradeBase: 2000,
     colors: { wall: '#a5d8ff', stripe: '#8fcbfb', trim: '#2a78c8' },
     products: [
       {

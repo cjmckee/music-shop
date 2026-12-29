@@ -1,8 +1,9 @@
 import type { Shop } from '../shops.ts';
+import { SHOP_NAME } from '../names.ts';
 
 export const folk: Shop = {
   department: {
-    id: 'folk', name: 'Folk', cost: 900000, level: 21, upgradeBase: 60000,
+    id: 'folk', name: SHOP_NAME.folk, kind: 'Folk', cost: 900000, level: 21, upgradeBase: 60000,
     colors: { wall: '#ecd3a8', stripe: '#e2c491', trim: '#a8323e' },
     products: [
       {
@@ -51,10 +52,10 @@ export const folk: Shop = {
   },
   member: { id: 'fergus', name: 'Fergus', plays: 'bagpipes', skill: 4, charm: 5, line: 'Was told to practice outside. Outside complained.', quirk: { coach: 2 }, quirkText: 'Everyone learns x2', look: { skin: '#ffd3ae', hair: '#e2603b', style: 4, top: '#3a9455', legs: '#a8323e' } },
   goals: [
-  { text: 'Open the Folk shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'folk' }, cash: 200000, fame: 3000 },
+  { text: `Open ${SHOP_NAME.folk}`, hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'folk' }, cash: 200000, fame: 3000 },
   { text: 'Repair something in 7 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 7 }, cash: 200000, fame: 3000 },
-  { text: 'Start selling banjos', hint: 'Tap a shelf in Folk, then unlock the banjo.', test: { kind: 'product', id: 'banjo' }, cash: 300000, fame: 4000 },
-  { text: 'Start selling bagpipes', hint: 'Tap a shelf in Folk, then unlock the bagpipes.', test: { kind: 'product', id: 'bagpipes' }, cash: 400000, fame: 5000 },
-  { text: 'Raise the harmonica to Custom', hint: 'Tap a shelf in Folk, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'harmonica', grade: 3 }, cash: 500000, fame: 6000 },
+  { text: 'Start selling banjos', hint: `Tap a shelf in ${SHOP_NAME.folk}, then unlock the banjo.`, test: { kind: 'product', id: 'banjo' }, cash: 300000, fame: 4000 },
+  { text: 'Start selling bagpipes', hint: `Tap a shelf in ${SHOP_NAME.folk}, then unlock the bagpipes.`, test: { kind: 'product', id: 'bagpipes' }, cash: 400000, fame: 5000 },
+  { text: 'Raise the harmonica to Custom', hint: `Tap a shelf in ${SHOP_NAME.folk}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'harmonica', grade: 3 }, cash: 500000, fame: 6000 },
   ],
 };

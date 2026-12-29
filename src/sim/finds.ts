@@ -2,7 +2,7 @@ import { CAST } from '../content/band.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { FIND, FINDS, FLYER_STARS, FOUND, SIZE, TABLES, type Find, type Table } from '../content/finds.ts';
 import { pay } from './actions.ts';
-import { canChange, give, putBack } from './band.ts';
+import { canChange, give, playRegular } from './band.ts';
 import type { State } from './state.ts';
 
 // Rare finds: how the flea market comes to town, digging, and where a find is. Like the shop's actions, everything
@@ -41,19 +41,24 @@ export function dig(s: State, rnd: () => number): Find | null {
 export type Place = 'band' | 'window' | null;
 /** The only one who can play it. */
 export const playerOf = (product: string) => CAST[shopOf(product)]!;
-const holder = (s: State, product: string) => s.band?.members.find(m => m.product == product && m.grade == FOUND);
+export const holder = (s: State, product: string) => s.band?.members.find(m => m.product == product && m.grade == FOUND);
 export const whereIs = (s: State, product: string): Place => s.finds.windows.includes(product) ? 'window' : holder(s, product) ? 'band' : null;
 export const inWindow = (s: State, dept: number): Find | null => { const p = s.finds.windows.find(p => shopOf(p) == dept); return p ? FIND[p]! : null; };
+/** What a shop could put in its window. */
+export const findsOf = (s: State, dept: number): Find[] => FINDS.filter(f => shopOf(f.product) == dept && s.finds.owned.includes(f.product));
+/** Some find is with the band or in a window, so the player knows what they are for. */
+export const anyPlaced = (s: State) => s.finds.owned.some(p => whereIs(s, p));
+
 /** Nobody can take a find from the band while it is away, or hand one over. */
 export const canPlace = (s: State, product: string, to: 'band' | 'window'): boolean => {
   const at = whereIs(s, product); if (!s.finds.owned.includes(product) || at == to) return false;
   return to == 'window' ? at != 'band' || canChange(s.band) : canChange(s.band) && s.band.members.some(m => m.id == playerOf(product).id);
 };
-/** Whatever was in the way is not lost: a musician's own instrument is kept for them, and a find goes back to the Book. */
+/** Whatever was in the way is not lost: a musician's own instrument is kept for them, and a find goes back to the Book. Whoever hands a find over plays a regular one instead. */
 export function place(s: State, product: string, to: 'band' | 'window'): boolean {
   if (!canPlace(s, product, to)) return false;
   if (to == 'band') return give(s, playerOf(product).id, product, FOUND);
-  if (whereIs(s, product) == 'band') putBack(holder(s, product)!);
+  if (whereIs(s, product) == 'band') playRegular(s, holder(s, product)!);
   s.finds.windows = [...s.finds.windows.filter(p => shopOf(p) != shopOf(product)), product];
   return true;
 }

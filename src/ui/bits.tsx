@@ -2,12 +2,17 @@ import type { ComponentChildren } from 'preact';
 import { artUrl, crowdUrl } from '../art/sprites.ts';
 import { ASLEEP, person, type Look } from '../art/people.ts';
 import type { Extra } from '../content/extras.ts';
+import { SHOP_NAME } from '../content/names.ts';
 import { open, state } from '../store.ts';
 import { big, clock, hours, money } from './format.ts';
 
 export const Pic = ({ id, size = 48, alt = '', locked = false, grade = 0 }: { id: string; grade?: number; size?: number; alt?: string; locked?: boolean }) => <img class={locked ? 'px locked' : 'px'} src={artUrl(id, grade)} width={size} height={size} alt={alt} draggable={false} />;
 export const Face = ({ look, alt = 'Customer', asleep = false, size = 4 }: { look: Look; alt?: string; asleep?: boolean; /** Screen pixels for each of its own. */ size?: number }) => <img class="px" src={person(look, asleep ? ASLEEP : 0).toDataURL()} width={18 * size} height={26 * size} alt={alt} />;
 export const Title = ({ children, tag, leave = () => open(null) }: { children: ComponentChildren; /** A number beside it. */ tag?: ComponentChildren; leave?: () => void }) => <div class="top"><h2 id="sheet-title">{children}</h2>{tag != null && <span class="tag">{tag}</span>}<button class="x" aria-label="Close" onClick={leave}>x</button></div>;
+
+const SHOPS = Object.values(SHOP_NAME), AROUND = new RegExp(`(${SHOPS.join('|')})`);
+/** Any text that can have the name of a shop in it. Shop names have a color of their own, so they read as names. */
+export const Words = ({ t }: { t: string }) => <>{t.split(AROUND).map((x, i) => i % 2 ? <span class="shop" key={i}>{x}</span> : x)}</>;
 
 /** words: in hours, for a tour. */
 export const Time = ({ s, words = false }: { s: number; words?: boolean }) => <span class="time"><svg viewBox="0 0 9 9" width="11" height="11" aria-hidden="true"><path d="M3 0h3v1h2v2h1v3H8v2H6v1H3V8H1V6H0V3h1V1h2zM3 1v1H2v1H1v3h1v1h1v1h3V7h1V6h1V3H7V2H6V1zM4 2h1v2h2v1H4z" fill="currentColor" fill-rule="evenodd" /></svg>{words ? hours(s) : clock(s)}</span>;

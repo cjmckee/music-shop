@@ -1,8 +1,9 @@
 import type { Shop } from '../shops.ts';
+import { SHOP_NAME } from '../names.ts';
 
 export const orchestra: Shop = {
   department: {
-    id: 'orchestra', name: 'Orchestra', cost: 1900000, level: 24, upgradeBase: 110000,
+    id: 'orchestra', name: SHOP_NAME.orchestra, kind: 'Orchestra', cost: 1900000, level: 24, upgradeBase: 110000,
     colors: { wall: '#e2d0f7', stripe: '#d5bef0', trim: '#b3223f' },
     products: [
       {
@@ -50,11 +51,11 @@ export const orchestra: Shop = {
   },
   member: { id: 'seraphina', name: 'Seraphina', plays: 'harp', skill: 4, charm: 5, line: 'Carried the harp up nine floors. Wrong building.', quirk: { each: 1 }, quirkText: '+1 Sound for everyone on stage', look: { skin: '#c98253', hair: '#f4f1ff', style: 1, top: '#7a3fd0', legs: '#4a4468' } },
   goals: [
-  { text: 'Open the Orchestra shop', hint: 'Swipe left to the last lot on the street.', test: { kind: 'department', id: 'orchestra' }, cash: 500000, fame: 6000 },
+  { text: `Open ${SHOP_NAME.orchestra}`, hint: 'Swipe left to the last lot on the street.', test: { kind: 'department', id: 'orchestra' }, cash: 500000, fame: 6000 },
   { text: 'Repair something in 8 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 8 }, cash: 600000, fame: 7000 },
   { text: 'Hire somebody in every shop', hint: 'Tap somebody asleep at the counter.', test: { kind: 'staff', n: 8 }, cash: 700000, fame: 7000 },
-  { text: 'Start selling cellos', hint: 'Tap a shelf in Orchestra, then unlock the cello.', test: { kind: 'product', id: 'cello' }, cash: 800000, fame: 8000 },
-  { text: 'Start selling concert harps', hint: 'Tap a shelf in Orchestra, then unlock the concert harp.', test: { kind: 'product', id: 'harp' }, cash: 1200000, fame: 10000 },
-  { text: 'Raise the concert harp to Custom', hint: 'Tap a shelf in Orchestra, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'harp', grade: 3 }, cash: 2000000, fame: 15000 },
+  { text: 'Start selling cellos', hint: `Tap a shelf in ${SHOP_NAME.orchestra}, then unlock the cello.`, test: { kind: 'product', id: 'cello' }, cash: 800000, fame: 8000 },
+  { text: 'Start selling concert harps', hint: `Tap a shelf in ${SHOP_NAME.orchestra}, then unlock the concert harp.`, test: { kind: 'product', id: 'harp' }, cash: 1200000, fame: 10000 },
+  { text: 'Raise the concert harp to Custom', hint: `Tap a shelf in ${SHOP_NAME.orchestra}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'harp', grade: 3 }, cash: 2000000, fame: 15000 },
   ],
 };

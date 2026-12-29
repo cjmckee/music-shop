@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { DEPARTMENTS } from '../../src/content/departments.ts';
-import { broken, expect, press, repairs, saved, start, test } from '../play.ts';
+import { broken, expect, press, repairs, saved, start, test, named } from '../play.ts';
 
 const FIX = 'A string snapped', AT = DEPARTMENTS.findIndex(d => d.id == 'orchestra');
 const peg = (page: Page) => page.getByRole('button', { name: /its string snapped/ }), pin = (page: Page) => page.getByRole('button', { name: /^Pin \d, no string/ }), wrong = (page: Page) => page.locator('.pin:not([aria-label*="no string"])').first();
@@ -55,7 +55,7 @@ test('the street ends after the last shop, with nothing left to build', async ({
   await start(page, s => { repairs(s); s.depts.pop(); s.cash = 3e6; s.fame = 1e6; });
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /Build it/ }).click();
-  await expect(page.getByRole('button', { name: 'Manage Orchestra' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Manage ' + named('Orchestra') })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Build next shop' })).toHaveCount(0);
   // the far end, where the empty lot used to be
   await page.waitForTimeout(1800); const box = (await page.locator('#street').boundingBox())!;

@@ -3,6 +3,7 @@ import { MEMBERS } from './band.ts';
 import { DEPARTMENTS, PRODUCTS } from './departments.ts';
 import { GENRE } from './genres.ts';
 import { VENUES } from './venues.ts';
+import { SHOP_NAME } from './names.ts';
 
 // What people ask for on the goals page. Side goals come in kinds, and the game fills in the instrument, shop, genre,
 // venue or musician. Requests are written by hand, each for one exact setup. src/sim/board.ts decides what can be asked.
@@ -48,7 +49,7 @@ export const REQUESTS: Record<string, Ask> = {
   train: { who: 'The train driver', look: look(3, '#3b2a3f', 2, '#3f4a80', '#2b2140'), line: 'Nobody cries on my train any more. Please help.', text: 'Play Sad Train at the corner bar', pic: 'bar', need: 1, test: { on: 'show', genre: 'train', venue: 'bar' } },
   film: { who: 'The film director', look: look(1, '#2b2140', 5, '#2b2140', '#5f5578'), line: 'It is a silent film. I need it loud.', text: 'Get 5 stars with a grand piano and a violin', pic: 'grand', need: 1, test: { on: 'show', stars: 5, with: ['grand', 'violin'] } },
   sailors: { who: 'The ship captain', look: look(0, '#e08a1e', 4, '#3f4a80', '#fff'), line: 'Forty sailors, no accordions. You see the problem.', text: 'Sell 40 accordions', pic: 'accordion', need: 40, test: { on: 'sold', product: 'accordion' } },
-  foghorn: { who: 'The lighthouse keeper', look: look(2, '#d8d4e8', 6, '#ffc53d', '#3f4a80'), line: 'The foghorn is broken. Ships are turning up everywhere.', text: 'Repair 5 things at Brass', pic: 'trombone', need: 5, test: { on: 'repaired', shop: 'brass' } },
+  foghorn: { who: 'The lighthouse keeper', look: look(2, '#d8d4e8', 6, '#ffc53d', '#3f4a80'), line: 'The foghorn is broken. Ships are turning up everywhere.', text: `Repair 5 things at ${SHOP_NAME.brass}`, pic: 'trombone', need: 5, test: { on: 'repaired', shop: 'brass' } },
   harp: { who: 'A lady in a box', look: look(0, '#8a4b2a', 1, '#ff6a5a', '#5b3a4a'), line: 'Our harp ran away with our tuba. I need both.', text: 'Get 4 stars at the concert hall with a harp and a tuba', pic: 'concert', need: 1, test: { on: 'show', stars: 4, venue: 'concert', with: ['harp', 'tuba'] } },
 };
 

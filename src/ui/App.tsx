@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FAME_LEVELS } from '../content/fame.ts';
 import { sfx } from '../audio/sound.ts';
-import { catHelps, game, goalHere, tipNow } from '../game.ts';
+import { catHelps, game, goalHere, mustPlace, tipNow } from '../game.ts';
 import { MEMBERS } from '../content/band.ts';
 import { RUSH_SPEED, VENUES } from '../content/venues.ts';
 import { inTown } from '../sim/finds.ts';
@@ -22,7 +22,7 @@ import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
 import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SoundSheet, SpotSheet, SwapSheet } from './band.tsx';
-import { Fame, Gets, Pic } from './bits.tsx';
+import { Fame, Gets, Pic, Words } from './bits.tsx';
 import { clock, hours, money } from './format.ts';
 import { CardSheet, LevelsSheet, PlaySheet, TourSheet } from './tours.tsx';
 import { CatSays } from './cat.tsx';
@@ -52,7 +52,7 @@ function GoalBar() {
   const v = goalHere();
   // nothing to aim for: the bar goes away and the street gets the room, until there is something to say again
   if (!v) return null;
-  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b>{v.goal.text}</b><Gets {...v.goal} {...v} /></span>{v.done ? <u>Claim</u> : catHelps(v) && <Pic id="catface" size={36} alt="Ask the cat" />}</button>;
+  return <button id="goal" class={'guide' + (v.done ? ' done' : '')} onClick={() => game.tapGoal()}><Pic id="star" size={28} /><span><b><Words t={v.goal.text} /></b><Gets {...v.goal} {...v} /></span>{v.done ? <u>Claim</u> : catHelps(v) && <Pic id="catface" size={36} alt="Ask the cat" />}</button>;
 }
 
 /** Something about the band is ready to be collected. */
@@ -109,13 +109,13 @@ function SheetFrame({ s }: { s: Sheet }) {
     const key = (e: KeyboardEvent) => {
       // whatever the cat says lies on top of this, and has keys of its own
       if (tipNow()) return;
-      if (e.key == 'Escape') return jam ? game.finishSong(0) : open(null); if (e.key != 'Tab' || !box.current) return;
+      if (e.key == 'Escape') return jam ? game.finishSong(0) : mustPlace(s) ? undefined : open(null); if (e.key != 'Tab' || !box.current) return;
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
     addEventListener('keydown', key); return () => { removeEventListener('keydown', key); before?.focus?.({ preventScroll: true }); };
   }, []);
-  return <><div id="shade" onClick={() => { if (!jam) open(null); }} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
+  return <><div id="shade" onClick={() => { if (!jam && !mustPlace(s)) open(null); }} /><section id="sheet" ref={box} role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1}><Content s={s} /></section></>;
 }
 
 /** Whatever is running out on the street. */
@@ -151,7 +151,7 @@ function Game() {
     {band && <BandPanel />}
     <GoalBar />
     {state.band && <Tabs />}
-    <div id="toast" class={(ui.toast ? 'on' : '') + (ui.byCat ? ' by-cat' : '')} role="status">{ui.byCat && <Pic id="catface" size={36} />}<span>{ui.toast}</span></div>
+    <div id="toast" class={(ui.toast ? 'on' : '') + (ui.byCat ? ' by-cat' : '')} role="status">{ui.byCat && <Pic id="catface" size={36} />}<span><Words t={ui.toast} /></span></div>
     {s && <SheetFrame key={sheetKey} s={s} />}
     {tip && <CatSays key={tip.text} tip={tip} />}
     <div id="pops" aria-hidden="true">{ui.pops.map(p => <b key={p.id} class={p.fame ? 'fame' : p.text.startsWith('+$') ? 'cash' : ''} style={{ left: p.x + 'px', top: p.y + 'px' }}>{p.fame ? <>+<Fame n={+p.text} /></> : p.text}</b>)}</div>

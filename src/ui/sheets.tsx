@@ -19,10 +19,12 @@ import type { Offer } from '../sim/visitors.ts';
 import type { AwayReport } from '../sim/advance.ts';
 import { gradeOfProduct, type Request } from '../sim/requests.ts';
 import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quote, secondVanCost, signCost, signer, unitCost, unitPrice, upgradeCost, vanFree } from '../sim/rules.ts';
+import { findsOf } from '../sim/finds.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
 import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
-import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title } from './bits.tsx';
+import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title, Words } from './bits.tsx';
+import { Window } from './finds.tsx';
 import { duration, money } from './format.ts';
 import { CopyCode, PasteCode } from './home.tsx';
 import { addHome, askHome } from '../offline/home.ts';
@@ -30,13 +32,13 @@ import { version } from '../../package.json';
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
-const TABS = { stock: 'Stock', upgrades: 'Upgrades', staff: 'Staff' };
+const TABS = { stock: 'Stock', upgrades: 'Upgrades', staff: 'Staff', window: 'Window' };
 export function DeptSheet({ dept, first = 'stock' }: { dept: number; first?: keyof typeof TABS }) {
-  const d = state.depts[dept]!, def = deptDef(d), [tab, setTab] = useState(first), tabs = (['stock', 'upgrades', 'staff'] as const).filter(t => t != 'staff' || staffOffered(state));
+  const d = state.depts[dept]!, def = deptDef(d), [tab, setTab] = useState(first), tabs = (['stock', 'upgrades', 'staff', 'window'] as const).filter(t => t == 'staff' ? staffOffered(state) : t != 'window' || findsOf(state, dept).length);
   return <>
-    <Title>{def.name}</Title>
-    <div class={'tabs' + (tabs.length > 2 ? ' three' : '')} role="tablist">{tabs.map(t => <button key={t} role="tab" aria-selected={t == tab} onClick={() => { sfx.tap(); setTab(t); }}>{TABS[t]}</button>)}</div>
-    {tab == 'stock' ? <Stock dept={dept} /> : tab == 'upgrades' ? <Upgrades dept={dept} /> : <Staff dept={dept} />}
+    <Title><Words t={def.name} /></Title>
+    <div class={'tabs' + ['', '', '', ' three', ' four'][tabs.length]} role="tablist">{tabs.map(t => <button key={t} role="tab" aria-selected={t == tab} onClick={() => { sfx.tap(); setTab(t); }}>{TABS[t]}</button>)}</div>
+    {tab == 'stock' ? <Stock dept={dept} /> : tab == 'upgrades' ? <Upgrades dept={dept} /> : tab == 'staff' ? <Staff dept={dept} /> : <Window dept={dept} />}
   </>;
 }
 
@@ -106,7 +108,7 @@ export function BuildSheet() {
   const d = nextDepartment(state);
   if (!d) return null;
   const famous = fameLevel(state.fame) >= d.level;
-  return <><Title>Build: {d.name}</Title><div class="picks">{d.products.map(p => <div class="pick still" key={p.id} style={{ background: d.colors.wall }}><Pic id={p.id} size={60} />{p.name}</div>)}</div>
+  return <><Title><Words t={`Build: ${d.name}`} /></Title><div class="picks">{d.products.map(p => <div class="pick still" key={p.id} style={{ background: d.colors.wall }}><Pic id={p.id} size={60} />{p.name}</div>)}</div>
     <button class="btn wide" disabled={!famous || state.cash < d.cost} onClick={() => game.build()}>Build it<small><span>{money(d.cost)}</span>{!famous && <NeedsLevel n={d.level} />}</small></button></>;
 }
 
@@ -179,7 +181,7 @@ export function SettingsSheet() {
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>
       <div class="picks">{(Object.keys(VISITORS) as VisitorId[]).map(id => <button key={id} class="btn alt" onClick={() => game.invite(id)}>{id[0]!.toUpperCase() + id.slice(1)}</button>)}</div>
       <div class="picks"><button class="btn alt" onClick={() => game.cheat.timers()}>Skip waits</button><button class="btn alt" onClick={() => game.cheat.cash(50_000)}>+$50k</button><button class="btn alt" onClick={() => game.cheat.fame()}>+1 level</button><button class="btn alt" onClick={() => game.cheat.cash(5_000_000)}>+$5M</button><button class="btn alt" onClick={() => game.cheat.away(4)}>Away 4 h</button><button class="btn alt" onClick={() => game.cheat.tips()}>Cat tips</button></div>
-      <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).name}</button>)}</div></>}
+      <div class="picks">{state.depts.map((d, i) => <button key={d.id} class="btn alt" onClick={() => game.bringRepair(i)}>Fix {deptDef(d).kind}</button>)}</div></>}
     <h3>Start over</h3>{sure ? <button class="btn hot wide" onClick={() => { game.replace(newGame(Date.now())); toast('A fresh start. The cat remembers nothing.'); }}>Yes, delete my shop</button> : <button class="btn alt wide" onClick={() => setSure(true)}>Delete my shop</button>}
     <p id="version">v{version}</p>
   </>;

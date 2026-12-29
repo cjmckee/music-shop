@@ -1,8 +1,9 @@
 import type { Shop } from '../shops.ts';
+import { SHOP_NAME } from '../names.ts';
 
 export const keys: Shop = {
   department: {
-    id: 'keys', name: 'Keys', cost: 220000, level: 15, upgradeBase: 14000,
+    id: 'keys', name: SHOP_NAME.keys, kind: 'Keys', cost: 220000, level: 15, upgradeBase: 14000,
     colors: { wall: '#ffc4dd', stripe: '#ffb0d0', trim: '#c94a86' },
     products: [
       {
@@ -52,11 +53,11 @@ export const keys: Shop = {
   member: { id: 'cosima', name: 'Cosima', plays: 'grand', skill: 3, charm: 5, line: 'Bows for ten minutes. Plays for four.', quirk: { rush: 2 }, quirkText: 'Sales rush lasts x2', look: { skin: '#6b3f2a', hair: '#d8d4e8', style: 1, top: '#e8344e', legs: '#4a4468' } },
   goals: [
   { text: 'Get something signed', hint: 'Get a musician to skill 5 and make their favorite Custom. Then look under Quality in their shop.', test: { kind: 'grade', grade: 4, n: 1 }, cash: 40000, fame: 700 },
-  { text: 'Open the Keys shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'keys' }, cash: 40000, fame: 700 },
+  { text: `Open ${SHOP_NAME.keys}`, hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'keys' }, cash: 40000, fame: 700 },
   { text: 'Repair something in 5 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 5 }, cash: 40000, fame: 800 },
-  { text: 'Start selling accordions', hint: 'Tap a shelf in Keys, then unlock the accordion.', test: { kind: 'product', id: 'accordion' }, cash: 50000, fame: 900 },
-  { text: 'Raise the melodica to Custom', hint: 'Tap a shelf in Keys, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'melodica', grade: 3 }, cash: 60000, fame: 1000 },
-  { text: 'Start selling grand pianos', hint: 'Tap a shelf in Keys, then unlock the grand piano.', test: { kind: 'product', id: 'grand' }, cash: 80000, fame: 1200 },
-  { text: 'Raise the grand piano to Pro', hint: 'Tap a shelf in Keys, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'grand', grade: 2 }, cash: 100000, fame: 1500 },
+  { text: 'Start selling accordions', hint: `Tap a shelf in ${SHOP_NAME.keys}, then unlock the accordion.`, test: { kind: 'product', id: 'accordion' }, cash: 50000, fame: 900 },
+  { text: 'Raise the melodica to Custom', hint: `Tap a shelf in ${SHOP_NAME.keys}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'melodica', grade: 3 }, cash: 60000, fame: 1000 },
+  { text: 'Start selling grand pianos', hint: `Tap a shelf in ${SHOP_NAME.keys}, then unlock the grand piano.`, test: { kind: 'product', id: 'grand' }, cash: 80000, fame: 1200 },
+  { text: 'Raise the grand piano to Pro', hint: `Tap a shelf in ${SHOP_NAME.keys}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'grand', grade: 2 }, cash: 100000, fame: 1500 },
   ],
 };

@@ -1,8 +1,9 @@
 import type { Shop } from '../shops.ts';
+import { SHOP_NAME } from '../names.ts';
 
 export const electronic: Shop = {
   department: {
-    id: 'electronic', name: 'Electronic', cost: 450000, level: 18, upgradeBase: 32000,
+    id: 'electronic', name: SHOP_NAME.electronic, kind: 'Electronic', cost: 450000, level: 18, upgradeBase: 32000,
     colors: { wall: '#cfc0ff', stripe: '#bfacfa', trim: '#6238c4' },
     products: [
       {
@@ -50,11 +51,11 @@ export const electronic: Shop = {
   },
   member: { id: 'vee', name: 'Vee', plays: 'synth', skill: 3, charm: 1, line: 'May be a robot. Nobody has asked.', quirk: { crowd: 3 }, quirkText: '+3 Sound for crowds over 50', look: { skin: '#c3cfe0', hair: '#3aa7f0', style: 3, top: '#f4f1ff', legs: '#4a4468' } },
   goals: [
-  { text: 'Open the Electronic shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'electronic' }, cash: 80000, fame: 1500 },
+  { text: `Open ${SHOP_NAME.electronic}`, hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'electronic' }, cash: 80000, fame: 1500 },
   { text: 'Repair something in 6 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 6 }, cash: 80000, fame: 1500 },
-  { text: 'Offer a Custom drum machine', hint: 'Tap a shelf in Electronic, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'drummachine', grade: 3 }, cash: 100000, fame: 1800 },
-  { text: 'Start selling synthesizers', hint: 'Tap a shelf in Electronic, then unlock the synthesizer.', test: { kind: 'product', id: 'synth' }, cash: 140000, fame: 2000 },
-  { text: 'Start selling DJ decks', hint: 'Tap a shelf in Electronic, then unlock the DJ decks.', test: { kind: 'product', id: 'decks' }, cash: 200000, fame: 2500 },
-  { text: 'Raise the DJ decks to Pro', hint: 'Tap a shelf in Electronic, open Upgrades, then look under Quality.', test: { kind: 'quality', id: 'decks', grade: 2 }, cash: 250000, fame: 3000 },
+  { text: 'Offer a Custom drum machine', hint: `Tap a shelf in ${SHOP_NAME.electronic}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'drummachine', grade: 3 }, cash: 100000, fame: 1800 },
+  { text: 'Start selling synthesizers', hint: `Tap a shelf in ${SHOP_NAME.electronic}, then unlock the synthesizer.`, test: { kind: 'product', id: 'synth' }, cash: 140000, fame: 2000 },
+  { text: 'Start selling DJ decks', hint: `Tap a shelf in ${SHOP_NAME.electronic}, then unlock the DJ decks.`, test: { kind: 'product', id: 'decks' }, cash: 200000, fame: 2500 },
+  { text: 'Raise the DJ decks to Pro', hint: `Tap a shelf in ${SHOP_NAME.electronic}, open Upgrades, then look under Quality.`, test: { kind: 'quality', id: 'decks', grade: 2 }, cash: 250000, fame: 3000 },
   ],
 };

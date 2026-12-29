@@ -2,12 +2,12 @@ import { boardUrl } from '../art/finds.ts';
 import { deptDef } from '../sim/state.ts';
 import { FINDS, FOUND, RARITIES, RARITY, TABLES, type Find, type Rarity } from '../content/finds.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
-import { game } from '../game.ts';
-import { memberSound } from '../sim/band.ts';
-import { canPlace, clue, inTown, inWindow, leftOn, playerOf, whereIs } from '../sim/finds.ts';
-import { open, show, state, toast, type Sheet } from '../store.ts';
+import { game, mustPlace } from '../game.ts';
+import { memberSound, regular } from '../sim/band.ts';
+import { canPlace, clue, findsOf, holder, inTown, inWindow, leftOn, playerOf, whereIs } from '../sim/finds.ts';
+import { open, show, state, toast, ui, type Sheet } from '../store.ts';
 import { Portrait } from './band.tsx';
-import { Act, Pic, Step, Title } from './bits.tsx';
+import { Act, Pic, Step, Title, Words } from './bits.tsx';
 import { money } from './format.ts';
 
 const Tag = ({ rarity }: { rarity: Rarity }) => <span class="rarity" style={{ '--of': RARITY[rarity].color }}>{RARITY[rarity].name}</span>;
@@ -35,8 +35,18 @@ export function FindSheet({ find: f, fresh = false }: { find: Find; fresh?: bool
   return <>{fresh ? <h2 id="sheet-title">Found it!</h2> : <Title>In the Book</Title>}
     <div class={'prize ' + f.rarity}><Pic id={f.product} grade={FOUND} size={fresh ? 120 : 96} /><h3>{f.name}</h3><Tag rarity={f.rarity} /></div><div class="say small">{f.line}</div>
     <div class="homes">{m && <button class={'pick' + (at == 'band' ? ' now' : '')} data-place="band" aria-pressed={at == 'band'} disabled={at != 'band' && !canPlace(state, f.product, 'band')} onClick={() => game.place(f, 'band')}><Portrait id={who.id} size={56} product={f.product} grade={FOUND} /><b>{who.name}</b><Step now={`Sound ${at == 'band' ? sound : memberSound(m)}`} next={at == 'band' ? null : sound} /></button>}
-      <button class={'pick' + (at == 'window' ? ' now' : '')} data-place="window" aria-pressed={at == 'window'} disabled={at != 'window' && !canPlace(state, f.product, 'window')} onClick={() => game.place(f, 'window')}><span class="glass"><Pic id={f.product} grade={FOUND} /></span><b>{deptDef(state.depts[dept]!).name} window</b><Step now={`Sales +${at != 'window' && other ? RARITY[other.rarity].window : r.window}%`} next={at != 'window' && other ? `+${r.window}%` : null} /></button></div>
-    {fresh && <button class="btn wide" onClick={() => { open(null); show('book', 'finds'); }}>Into the Book</button>}</>;
+      <button class={'pick' + (at == 'window' ? ' now' : '')} data-place="window" aria-pressed={at == 'window'} disabled={at != 'window' && !canPlace(state, f.product, 'window')} onClick={() => game.place(f, 'window')}><span class="glass"><Pic id={f.product} grade={FOUND} /></span><b><Words t={deptDef(state.depts[dept]!).name} /><span class="hidden"> window</span></b><Step now={`Sales +${at != 'window' && other ? RARITY[other.rarity].window : r.window}%`} next={at != 'window' && other ? `+${r.window}%` : null} /></button></div>
+    {fresh && <button class="btn wide" disabled={mustPlace(ui.sheet)} onClick={() => { open(null); show('book', 'finds'); }}>Into the Book</button>}</>;
+}
+
+/** The finds of one shop. One of them can be in its window, also when a musician has it now: then the row shows what that does to them. */
+export function Window({ dept }: { dept: number }) {
+  const shown = inWindow(state, dept);
+  return <><h3>This shop</h3>{findsOf(state, dept).map(f => {
+    const share = RARITY[f.rarity].window, m = holder(state, f.product), on = shown == f;
+    return <div class="row" key={f.product} data-find={f.product}><Pic id={f.product} grade={FOUND} /><div><h3>{f.name}</h3><Step now={`Sales +${shown && !on ? RARITY[shown.rarity].window : share}%`} next={shown && !on ? `+${share}%` : null} />{m && <Step now={`${playerOf(f.product).name}'s Sound ${memberSound(m)}`} next={memberSound({ ...m, ...regular(state, m) })} />}</div>
+      {on ? <Act disabled>On display</Act> : <Act disabled={!canPlace(state, f.product, 'window')} aria-label={`Display ${f.name}`} onClick={() => game.place(f, 'window')}>Display</Act>}</div>;
+  })}</>;
 }
 
 /** Every find there is. The ones nobody has found yet are shadows. */

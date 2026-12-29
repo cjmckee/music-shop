@@ -1,11 +1,11 @@
-import { broken, expect, press, repairs, saved, start, street, test } from './play.ts';
+import { broken, expect, press, repairs, saved, start, street, test, named } from './play.ts';
 
 test('build Brass and sell in three shops', async ({ page }) => {
   await start(page, s => { street(s); s.fame = 3000; s.depts.splice(2); });
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
-  await expect(page.locator('#toast')).toContainText('Brass is open', { timeout: 8000 });
-  await press(page, 'Manage Brass');
+  await expect(page.locator('#toast')).toContainText(named('Brass') + ' is open', { timeout: 8000 });
+  await press(page, 'Manage ' + named('Brass'));
   await page.getByRole('button', { name: /^Unlock/ }).first().click();
   await expect(page.locator('.row').nth(1)).toContainText('$390 each');
   await page.getByRole('button', { name: 'Close' }).click();

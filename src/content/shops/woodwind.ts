@@ -1,8 +1,9 @@
 import type { Shop } from '../shops.ts';
+import { SHOP_NAME } from '../names.ts';
 
 export const woodwind: Shop = {
   department: {
-    id: 'woodwind', name: 'Woodwind', cost: 90000, level: 12, upgradeBase: 6000,
+    id: 'woodwind', name: SHOP_NAME.woodwind, kind: 'Woodwind', cost: 90000, level: 12, upgradeBase: 6000,
     colors: { wall: '#b5e8b0', stripe: '#9fdc9c', trim: '#3a9455' },
     products: [
       {
@@ -52,10 +53,10 @@ export const woodwind: Shop = {
   goals: [
   { text: 'Help 100 customers', hint: 'Tap a customer with a speech bubble, then pick what they are describing.', test: { kind: 'count', stat: 'helped', n: 100 }, cash: 10000, fame: 200 },
   { text: 'Buy 45 upgrades', hint: 'Tap a shelf, then open Upgrades.', test: { kind: 'upgrades', n: 45 }, cash: 15000, fame: 250 },
-  { text: 'Open the Woodwind shop', hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'woodwind' }, cash: 15000, fame: 300 },
+  { text: `Open ${SHOP_NAME.woodwind}`, hint: 'Swipe left to the empty lot next door.', test: { kind: 'department', id: 'woodwind' }, cash: 15000, fame: 300 },
   { text: 'Repair something in 4 shops', hint: 'Look for customers holding something broken.', test: { kind: 'repairs', n: 4 }, cash: 15000, fame: 300 },
-  { text: 'Start selling clarinets', hint: 'Tap a shelf in Woodwind, then unlock the clarinet.', test: { kind: 'product', id: 'clarinet' }, cash: 20000, fame: 400 },
-  { text: 'Start selling saxophones', hint: 'Tap a shelf in Woodwind, then unlock the saxophone.', test: { kind: 'product', id: 'sax' }, cash: 30000, fame: 500 },
+  { text: 'Start selling clarinets', hint: `Tap a shelf in ${SHOP_NAME.woodwind}, then unlock the clarinet.`, test: { kind: 'product', id: 'clarinet' }, cash: 20000, fame: 400 },
+  { text: 'Start selling saxophones', hint: `Tap a shelf in ${SHOP_NAME.woodwind}, then unlock the saxophone.`, test: { kind: 'product', id: 'sax' }, cash: 30000, fame: 500 },
   { text: 'Raise 12 instruments to Custom', hint: 'Tap a shelf, open Upgrades, then look under Quality.', test: { kind: 'grade', grade: 3, n: 12 }, cash: 50000, fame: 800 },
   ],
 };

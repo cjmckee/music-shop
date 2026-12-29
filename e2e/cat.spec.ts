@@ -3,7 +3,7 @@ import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { formBand } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
-import { expect, press, saved, start, tapStreet, test } from './play.ts';
+import { expect, press, saved, start, tapStreet, test, named } from './play.ts';
 import type { Page } from '@playwright/test';
 
 // The cat: the opening, every tip once and at its own moment, and help with the goal in the bar.
@@ -88,6 +88,15 @@ test('the first dig and the goals page', async ({ page }) => {
   await page.locator('[data-cell="0"]').click(); if (await page.locator('.junk .hit').count()) return;
   await says(page, 'dig'); await page.locator('[data-cell="24"]').click(); await expect(cat(page)).toHaveCount(0);
 });
+test('the first find: what it is, and it has to go somewhere', async ({ page }) => {
+  await start(page, s => { garage(s, 3); only(s, 'find'); s.finds.market = 'shoebox'; s.finds.paid = true; s.band!.goal = 99; }); await press(page, 'Flea market'); await page.getByRole('button', { name: 'Dig', exact: true }).click();
+  while (!await page.locator('.junk .hit').count()) await page.locator('[data-cell]:enabled').first().click({ timeout: 3000 });
+  await expect(page.getByRole('heading', { name: 'Found it!' })).toBeVisible(); await says(page, 'find');
+  // neither a tap beside it nor Escape gets around the choice
+  const book = page.getByRole('button', { name: 'Into the Book' }); await expect(book).toBeDisabled(); await page.keyboard.press('Escape'); await page.touchscreen.tap(180, 62); await expect(book).toBeVisible(); expect(await sheet(page).evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pick-${page.viewportSize()!.width}.png` });
+  await page.locator('[data-place=band]').click(); await expect(book).toBeEnabled(); await book.click(); await page.locator('[data-find]').click(); await expect(cat(page)).toHaveCount(0); await page.keyboard.press('Escape'); await expect(sheet(page)).toHaveCount(0);
+});
 test('notes on the goals page', async ({ page }) => { await start(page, s => { garage(s, 3); only(s, 'board'); s.board.notes[0] = { kind: 'sell', of: 'ukulele', have: 3 }; }); await tab(page, 'Book'); await says(page, 'board'); });
 
 test('the cat on the counter and in the bar gives the hint, and says so when there is nothing left', async ({ page }) => {
@@ -96,7 +105,7 @@ test('the cat on the counter and in the bar gives the hint, and says so when the
 test('with every goal done, the cat has nothing to add', async ({ page }) => { await start(page, s => { s.goal.index = 999; }); await expect(page.locator('#goal')).toHaveCount(0); await tapStreet(page, 145, 20); await expect(page.locator('#toast.on')).toContainText('I will think of something'); });
 
 test('what fame brings: only the next shop has a name, and the band is a rumor', async ({ page }) => {
-  await start(page); await page.getByRole('button', { name: /Fame level 1/ }).click(); await expect(sheet(page).locator('.opens h3')).toHaveText(['The Percussion shop', 'Something in the garage', 'Another shop', 'Another shop']); await expect(sheet(page).locator('.renown')).toHaveText('0 of 40');
+  await start(page); await page.getByRole('button', { name: /Fame level 1/ }).click(); await expect(sheet(page).locator('.opens h3')).toHaveText([named('Percussion'), 'Something in the garage', 'Another shop', 'Another shop']); await expect(sheet(page).locator('.renown')).toHaveText('0 of 40');
   expect(await sheet(page).evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
 });
 test('the meter at a venue, a full stage in the list of Sound, and the album that is filling up', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { PRODUCTS } from '../src/content/departments.ts';
 import { newDept, SAVE_VERSION } from '../src/sim/state.ts';
-import { expect, meetCat, press, saved, start, tapStreet, test } from './play.ts';
+import { expect, meetCat, press, saved, start, tapStreet, test, named } from './play.ts';
 
 test('a new player makes a sale within 30 seconds, then orders and unpacks', async ({ page }) => {
   await start(page);
@@ -122,9 +122,9 @@ test('unlock, upgrade and build Percussion', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page, 'Build next shop');
   await page.getByRole('button', { name: /^Build it/ }).click();
-  await expect(page.locator('#toast')).toContainText('Percussion is open', { timeout: 8000 });
+  await expect(page.locator('#toast')).toContainText(named('Percussion') + ' is open', { timeout: 8000 });
   await tapStreet(page, 32, 12);
-  await expect(page.getByRole('heading', { name: 'Percussion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: named('Percussion') })).toBeVisible();
   const s = await saved(page);
   expect([s.depts.length, s.depts[0]!.shelves[1]!.open, s.depts[0]!.upgrades.van, s.depts[0]!.shelves[0]!.grade]).toEqual([2, true, 1, 1]);
 });

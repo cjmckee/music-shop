@@ -32,7 +32,7 @@ const LOOK = 4; // the robot acts every few seconds, like a relaxed person
 function nextUnlock(s: State): { cost: number; buy: () => boolean; name: string } | null {
   const list = s.depts.flatMap((d, i) => d.shelves.flatMap((sh, j) => !sh.open && d.shelves[j - 1]!.open ? [{ cost: deptDef(d).products[j]!.unlock, buy: () => unlock(s, i, j), name: deptDef(d).products[j]!.name }] : []));
   const nd = nextDepartment(s);
-  if (nd && fameLevel(s.fame) >= nd.level) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.name });
+  if (nd && fameLevel(s.fame) >= nd.level) list.push({ cost: nd.cost, buy: () => openDepartment(s), name: nd.kind });
   return list.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }
 
@@ -143,7 +143,7 @@ export function play(bot: Bot, maxHours: number, luck = 1, until = 'Shops comple
     if (!bot.shopOnly && runBand(s, rnd, bot.helps, n => mark(n, t), seconds => { let at = t + seconds; while (!bot.online(at)) at += 60; return at - t; })) { longest = Math.max(longest, played - gap); gap = played; }
     if (s.band && market(s, rnd, nextUnlock(s)?.cost ?? Infinity, n => mark(n, t))) { longest = Math.max(longest, played - gap); gap = played; }
     for (const l of [6, 7, 8]) if (s.fame >= FAME_LEVELS[l - 1]!) mark('Fame level ' + l, t);
-    const lot = nextDepartment(s); if (lot && fameLevel(s.fame) >= lot.level) mark(lot.name + ' level', t);
+    const lot = nextDepartment(s); if (lot && fameLevel(s.fame) >= lot.level) mark(lot.kind + ' level', t);
     const next = nextUnlock(s);
     if (next && s.cash >= next.cost * 1.1 && next.buy()) mark(next.name, t);
     const ups = s.depts.flatMap((d, i) => [

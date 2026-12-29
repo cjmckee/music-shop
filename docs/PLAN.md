@@ -160,7 +160,18 @@ Songs are stored as note data from the start, so custom song playback can be add
 
 ## Opening economy
 
-The live numbers are in `src/content/`. Run `npm run balance` after changing any.
+| Shop | Its name on the street |
+|---|---|
+| Strings | Highly Strung |
+| Percussion | Bang for Your Buck |
+| Brass | Tuba or Not Tuba |
+| Woodwind | Reed It and Weep |
+| Keys | The Lost Keys |
+| Electronic | Plug and Pray |
+| Folk | Strange Folk |
+| Orchestra | Fiddlesticks |
+
+These docs keep the plain names, which are shorter. The live numbers are in `src/content/`. Run `npm run balance` after changing any.
 
 | Department (cost) | Product | Buy | Sell | Batch | Delivery | One sells every | Unlock |
 |---|---|---|---|---|---|---|---|
@@ -306,6 +317,8 @@ Chosen from four looks, still playable side by side in `docs/mockup/looks.html`.
 - **Pixel font for headings and numbers only**, and it must have clear digits. The first one we tried made 5 look like 8.
 - **The opening must always leave the player able to restock.** Starting cash was raised from $60 to $100, the price of the first ukulele order.
 - **Nothing may block a crate.** Customers wait in the gaps between shelves, and a crate wins any overlapping tap.
+
+- **Shops have silly names, and those names have a color of their own:** blue, or light blue on a dark background. They are in `src/content/names.ts`, and `Words` in `src/ui/bits.tsx` colors them in any text. Use it for every text that can name a shop.
 
 ## Settled questions
 

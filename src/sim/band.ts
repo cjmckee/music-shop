@@ -228,6 +228,16 @@ export function choices(s: State, id: string, held: string | null = null): { pro
 /** They play what they had before the find again. */
 export function putBack(m: BandMember): void { Object.assign(m, m.spare); delete m.spare; }
 
+/** Swaps what they hold for something from the shelf. */
+function fromShelf(s: State, m: BandMember, product: string, grade: number): void { const old = shelfOf(s, m.id, (m.spare ?? m).product); shelfOf(s, m.id, product)!.stock--; if (old) old.stock++; delete m.spare; m.product = product; m.grade = grade; }
+
+/** What they play once their find goes to the window: a regular one of the same instrument, so the genre stays. With none in stock, whatever they had before the find. */
+export function regular(s: State, m: BandMember): { product: string; grade: number } {
+  const had = m.spare ?? m, sh = shelfOf(s, m.id, m.product);
+  return had.product != m.product && sh?.open && sh.stock ? { product: m.product, grade: sh.grade } : { product: had.product, grade: had.grade };
+}
+export function playRegular(s: State, m: BandMember): void { const { product, grade } = regular(s, m); m.spare?.product == product ? putBack(m) : fromShelf(s, m, product, grade); }
+
 /** Takes one from the shelf, and the old one goes back in its place. A find is never on a shelf: whoever takes one keeps their own for later. */
 export function give(s: State, id: string, product: string, grade: number, held: string | null = null): boolean {
   const b = s.band, m = find(b, id), c = choices(s, id, held).find(c => c.product == product && c.grade == grade);
@@ -235,7 +245,7 @@ export function give(s: State, id: string, product: string, grade: number, held:
   const before = memberSound(m);
   if (grade == FOUND) { m.spare ??= { product: m.product, grade: m.grade }; s.finds.windows = s.finds.windows.filter(p => p != product); m.product = product; m.grade = grade; }
   else if (m.spare?.product == product && m.spare.grade == grade) putBack(m);
-  else { const old = shelfOf(s, id, (m.spare ?? m).product); shelfOf(s, id, product)!.stock--; if (old) old.stock++; delete m.spare; m.product = product; m.grade = grade; }
+  else fromShelf(s, m, product, grade);
   if (memberSound(m) > before) b.stats.gifts++;
   return true;
 }
