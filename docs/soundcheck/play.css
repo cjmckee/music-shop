@@ -17,7 +17,7 @@ u em{font:400 18px/1 var(--px);color:#7ff0b0}u em.less{color:#ff9c8a}
 .spot{position:relative;display:grid;place-items:center;height:50px;border-radius:9px;touch-action:none;width:100%}
 .empty{border:2px dashed #a99cd0}
 /* where the thing in hand can go: an empty place, somebody to trade rows with, or a twin to join */
-.carry .empty,.people .who:not(.held):not(.lifted){border:2px solid #7ff0b0;background:#2f8f63;box-shadow:inset 0 0 0 2px #2b214033}.carry .spare .empty{border-color:var(--go);background:#a9efc6}
+.carry .rack .empty,.people .who:not(.held):not(.lifted){border:2px solid #7ff0b0;background:#2f8f63;box-shadow:inset 0 0 0 2px #2b214033}.down .spare .empty{border:2px solid var(--go);background:#a9efc6}
 .style{display:flex;align-items:center;gap:6px;color:#fff;font:400 20px/1 var(--px);padding-left:9px}
 .spot b{position:absolute;left:calc(50% + 6px);bottom:-3px;font:400 23px/1 var(--px);color:#7ff0b0;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),1px 1px var(--ink)}.spot b.none{color:#ff9c8a}
 .lv{position:absolute;left:calc(50% - 26px);top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);border:2px solid var(--line);font:400 16px/14px var(--px);color:var(--ink);text-align:center}
