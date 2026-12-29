@@ -42,7 +42,7 @@ export const KINDS: Record<string, Kind> = {
   jukebox: { name: 'Jukebox', sort: 'person', from: 17, says: '+3 for somebody in the genre, or nothing', adds: a => a.p.genre ? 3 : 0 },
 };
 
-/** Joining two of the same makes one that does the work of both, so it never costs anything and frees a place. */
+/** Joining two of the same makes one that does the work of both, and frees a place. */
 export const times = (level: number) => 2 ** (level - 1);
 
 /** What every box adds, what other rows do to a row, and what every row and the whole board come to. */

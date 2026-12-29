@@ -47,7 +47,7 @@
 
 ## Joining, and running out of space
 
-- **Two boxes with the same sign join into one that works twice.** Two of those work four times. The sign says *x2* or *x4*. Joining never costs any Sound that a good place cannot bring back, it frees a place, and it cannot be undone.
+- **Two boxes with the same sign join into one that works twice.** Two of those work four times. The sign says *x2* or *x4*. Put in the better of the two places, it adds at least as much as both did, unless other boxes were counting them (*Power strip*, *Big finish*). It frees a place and cannot be undone.
 - *Fuzz* takes twice as much from its neighbors too.
 - **Six spares fit on the shelf.** They add nothing there, and trade places with the board at any time.
 - **A new box goes straight into the hand,** so everything it can do is green at once, with *Join* on its twin. Tapping anything else leaves it on the shelf.
