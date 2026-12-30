@@ -14,6 +14,7 @@ import { DigSheet, FindSheet, MarketSheet } from './finds.tsx';
 import { STAFF } from '../content/staff.ts';
 import { nextDepartment } from '../sim/actions.ts';
 import { isAway, nextSpot, onStage } from '../sim/band.ts';
+import { passes, shelfFull } from '../sim/soundcheck.ts';
 import { staffOffered } from '../sim/staff.ts';
 import { bandGoal } from '../sim/goals.ts';
 import { ROUTE } from '../content/tours.ts';
@@ -21,12 +22,13 @@ import { kioskOpen } from '../sim/rules.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
 import { deptDef, fameLevel } from '../sim/state.ts';
 import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } from '../store.ts';
-import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SoundSheet, SpotSheet, SwapSheet } from './band.tsx';
+import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Gets, Pic, Words } from './bits.tsx';
 import { clock, hours, money } from './format.ts';
 import { CardSheet, LevelsSheet, PlaySheet, TourSheet } from './tours.tsx';
 import { CatSays } from './cat.tsx';
 import { FameSheet } from './fame.tsx';
+import { OfferSheet, SoundSheet } from './soundcheck.tsx';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
 import { BringSheet, HomeSheet, UpdateButton } from './home.tsx';
@@ -56,7 +58,7 @@ function GoalBar() {
 }
 
 /** Something about the band is ready to be collected. */
-const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing, b.tour].some(t => t?.left == 0) || !!bandGoal(state)?.done); };
+const bandCalls = () => { const b = state.band; return !!b && ([b.show, b.writing, b.tour].some(t => t?.left == 0) || passes(state) > 0 && !shelfFull(b) || !!bandGoal(state)?.done); };
 const Tabs = () => <nav id="tabs" aria-label="Places">{([['shop', 'Shop', 'crate'], ['band', 'Band', 'note'], ...(hasBook() ? [['book', 'Book', 'album']] as const : [])] as const).map(([id, name, icon]) => { const dot = ui.tab != id && (id == 'band' ? bandCalls() : id == 'book' ? bookCalls() : marketCalls(state) || !!state.band?.mail.length);
   return <button key={id} class={ui.tab == id ? 'on' : ''} aria-current={ui.tab == id ? 'page' : undefined} onClick={() => { sfx.tap(); show(id); }}><Pic id={icon} size={26} />{name}{dot && <i role="img" aria-label=" is ready" />}</button>; })}</nav>;
 
@@ -73,7 +75,7 @@ function Content({ s }: { s: Sheet }) {
     case 'tour': return <TourSheet result={s.result} />;
     case 'card': return <CardSheet at={s.at} fresh={s.fresh} />;
     case 'levels': return <LevelsSheet from={s.from} to={s.to} />;
-    case 'member': return <MemberSheet id={s.id} />;
+    case 'member': return <MemberSheet id={s.id} back={s.back} />;
     case 'swap': return <SwapSheet id={s.id} />;
     case 'joined': return <JoinedSheet id={s.id} />;
     case 'sofa': return <SofaSheet />;
@@ -93,6 +95,7 @@ function Content({ s }: { s: Sheet }) {
     case 'away': return <AwaySheet report={s.report} />;
     case 'fame': return <FameSheet />;
     case 'sound': return <SoundSheet />;
+    case 'offer': return <OfferSheet />;
     case 'filling': return <FillingSheet />;
     case 'settings': return <SettingsSheet />;
     case 'home': return <HomeSheet />;
@@ -109,7 +112,7 @@ function SheetFrame({ s }: { s: Sheet }) {
     const key = (e: KeyboardEvent) => {
       // whatever the cat says lies on top of this, and has keys of its own
       if (tipNow()) return;
-      if (e.key == 'Escape') return jam ? game.finishSong(0) : mustPlace(s) ? undefined : open(null); if (e.key != 'Tab' || !box.current) return;
+      if (e.key == 'Escape') return jam ? game.finishSong(0) : mustPlace(s) ? undefined : ui.hold || ui.giving ? game.letGo() : open(s.kind == 'offer' || s.kind == 'member' && s.back ? { kind: 'sound' } : null); if (e.key != 'Tab' || !box.current) return;
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
@@ -138,7 +141,7 @@ function Game() {
   if (s != lastSheet) { lastSheet = s; sheetKey++; }
   useEffect(() => {
     game.start(new Scene(street.current!, state.stats.helped + state.stats.missed == 0, state.depts.length, fameLevel(state.fame), { dept: dept => open({ kind: 'dept', dept }), staff: dept => { sfx.tap(); open({ kind: 'dept', dept, tab: 'staff' }); }, unpack: (d, i, x, y) => game.unpack(d, i, x, y), serve: a => game.serve(a), build: () => game.tapLot(), cat: () => game.tapCat(), garage: () => game.tapGarage(), kiosk: () => { sfx.tap(); open({ kind: 'kiosk' }); }, market: () => game.tapMarket(), mail: () => game.openMail() }),
-      new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), box: () => game.tapBox(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
+      new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), crates: () => game.tapCrates(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
     if (bringShop()) open({ kind: 'bring' });
     keepSave();
   }, []);
@@ -146,7 +149,7 @@ function Game() {
     <div id="scene"><canvas id="street" class={band || book ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
       {!band && !book && <Pills />}
       {book ? <BookPanel /> : band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.tour && (!state.band!.show || !m.stage)).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
-        {!isAway(state.band!) && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => game.tapBox()}>Boxes</button>}<button onClick={() => open({ kind: 'gear' })}>Amps and posters</button></nav>
+        {!isAway(state.band!) && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => game.tapCrates()}>Crates</button>}<button onClick={() => open({ kind: 'gear' })}>Amps and posters</button></nav>
         : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{!!state.band?.mail.length && <button onClick={() => game.openMail()}>Mailbox</button>}{kioskOpen(state) && <button onClick={() => open({ kind: 'kiosk' })}>Kiosk</button>}{inTown(state) && <button onClick={() => game.tapMarket()}>Flea market</button>}{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>
     {band && <BandPanel />}
     <GoalBar />

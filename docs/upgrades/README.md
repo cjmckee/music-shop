@@ -54,7 +54,7 @@ Bought once in the garage. It works on every show, at every venue, and never on 
 | Upgrade | When it works | What it does | Example |
 |---|---|---|---|
 | Tour bus | You send them to a show | 6% less time per level, up to 30% | The music club takes 21 minutes, not 30, so more shows fit in a day |
-| Amps | You send them to a show | +2 Sound per level, up to +10. More Sound means more stars, and stars pay more cash and fame | At the corner bar, Sound 43 gets 3 stars. With 4 levels it is 51, which gets 4 |
+| Amps (now they [open places for boxes](../soundcheck/README.md) instead) | You send them to a show | +2 Sound per level, up to +10. More Sound means more stars, and stars pay more cash and fame | At the corner bar, Sound 43 gets 3 stars. With 4 levels it is 51, which gets 4 |
 | Posters | You collect a show | +10% of that show's fame per level, up to +50% | 3 stars at the corner bar gives 3,600 fame, not 2,400, before charm |
 
 ### Where fame comes from

@@ -10,14 +10,14 @@ import { timeOfDay, type Hit } from './street.ts';
 /** Room for each person on the sofa, and its whole width. It stands behind the stage, so heads stay in view. */
 const SEATS = 6, SEAT = 16, SOFA_W = SEATS * SEAT + 8;
 
-export interface GarageTaps { member(id: string): void; spot(): void; box(): void; /** Too many people on the sofa to tap just one. */ sofa(): void; /** The amps, the posters or the window. */ gear(): void }
+export interface GarageTaps { member(id: string): void; spot(): void; crates(): void; /** Too many people on the sofa to tap just one. */ sofa(): void; /** The amps, the posters or the window. */ gear(): void }
 
 /** Paper and picture. */
 const POSTERS: [string, string][] = [['#ff8fb8', 'ukulele'], ['#8fe0a0', 'bongos'], ['#7dd3f8', 'tuba'], ['#cbb8ff', 'cat'], ['#ffe08a', 'star']];
 
 const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
 
-/** The inside of the garage, at the top of the Band tab: the stage on a rug, the sofa, and boxes on the spots not opened yet. */
+/** The inside of the garage, at the top of the Band tab: the stage on a rug, the sofa, and crates on the spots not opened yet. */
 export class Garage {
   private hits: Hit[] = []; private calm = matchMedia('(prefers-reduced-motion: reduce)');
   constructor(private canvas: HTMLCanvasElement, private taps: GarageTaps) {
@@ -26,9 +26,9 @@ export class Garage {
       this.hits.findLast(h => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3])?.[4](e.clientX, e.clientY);
     });
   }
-  private scale = 2; private box: [number, number, number, number] | null = null;
-  /** Where the first boxes are on the page. Null when there are none. */
-  firstBox(): DOMRect | null { if (!this.box) return null; const [x, y, w, h] = this.box, r = this.canvas.getBoundingClientRect(), k = this.canvas.clientWidth / Math.max(1, this.canvas.width) * this.scale; return new DOMRect(r.left + x * k, r.top + y * k, w * k, h * k); }
+  private scale = 2; private crate: [number, number, number, number] | null = null;
+  /** Where the first crates are on the page. Null when there are none. */
+  firstCrate(): DOMRect | null { if (!this.crate) return null; const [x, y, w, h] = this.crate, r = this.canvas.getBoundingClientRect(), k = this.canvas.clientWidth / Math.max(1, this.canvas.width) * this.scale; return new DOMRect(r.left + x * k, r.top + y * k, w * k, h * k); }
 
   draw(s: State) {
     const b = s.band, c = this.canvas; if (!b) return;
@@ -37,7 +37,7 @@ export class Garage {
     const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const E = (cx: number, cy: number, rx: number, ry: number, col: string) => { for (let y = -ry; y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(cx - v, cy + y, v * 2, 1, col); } };
     const T = (t: string, x: number, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
-    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = []; this.box = null;
+    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = []; this.crate = null;
     const floor = h - 32, away = isAway(b), sky = SKY[timeOfDay(new Date().getHours())];
     R(0, 0, w, floor, '#6b4a8f'); for (let y = 8; y < floor; y += 9) R(0, y, w, 1, '#5c3e7d'); R(0, floor - 3, w, 3, '#47305f'); R(0, floor, w, h - floor, '#8a5a3c'); for (let x = 0; x < w; x += 18) R(x, floor, 1, h - floor, '#754a30'); R(0, floor, w, 1, '#a87350');
     // string lights, posters, a window and amps
@@ -72,7 +72,7 @@ export class Garage {
     for (let i = 0; i < MAX_SPOTS; i++) {
       const x = Math.round(left + gap * (i + .5)), y = h - 10 + (i % 2 ? -2 : 1), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
       if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i > (MAX_SPOTS - 1) / 2, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
-      else if (i >= b.spots) { this.box ??= [x - 10, y - 21, 20, 24]; R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.box()); }
+      else if (i >= b.spots) { this.crate ??= [x - 10, y - 21, 20, 24]; R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.crates()); }
       else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); T('+', x, y - 9, 20, '#fff'); hit(() => this.taps.spot()); }
     }
     // a song in the making

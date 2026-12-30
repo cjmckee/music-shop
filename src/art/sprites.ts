@@ -1,3 +1,4 @@
+import { PICS } from './boxes.ts';
 import { GOLD, GOLD_DARK, GOLD_LIGHT, INK, NIGHT, NIGHT_DARK, PEARL, PEARL_DARK, sprite, type Pen } from './draw.ts';
 import { SIGNED } from '../content/grades.ts';
 import { FOUND } from '../content/finds.ts';
@@ -69,7 +70,7 @@ const ART = {
   /** Concert hall: a gold dome over red curtains. */
   concert: (p: Pen) => { p.e(12, 9, 8, 6, GOLD); p.e(9.5, 7, 2, 2, '#fff0a8'); p.r(11, 1, 2, 3, GOLD); p.r(2, 9, 20, 13, '#fff1d0'); p.r(1, 9, 22, 2, '#d99a1f'); p.r(6, 12, 12, 9, '#7a1f35'); p.r(6, 12, 3, 9, '#e8344e'); p.r(15, 12, 3, 9, '#e8344e'); p.r(6, 12, 12, 2, '#e8344e'); p.r(9, 19, 6, 2, '#ffe08a'); for (const x of [3, 19]) p.r(x, 12, 2, 9, '#d9c08a'); p.r(1, 21, 22, 1, '#b8b2cc'); },
 } as const;
-const LATER: Record<string, (p: Pen) => void> = Object.assign({}, MARKET_ART, TOUR_ART, ...Object.values(SHOP_ART).map(a => a.sprites));
+const LATER: Record<string, (p: Pen) => void> = Object.assign({}, PICS, MARKET_ART, TOUR_ART, ...Object.values(SHOP_ART).map(a => a.sprites));
 export const hasArt = (id: string) => id in ART || id in LATER;
 
 export type SpriteId = keyof typeof ART;

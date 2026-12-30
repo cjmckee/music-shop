@@ -5,7 +5,7 @@ export interface Tip {
   text: string;
   /** What the player says back, on the button. */
   reply: string;
-  /** What it is about, lit up on the screen: a CSS selector, or the first boxes in the garage. */
+  /** What it is about, lit up on the screen: a CSS selector, or the first crates in the garage. */
   at?: string;
 }
 
@@ -15,7 +15,7 @@ export const OPENING: Tip[] = [
   { text: 'Sell instruments and get famous. Fame opens more shops, and one day the garage. I hear music in there at night.', reply: 'Open the shop' },
 ];
 
-export const BOXES = 'boxes';
+export const CRATES = 'crates';
 /** Saves remember these ids. When each one is told is in tipNow in src/game.ts. */
 export const TIPS = {
   /** On the Band tab, after the first show. */
@@ -28,8 +28,14 @@ export const TIPS = {
   queue: { text: 'The dashed song is next to go. Oldest first, even a hit. I am older than all of them, and yet I stay.', reply: 'Of course you do', at: '.set .out' },
   /** The first star a song loses. */
   tired: { text: 'Songs get tired after a few shows. So do I. Write a new one.', reply: 'Sleep well', at: '.tired' },
+  /** The first pass, on the Band tab. */
+  pass: { text: 'A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty.', reply: 'One box, please', at: '.band .tag' },
+  /** The first time two boxes at the sound check can be joined, most often with the second one in hand. */
+  join: { text: 'You have two of these! Put one on the other and it gets better. Level 3 is the best there is, not counting me.', reply: 'Join them', at: '#sheet .pair' },
+  /** With two boxes on the board and nothing in hand. */
+  move: { text: 'Nothing is glued down. Move a box and watch its number. I do this with glasses.', reply: 'Let me try', at: '#sheet .rack' },
   /** The first musician the stage has no room for. */
-  sofa: { text: 'Somebody is on my sofa. Move a box and they fit on the stage.', reply: 'Sorry about your sofa', at: BOXES },
+  sofa: { text: 'Somebody is on my sofa. Move a crate and they fit on the stage.', reply: 'Sorry about your sofa', at: CRATES },
   /** At the flea market, once the first thing has been lifted. */
   dig: { text: 'Less dust means you are close. Do not try this at home. You would never stop.', reply: 'Keep digging', at: '.junk button:disabled' },
   /** The first find, until one has a place. The player has to pick one of the two. */

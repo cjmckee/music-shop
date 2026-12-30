@@ -10,12 +10,12 @@ it.each(BOTS)('$name', bot => {
   expect(m['Band arrives']!.played).toBeGreaterThan(20); expect(m['Band arrives']!.played).toBeLessThan(60);
 }, 30_000);
 
-// The pace in docs/SHOPS.md, in minutes played.
+// The pace in docs/soundcheck/README.md, in minutes played.
 const MARKS = ['Fame level 6', 'Fame level 8', 'Backyard party', 'Coffee shop', 'Brass', 'Corner bar', 'Music club', 'Woodwind', 'Saxophone', 'Keys'];
 it.each([
-  ['Plays constantly, helps customers', 30, 53, 33, 54, 65, 92, 149, 126, 156, 196],
-  ['Plays constantly, never helps', 54, 80, 50, 89, 105, 129, 223, 194, 233, 289],
-  ['10 min, then 3 min every 45 min', 28, 40, 28, 40, 45, 58, 70, 58, 70, 76],
+  ['Plays constantly, helps customers', 33, 59, 36, 79, 67, 141, 188, 127, 157, 198],
+  ['Plays constantly, never helps', 58, 94, 67, 114, 102, 177, 261, 185, 220, 282],
+  ['10 min, then 3 min every 45 min', 25, 43, 28, 49, 46, 70, 88, 64, 70, 82],
 ] as [string, ...number[]][])('%s: matches the plan within 20%%', (name, ...plan) => {
   const m = typical(BOTS.find(b => b.name == name)!, 120, 9, 'Keys');
   plan.forEach((minutes, i) => { const mark = MARKS[i]!; expect(m[mark]!.played / minutes, mark).toBeGreaterThan(.8); expect(m[mark]!.played / minutes, mark).toBeLessThan(1.2); });

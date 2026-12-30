@@ -3,7 +3,7 @@ import {
 } from '../content/band.ts';
 import { ALBUM_FAME, ALBUM_SONGS, ALBUMS, LEFTOVERS } from '../content/albums.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
-import { AMP_SOUND, BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, RHYME_CHANCE, type GearId } from '../content/extras.ts';
+import { BUS_TIME, GEAR, GEAR_GROWTH, NO_GEAR, POSTER_FAME, RHYME_CHANCE, type GearId } from '../content/extras.ts';
 import { BAND_LEVEL } from '../content/fame.ts';
 import { FIND, FOUND, RARITY, type Table } from '../content/finds.ts';
 import { GENRE, GENRES, genrePay, type Genre } from '../content/genres.ts';
@@ -15,6 +15,7 @@ import { tell } from './board.ts';
 import { flyer, inTown } from './finds.ts';
 import { extraCost } from './rules.ts';
 import { arrive, welcome } from './roster.ts';
+import { heardCells, newCheck, work } from './soundcheck.ts';
 import { fameLevel, type BandMember, type BandState, type Song, type State } from './state.ts';
 
 // The band. Like the shop's actions, everything here returns whether it happened and changes nothing when it did not.
@@ -30,7 +31,7 @@ export function formBand(s: State, typed: string): boolean {
   if (!bandWaiting(s) || !name) return false;
   s.band = {
     name, members: FOUNDERS.map(id => arrive(id, true)), spots: FIRST_SPOTS, slots: 1, venues: 1, songs: [{ name: FIRST_SONG, stars: 1, plays: 0 }], kept: [], genres: [],
-    show: null, writing: null, tour: null, cards: noCards(), mail: [], gear: { ...NO_GEAR }, rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0, tours: 0, finale: 0 },
+    show: null, writing: null, tour: null, cards: noCards(), mail: [], gear: { ...NO_GEAR }, check: newCheck(), rush: null, goal: 0, stats: { shows: 0, songs: 0, gifts: 0, hits: 0, tours: 0, finale: 0 },
   };
   welcome(s); s.cash += NOISE_GOAL.cash; s.fame += NOISE_GOAL.fame;
   return true;
@@ -50,22 +51,25 @@ export const starsNow = (x: Song) => Math.max(1, x.stars - Math.min(MAX_WEAR, Ma
 const shopOf = (id: string) => DEPARTMENTS.findIndex(d => d.products.some(p => p.id == MEMBERS[id]!.plays));
 export const canPlay = (id: string, product: string) => DEPARTMENTS[shopOf(id)]!.products.some(p => p.id == product);
 
-/** What one person adds, before the setlist and quirks. A find counts by how rare it is. */
+/** What one person brings, before the setlist, quirks and boxes. A find counts by how rare it is. */
 export const memberSound = (m: BandMember) => m.skill + (m.grade == FOUND ? RARITY[FIND[m.product]!.rarity].sound : m.grade) + (m.product == MEMBERS[m.id]!.plays ? 1 : 0);
 
-export function sound(b: BandState, crowd = 0): number {
-  const on = onStage(b);
-  const quirks = on.reduce((n, m) => { const q = MEMBERS[m.id]!.quirk; return n + (crowd > BIG_CROWD ? q.crowd ?? 0 : 0) + (q.each ?? 0) * on.length; }, 0);
-  const stars = b.songs.reduce((n, x) => n + starsNow(x), 0);
-  // whole numbers until the end, so rounding down is exact
-  return AMP_SOUND * b.gear.amps + Math.floor((on.reduce((n, m) => n + memberSound(m), 0) + quirks) * (100 + SONG_SOUND * stars) / 100);
-}
+/** All the stars in the setlist. */
+export const setlistStars = (b: BandState) => b.songs.reduce((n, x) => n + starsNow(x), 0);
 
-/** What Sound is made of, without a crowd. All of it together is sound(b). */
-export function soundParts(b: BandState): { people: { m: BandMember; adds: number }[]; /** Stars in the setlist. */ stars: number; setlist: number; amps: number } {
-  const on = onStage(b), people = on.map(m => ({ m, adds: memberSound(m) + (MEMBERS[m.id]!.quirk.each ?? 0) * on.length })), amps = AMP_SOUND * b.gear.amps;
-  return { people, stars: b.songs.reduce((n, x) => n + starsNow(x), 0), setlist: sound(b) - amps - people.reduce((n, p) => n + p.adds, 0), amps };
+/** The sound check with everybody who is on stage. Each of them starts their row with what they bring, and the setlist makes that more. The boxes come on top. */
+export function soundcheck(b: BandState, crowd = 0) {
+  const on = onStage(b), each = on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.each ?? 0), 0), louder = 100 + SONG_SOUND * setlistStars(b), genre = playing(b)?.plays ?? [];
+  // rounded down on the way, from the sum so far, so that together they are exactly the whole band rounded down
+  let sum = 0, told = 0;
+  const people = on.map(m => {
+    const { charm, quirk } = MEMBERS[m.id]!, shop = DEPARTMENTS[shopOf(m.id)]!; sum += memberSound(m) + each + (crowd > BIG_CROWD ? quirk.crowd ?? 0 : 0);
+    const start = Math.floor(sum * louder / 100) - told; told += start;
+    return { m, start, shop: shop.id, cheap: shop.products[0]!.id == m.product, dear: shop.products.at(-1)!.id == m.product, charm, genre: genre.includes(m.product) };
+  }), cells = heardCells(b, people.length);
+  return { people, cells, ...work(people, cells) };
 }
+export const sound = (b: BandState, crowd = 0) => soundcheck(b, crowd).total;
 
 export const starsAt = (b: BandState, v: Venue) => { const n = sound(b, v.crowd); return v.sound.filter(need => n >= need).length; };
 
@@ -287,6 +291,12 @@ export function partFor(s: State, product: string, held: string | null = null): 
   return grades.length ? { id: m.id, product, grade: Math.max(...grades) } : null;
 }
 
+/** In which rows these people would stand. Whoever is on stage already stays there, and the others take the places of those who leave. */
+export function inRows(b: BandState, parts: Part[]): Part[] {
+  const fresh = parts.filter(p => !find(b, p.id)!.stage), rows = onStage(b).flatMap(m => parts.find(p => p.id == m.id) ?? fresh.shift() ?? []);
+  return [...rows, ...fresh];
+}
+
 /**
  * The strongest stage that plays this genre, or the strongest of all without one. Null when somebody, something or a spot is missing.
  * Nobody joins who would turn it into another genre, so the player gets what they asked for.
@@ -295,7 +305,7 @@ export function lineup(s: State, genre: Genre | null, held: string | null = null
   const b = s.band; if (!b) return null;
   const parts = (genre?.plays ?? []).flatMap(p => partFor(s, p, held) ?? []), crowd = VENUES[b.venues - 1]!.crowd;
   if (parts.length < (genre?.plays.length ?? 0) || parts.length > b.spots) return null;
-  const as = (ps: Part[]): BandState => ({ ...b, members: ps.map(p => ({ ...find(b, p.id)!, ...p, stage: true })) });
+  const as = (ps: Part[]): BandState => ({ ...b, members: inRows(b, ps).map(p => ({ ...find(b, p.id)!, ...p, stage: true })) });
   while (parts.length < b.spots) {
     const more = b.members.filter(m => !parts.some(p => p.id == m.id)).flatMap(m => [m.product, ...choices(s, m.id, held).map(c => c.product)].flatMap(p => partFor(s, p, held) ?? []))
       .map(p => ({ p, band: as([...parts, p]) })).filter(x => !genre || playing(x.band) == genre).map(x => ({ p: x.p, sound: sound(x.band, crowd) })).sort((x, y) => y.sound - x.sound)[0];
@@ -308,7 +318,8 @@ export function lineup(s: State, genre: Genre | null, held: string | null = null
 export function arrange(s: State, parts: Part[] | null, held: string | null = null): boolean {
   const b = s.band; if (!canChange(b) || !parts?.length) return false;
   for (const p of parts) { const m = find(b, p.id)!; if (m.product != p.product || m.grade != p.grade) give(s, p.id, p.product, p.grade, held); }
-  for (const m of b.members) m.stage = parts.some(p => p.id == m.id);
+  const rows = inRows(b, parts).map(p => find(b, p.id)!), rest = b.members.filter(m => !rows.includes(m));
+  for (const m of b.members) m.stage = rows.includes(m); b.members = [...rows, ...rest];
   return true;
 }
 

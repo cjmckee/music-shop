@@ -1,10 +1,11 @@
+import type { Box, Cell } from '../content/boxes.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { NO_KIOSK, type GearId, type KioskId } from '../content/extras.ts';
 import { FAME_LEVELS } from '../content/fame.ts';
 import type { UpgradeId } from '../content/upgrades.ts';
 import { newBoard } from './board.ts';
 
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 export interface ShelfState {
   open: boolean;
@@ -58,6 +59,19 @@ export interface BoardState { notes: (Note | Gap)[]; request: Note | null; /** T
 /** stars: when it was new. plays: shows it has been played at, which wear it out. */
 export interface Song { name: string; stars: number; plays: number }
 
+/** The sound check: src/sim/soundcheck.ts. */
+export interface CheckState {
+  /** A row for every spot on stage there can be, and every place an amp can open. */
+  cells: Cell[][];
+  /** On the shelf. */
+  spare: Box[];
+  /** Passes that were spent, and passes from trading boxes in. */
+  drawn: number;
+  traded: number;
+  /** What the next pass brings, once somebody has looked. */
+  offer: string[] | null;
+}
+
 export interface BandState {
   name: string;
   /** In order: on the rug from left to right, or on the sofa. */
@@ -83,6 +97,8 @@ export interface BandState {
   mail: { route: string; card: number }[];
   /** Levels of what was bought for the garage. */
   gear: Record<GearId, number>;
+  /** The boxes between the band and the speakers. */
+  check: CheckState;
   /** What the last crowd wants to buy. */
   rush: { products: string[]; left: number } | null;
   /** Index into BAND_GOALS. */

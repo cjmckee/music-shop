@@ -1,5 +1,6 @@
 import { NEXT_REQUEST, REFILL, REQUESTS } from '../content/asks.ts';
 import { HIT, MAX_SKILL, MAX_SLOTS, MAX_SPOTS, MEMBERS, FIRST_SPOTS, isFavorite } from '../content/band.ts';
+import { KINDS, OFFER, SPARES, TOP, type Cell } from '../content/boxes.ts';
 import { TOLD } from '../content/cat.ts';
 import { DEPARTMENTS, PRODUCTS } from '../content/departments.ts';
 import { GEAR, KIOSK, type Extra } from '../content/extras.ts';
@@ -14,7 +15,8 @@ import { MAX_UPGRADE, MAX_VANS } from '../content/upgrades.ts';
 import { askOf, newBoard } from './board.ts';
 import { canPlay, cleanName } from './band.ts';
 import { welcome } from './roster.ts';
-import { fameLevel, newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type FindsState, type Note, type State } from './state.ts';
+import { newCheck, placesIn } from './soundcheck.ts';
+import { fameLevel, newGame, SAVE_VERSION, type BandMember, type BandState, type BoardState, type CheckState, type FindsState, type Note, type State } from './state.ts';
 
 // Rules for changing the save format: raise SAVE_VERSION and add a step here that turns
 // version n into n + 1. Never edit an old step. tests/save.test.ts keeps a save of every version.
@@ -82,6 +84,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   21: old => ({ ...old, v: 22, tips: list(old.finds?.owned).length && (list(old.finds.windows).length || list(old.band?.members).some(m => m?.grade == FOUND)) ? [...list(old.tips), 'find'] : old.tips }),
   // 23: the cat explains who finishes a song and what a sales rush is. Nothing did before, so everybody hears it
   22: old => ({ ...old, v: 23 }),
+  // 24: the sound check. Nobody has spent a pass, so there is one for every Fame Level so far, and an amp that added Sound now opens a place
+  23: old => ({ ...old, v: 24, band: old.band && { ...old.band, check: null } }),
 };
 /** What a player of version 20 has found out without the cat. */
 function heard(old: any): string[] {
@@ -108,6 +112,12 @@ const named = (v: unknown) => list(v).filter(x => typeof x?.name == 'string'), s
 const best = (product: string) => isFavorite(product) ? SIGNED : MAX_GRADE;
 const levels = <Id extends string>(all: Extra<Id>[], v: any) => Object.fromEntries(all.map(x => [x.id, whole(v?.[x.id], 0, x.levels)])) as Record<Id, number>;
 
+/** Boxes only where there is a place for them, and nothing on offer twice. */
+function parseCheck(c: any, open: (row: number) => number): CheckState {
+  const base = newCheck(), box = (x: any): Cell => typeof x?.k == 'string' && Object.hasOwn(KINDS, x.k) ? { k: x.k, level: whole(x.level, 1, TOP) } : null, offer = unique(c?.offer, KINDS);
+  return { cells: base.cells.map((r, i) => r.map((_, j) => j < open(i) ? box(c?.cells?.[i]?.[j]) : null)), spare: list(c?.spare).flatMap(x => box(x) ?? []).slice(0, SPARES), drawn: whole(c?.drawn), traded: whole(c?.traded), offer: offer.length == OFFER ? offer : null };
+}
+
 /** Every field is checked, and the stage is never too full. Null if nobody in it is known. */
 function parseBand(b: any, finds: FindsState): BandState | null {
   if (!b || typeof b != 'object') return null;
@@ -120,7 +130,7 @@ function parseBand(b: any, finds: FindsState): BandState | null {
   }
   if (!members.length) return null;
   if (!members.some(m => m.stage)) members[0]!.stage = true;
-  const rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue), route = venue ? undefined : ROUTES.find(r => r.id == b.tour?.route), names = (v: unknown) => list(v).filter(x => typeof x == 'string');
+  const gear = levels(GEAR, b.gear), rush = unique(b.rush?.products, PRODUCTS), venue = VENUES.find(v => v.id == b.show?.venue), route = venue ? undefined : ROUTES.find(r => r.id == b.tour?.route), names = (v: unknown) => list(v).filter(x => typeof x == 'string');
   const cards = Object.fromEntries(ROUTES.map(r => [r.id, whole(b.cards?.[r.id], 0, r.cards.length)])), mail = list(b.mail).filter((x, i, all) => typeof x?.route == 'string' && Object.hasOwn(ROUTE, x.route) && Number.isInteger(x.card) && x.card >= 0 && x.card < cards[x.route]! && all.findIndex(y => y?.route == x.route && y.card == x.card) == i).map(({ route, card }) => ({ route: route as string, card: card as number }));
   return {
     name: cleanName(String(b.name ?? '')) || 'The Band', members,
@@ -130,7 +140,7 @@ function parseBand(b: any, finds: FindsState): BandState | null {
     tour: route ? { ...timer(b.tour), route: route.id, cash: num(b.tour.cash), fame: num(b.tour.fame), songs: names(b.tour.songs), mailed: b.tour.mailed === true } : null,
     cards, mail,
     writing: b.writing ? timer(b.writing) : null,
-    genres: unique(b.genres, GENRE), gear: levels(GEAR, b.gear),
+    genres: unique(b.genres, GENRE), gear, check: parseCheck(b.check, row => placesIn({ spots, gear }, row)),
     rush: rush.length && num(b.rush.left) > 0 ? { products: rush, left: num(b.rush.left, 0, RUSH_SECONDS * 2) } : null,
     goal: whole(b.goal), stats: { shows: whole(b.stats?.shows), songs: whole(b.stats?.songs), gifts: whole(b.stats?.gifts), hits: whole(b.stats?.hits), tours: whole(b.stats?.tours), finale: whole(b.stats?.finale) },
   };

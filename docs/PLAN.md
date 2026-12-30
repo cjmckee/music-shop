@@ -118,7 +118,9 @@ Writing a song takes 8 minutes, and how good it gets is luck. Better bands have 
 
 ### Shows
 
-`Sound = (members + their instruments) x setlist`
+`Sound = (members + their instruments) x setlist + boxes`
+
+Every fame level from 6 on brings a backstage pass, and a pass buys a box to plug into somebody's row. Where it goes decides what it adds: [docs/soundcheck/README.md](soundcheck/README.md).
 
 Every venue lists the Sound it needs for each star. Stars set the cash, the fame and a joke review, and there is no luck involved. A show with 3 stars or more also makes the shop sell what the band played 50% faster for 10 minutes.
 

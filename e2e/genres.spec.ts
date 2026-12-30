@@ -1,3 +1,4 @@
+import { CAST } from '../src/content/band.ts';
 import type { Page } from '@playwright/test';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GENRES } from '../src/content/genres.ts';
@@ -32,7 +33,7 @@ test('a genre is guessed from its shadows, lights up, and gets its name after th
 });
 
 test('one tap sets up a genre that was found before, and says when it cannot', async ({ page }) => {
-  await start(page, s => { band(8, 5)(s); s.band!.genres = ['swamp', 'garage', 'harp']; arrange(s, lineup(s, null)); s.depts[7]!.shelves[2]!.stock = 0; s.band!.members[7]!.product = 'violin'; });
+  await start(page, s => { band(8, 5)(s); s.band!.genres = ['swamp', 'garage', 'harp']; arrange(s, lineup(s, null)); s.depts[7]!.shelves[2]!.stock = 0; s.band!.members.find(m => m.id == CAST[7]!.id)!.product = 'violin'; });
   await tab(page); await page.locator('.genre').click(); await expect(page.locator('.style')).toHaveCount(GENRES.length);
   await expect(page.getByRole('button', { name: 'Set up: Heavy Harp' })).toBeDisabled(); await expect(page.locator('[data-genre=harp] .out')).toHaveCount(1);
   await page.getByRole('button', { name: 'Set up: Swamp Rave' }).click(); await expect(page.locator('#sheet')).toHaveCount(0);

@@ -1,6 +1,6 @@
 # Sound check: the band's Sound as a small puzzle
 
-**Status: proposal from December 29, 2026, with a version to try. Nothing here is in the game.** Every name, text and number can still change.
+**Status: built.** Boxes are in `src/content/boxes.ts`, the rules in `src/sim/soundcheck.ts` and the screen in `src/ui/soundcheck.tsx`. The version to try that came before it is in the git history.
 
 **Decided by the owner:**
 
@@ -15,22 +15,20 @@
 - Venues after the festival can wait for a later update.
 - Places are nearly square, a little larger than a box, and turn green when something in hand can go there.
 
-<img src="7-play.png" width="240" alt="A box in hand, with every empty place in green and Join on its twin">
-
-**To try it:** `npx vite`, then open `/docs/soundcheck/play.html`. *New band* starts at the backyard party with three passes. *Big band* is six people at the county fair with 16 sensible boxes that all fell off and were put back at random, and four passes. Tap somebody to change their instrument, and the genre with it.
+<img src="pass.png" width="240" alt="The Band tab, with a pass on the Sound button"> <img src="offer.png" width="240" alt="Three boxes to choose from"> <img src="board.png" width="240" alt="Six rows with sixteen boxes, and a full shelf"> <img src="hand.png" width="240" alt="A box in hand, with every empty place in green and Join on its twin">
 
 ## How Sound is worked out
 
 **The board is the whole sum.** Every row starts with what that person brings and ends with a number, and those numbers together are the Sound.
 
-| | Today | Proposed |
+| | Before | Now |
 |---|---|---|
 | Skill and instrument | Added up | The number a row starts with |
 | Setlist | 5% of everything for each star | 5% for each star too, but already in that first number |
 | Boxes | - | Added after it, so +3 on a box is always 3 Sound |
-| Amps | +2 Sound for each level | **More places in every row,** from two to three |
+| Amps | +2 Sound for each level | **A third place in one more row for each level.** There are six levels now, one for each row, and the sixth costs $4M |
 
-- Boxes stand outside the setlist's percentage on purpose. Inside it, a box was worth more than twice what it said, and that is why the [first pictures](#the-first-pictures) were far too strong. It also means that *3 more for the next star* can be worked out in the head.
+- Boxes stand outside the setlist's percentage on purpose. Inside it, a box was worth more than twice what it said. It also means that *3 more for the next star* can be worked out in the head.
 - Three parts of the game each have their share: cash buys instruments and amps, time and luck bring songs, fame brings boxes.
 
 ## The boxes
@@ -46,7 +44,7 @@
 
 - It works the way people read: along the row, then on to the next one.
 - **A copy cannot be copied.** Before that rule, walls of echoes and mirrors added up to +478.
-- Cheap instruments, charm and genres matter for Sound now. Genres only pay a bonus today.
+- Cheap instruments, charm and genres matter for Sound now, too.
 
 ## Joining, and running out of space
 
@@ -73,7 +71,7 @@
 - **A new box goes straight into the hand,** so everything it can do is green at once, with *Join* on its twin. Tapping anything else leaves it on the shelf.
 - **With a full shelf** the button says so and offers the trade: pick any three spares, get one pass. Nobody can get stuck, because a full shelf always has three, and passes wait for as long as it takes.
 
-<img src="10-trade.png" width="240" alt="Three of six spares picked to trade for a pass">
+<img src="trade.png" width="240" alt="Three of six spares picked to trade for a pass">
 
 ## What the cat says
 
@@ -81,61 +79,73 @@ In the form the game has already (`src/content/cat.ts`): a card, one button and 
 
 | When | The cat | The player | Lit up |
 |---|---|---|---|
-| The first pass | A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty. | One box, please | The button |
+| The first pass | A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty. | One box, please | The Sound button on the Band tab |
 | Two boxes can be joined for the first time | You have two of these! Put one on the other and it gets better. Level 3 is the best there is, not counting me. | Join them | The match |
 | Two boxes are plugged in | Nothing is glued down. Move a box and watch its number. I do this with glasses. | Let me try | The board |
 
-<img src="8-cat-pass.png" width="240" alt="The cat about the first pass"> <img src="9-cat-move.png" width="240" alt="The cat about moving boxes"> <img src="11-cat-join.png" width="240" alt="The cat about joining">
+<img src="join.png" width="240" alt="The cat about joining">
 
 The shelf and trades have no tip. They come up days later, and the button says it: *Shelf full, trade 3 for a pass*.
 
-In the game the first one belongs on the Band tab, with the light on the Sound button.
+The first one waits while the band is at the door or a song is finished.
+
+## On the screen
+
+- **The board is the sheet behind the Sound button.** It replaces the list of what Sound is made of. Before fame level 6 it shows only the people.
+- **The board stays as it is when people change.** Rows are places on the stage. Whoever comes in takes the row of whoever left, and rows without anybody go quiet and keep their boxes.
+- People can trade rows, by dragging or with two taps. The button below somebody leads to their instruments and back.
+- **It can be changed while the band is away.** The stars of a show are settled when the band leaves.
+- The three boxes of a pass stay the same until one is kept, so closing the panel is no way to draw again.
+- The boxes on the spots of the stage that are not open yet are called *crates* now.
 
 ## The venues
 
-**Measured** with simulated players who fill a board one pass at a time, the middle of 27 runs in three groups. What the band brings and when comes from the robots in `tools/bots.ts`, on the rules of v0.5.1. The first two columns with stars are the Sound for 4 stars, the others what each player gets.
+The Sound for 4 stars. The first targets were too low for a new band, so the owner asked for 20 to 25% more.
 
-| Venue | Passes by then | 4 stars today | 4 stars proposed | No boxes | Never moves a box | Moves them around |
-|---|---|---|---|---|---|---|
-| Backyard party | 3 | 16 | 24 | 2 | 4 | 4 |
-| Coffee shop | 7 | 31 | 50 | 1 | 4 | 4 |
-| Corner bar | 10 | 50 | 79 | 1 | 4 | 4 |
-| Music club | 14 | 76 | 126 | 1 | 4 | 4 |
-| Town hall | 17 | 89 | 148 | 1 | 4 | 4 |
-| County fair | 20 | 107 | 178 | 1 | 4 | 4 |
-| Concert hall | 27 | 127 | 212 | 1 | 4 | 4 to 5 |
-| Stadium | 29 | 141 | 226 | 1 | 3 to 4 | 4 to 5 |
-| Radio session | 33 | 157 | 250 | 1 | 3 | 4 to 5 |
-| Festival | 38 | 172 | 270 | 1 | 1 to 2 | 4 to 5 |
+| Venue | Before boxes | First targets | Now | More than the first |
+|---|---|---|---|---|
+| Backyard party | 16 | 24 | 29 | 21% |
+| Coffee shop | 31 | 50 | 61 | 22% |
+| Corner bar | 50 | 79 | 96 | 22% |
+| Music club | 76 | 126 | 148 | 17% |
+| Town hall | 89 | 148 | 181 | 22% |
+| County fair | 107 | 178 | 217 | 22% |
+| Concert hall | 127 | 212 | 248 | 17% |
+| Stadium | 141 | 226 | 267 | 18% |
+| Radio session | 157 | 250 | 286 | 14% |
+| Festival | 172 | 270 | 304 | 13% |
 
-- **Up to the concert hall, putting every box in its best place is enough.** After that, moving older boxes starts to pay.
-- **Arranging matters.** The same boxes shuffled add well under half of what they add in good places.
-- **Boxes are 40 to 49% of the Sound** from the coffee shop on.
-- **The draw decides little.** Everybody who arranged got 4 stars up to the concert hall, and 25 of 27 at the festival.
-- **The biggest number is often wrong.** In almost 6 of 10 draws, the best of three boxes was not the one with the biggest number on it.
-- **The board fills up slowly.** 16 to 18 of the 18 places are taken at the festival, and most boxes are single or joined once, so there is a lot left to join.
-- In 24 random starts of *Big band*, moving boxes alone got 4 stars 9 times, and with the four passes every time.
+**Why it eases off at the end.** With 22% more everywhere, the festival was out of reach for a long time. Nearly every place on the board is taken by then, so a new box adds less.
 
-## Not solved yet
+## The pace
 
-- **Changing how many are on stage.** Rows belong to places on the stage. Suggested: with fewer people, the lowest rows go quiet and keep their boxes.
-- **Players from before** would open their passes one after the other, up to 40 or more, with their Sound low until they have. Suggested: a button that opens them one by one without leaving the board.
-- **After the festival,** more Sound does nothing. Venues would have to go on without an end, as fame levels do.
-- **The whole game's pace.** The robots have not played with boxes, only filled boards with the band they have today.
-- On a 360 x 600 phone the version to try has to scroll by about 100 pixels, mostly for the tabs and the venue, which would not be on this screen in the game.
+**Measured** with the robots in `tools/bots.ts`, which now spend their passes, join, trade and move boxes. Days until a venue opens, for somebody who looks in three times a day. The last column places every box where it helps most and never touches it again, and is a single run.
 
-## The first pictures
+| Venue | Before boxes | Now | Never moves a box |
+|---|---|---|---|
+| Coffee shop | 2.0 | 2.3 | 2.3 |
+| Corner bar | 3.3 | 4.3 | 4.0 |
+| Music club | 4.3 | 5.3 | 5.3 |
+| Town hall | 5.5 | 7.5 | 8.3 |
+| County fair | 7.3 | 9.3 | 10.0 |
+| Concert hall | 8.0 | 11.3 | 12.0 |
+| Stadium | 11.5 | 15.3 | 16.3 |
+| Radio session | - | 19.3 | 20.5 |
+| Festival | - | 24 | 28 |
 
-Drawn before the rules above. The look and the way in still hold, the numbers do not: *Cowbell* was +2 and rows had four places.
+- **The shops keep their pace.** All of them are complete on day 15.0, and it was 14.3.
+- 4 stars at the festival take until day 26. 5 stars need finds and a better board than the robots build.
 
-<img src="1-band.png" width="240" alt="The Band tab, with a pass on the Sound button"> <img src="2-choose.png" width="240" alt="Three boxes to choose from"> <img src="3-board.png" width="240" alt="A row for Dot and one for Moe, with a cowbell"> <img src="4-show.png" width="240" alt="Two stars at the shop floor"> <img src="5-week.png" width="240" alt="Six rows with thirteen boxes"> <img src="6-close.png" width="240" alt="What the tuba's row adds up to">
+In minutes played, as the tests in `tests/balance.test.ts` and `tests/pace.test.ts` hold them, within 20%:
 
-## In this folder
+| Player | Woodwind | Orchestra | Concert hall | Shops complete |
+|---|---|---|---|---|
+| Plays constantly, helps | 127 | 429 | 512 | 639 |
+| Plays constantly, never helps | 185 | 611 | 738 | 930 |
+| Every 45 minutes | 64 | 139 | 178 | 202 |
+| Three times a day | 90 | 226 | 274 | 362 |
 
-| File | What it is |
-|---|---|
-| `rules.ts` | Every box, the sum and the venues, without any browser code |
-| `measure.ts` | The simulated players: `npx vite-node docs/soundcheck/measure.ts 9` |
-| `play.html`, `play.ts` | The version to try |
-| `boxes.ts` | The drawings |
-| `screens.ts`, `shoot.mjs` | The first pictures |
+## Still open
+
+- **After the festival,** more Sound does nothing. Venues without an end are for a later update.
+- **Is it still fun after two weeks?** Robots cannot say.

@@ -11,6 +11,7 @@ import { collectShow, collectSong, formBand, lineup, memberSound, move, onStage,
 import { place, playerOf } from '../src/sim/finds.ts';
 import { welcome } from '../src/sim/roster.ts';
 import { fameLevel, newDept, newGame, type State } from '../src/sim/state.ts';
+import { plugIn } from './help.ts';
 import { bestShow, cardsAhead, cardsHere, collectTour, isOpen, leave, read, tourPays } from '../src/sim/tours.ts';
 
 const HOUR = 3600;
@@ -18,7 +19,7 @@ type Playing = State & { band: NonNullable<State['band']> };
 /** Everything is bought, and these finds have been dug up. */
 const late = (finds: string[] = [], stars = [5, 5, 5, 5, 5]): Playing => {
   const s = newGame(0); s.fame = FAME_LEVELS[4]!; s.cash = 1e9; s.depts = DEPARTMENTS.map(d => newDept(d.id, 500)); expect(formBand(s, 'Test')).toBe(true); welcome(s); const b = s.band!;
-  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.gear = { bus: 5, amps: 5, posters: 5, rhymes: 0, tape: 0 }; b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
+  b.spots = MAX_SPOTS; b.slots = MAX_SLOTS; b.venues = VENUES.length; b.gear = { bus: 5, amps: 6, posters: 5, rhymes: 0, tape: 0 }; plugIn(b); b.stats.shows = 1; b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `Song ${i}`, stars: stars[i]!, plays: 0 }));
   b.members.forEach((m, i) => { m.skill = MAX_SKILL; m.product = CAST[i]!.plays; m.grade = 4; m.stage = i < MAX_SPOTS; }); s.depts.forEach(d => d.shelves.forEach(x => { x.grade = 4; }));
   s.finds.owned = [...finds]; for (const f of finds) place(s, f, 'window');
   return s as Playing;
@@ -32,10 +33,12 @@ const loudest = (finds: string[], stars?: number[]) => {
 const all = FINDS.map(f => f.product), starsWith = (sound: number, id: string) => VENUES.find(v => v.id == id)!.sound.filter(n => sound >= n).length;
 
 describe('the biggest venues', () => {
-  it('can all get 5 stars, but the festival only with rare finds', () => {
-    const none = loudest([]), every = loudest(all); expect([starsWith(none, 'stadium'), starsWith(every, 'radio'), starsWith(every, 'festival')]).toEqual([5, 5, 5]); expect(starsWith(none, 'festival')).toBeLessThan(4);
+  it('want everything at once: with a good board the finds make the last star possible, and at the festival the board has to be better still', () => {
+    const none = loudest([]), every = loudest(all); expect([starsWith(none, 'stadium'), starsWith(every, 'radio'), starsWith(every, 'festival')]).toEqual([5, 5, 4]); expect(starsWith(none, 'festival')).toBeLessThan(4);
+    // 42 passes instead of 36
+    expect(starsWith(every + 5 * MAX_SPOTS, 'festival')).toBe(5); const b = late().band, plain = sound(b); b.check.cells.forEach(r => { r[1]!.level = 2; }); expect(sound(b) - plain).toBe(5 * MAX_SPOTS);
   });
-  it('do not need five hits: two of them are enough once every find is here', () => expect(starsWith(loudest(all, [5, 5, 4, 4, 4]), 'festival')).toBe(5));
+  it('do not need five hits: two of them are enough once every find is here', () => expect(starsWith(loudest(all, [5, 5, 4, 4, 4]), 'festival')).toBe(4));
 });
 
 describe('tours', () => {

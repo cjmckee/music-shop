@@ -119,7 +119,7 @@ export type BandTest =
   | { kind: 'cards'; n: number };
 export interface BandGoal { text: string; hint: string; test: BandTest; cash: number; fame: number }
 
-const BETTER = 'Tap someone to give them a better instrument, and write songs.';
+const BETTER = 'Better instruments, better songs, and boxes. Tap Sound to plug those in.';
 const ALBUM = 'Old songs go on an album when a new one takes their place. Keep writing.';
 const RECORD = 'Tap the record to see which instruments go together.';
 export const BAND_GOALS: BandGoal[] = [
@@ -130,7 +130,7 @@ export const BAND_GOALS: BandGoal[] = [
   { text: 'Get 4 stars at the backyard party', hint: BETTER, test: { kind: 'venue', id: 'yard' }, cash: 1500, fame: 60 },
   { text: 'Find a genre', hint: RECORD, test: { kind: 'genres', n: 1 }, cash: 1500, fame: 60 },
   { text: 'Find a third member', hint: 'Every new shop comes with a musician.', test: { kind: 'members', n: 3 }, cash: 1500, fame: 60 },
-  { text: 'Make a stage spot', hint: 'Tap the boxes beside the band.', test: { kind: 'spot' }, cash: 2000, fame: 80 },
+  { text: 'Make a stage spot', hint: 'Tap the crates beside the band.', test: { kind: 'spot' }, cash: 2000, fame: 80 },
   { text: 'Get 4 stars at the coffee shop', hint: BETTER, test: { kind: 'venue', id: 'coffee' }, cash: 2000, fame: 80 },
   { text: 'Finish an album', hint: ALBUM, test: { kind: 'album' }, cash: 2000, fame: 80 },
   { text: 'Buy something for the garage', hint: 'Tap the amps.', test: { kind: 'gear' }, cash: 2000, fame: 80 },

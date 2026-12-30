@@ -5,6 +5,7 @@ import { GRADES, SIGNED } from './content/grades.ts';
 import type { UpgradeId } from './content/upgrades.ts';
 import type { VisitorId } from './content/visitors.ts';
 import { NOTHING_LEFT, ONE_STAR, OPENED, OPENING, TIPS, type Tip, type TipId } from './content/cat.ts';
+import { FIRST_PASS, TRADE } from './content/boxes.ts';
 import { STAFF } from './content/staff.ts';
 import { CAST, FOUNDERS, HIT, MEMBERS } from './content/band.ts';
 import type { GearId, KioskId } from './content/extras.ts';
@@ -22,10 +23,11 @@ import * as finds from './sim/finds.ts';
 import { bandGoal, bookGoal, claimBandGoal, claimBookGoal, claimGoal, currentGoal } from './sim/goals.ts';
 import { gradeOfProduct, inStock, makeRequest, type Request } from './sim/requests.ts';
 import { deptDef, fameLevel, type Note, type State } from './sim/state.ts';
+import * as check from './sim/soundcheck.ts';
 import { hire, train } from './sim/staff.ts';
 import * as tours from './sim/tours.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
-import { notify, onBand, onBook, onStreet, open, pop, replaceState, save, show, state, takeNewerSave, toast, ui, type Sheet } from './store.ts';
+import { notify, onBand, onBook, onStreet, open, placeOf, pop, replaceState, save, show, state, takeNewerSave, toast, ui, type Sheet } from './store.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
@@ -38,7 +40,7 @@ const NOBODY = 'Nobody is free. The next shop will bring someone.';
 /** Run after anything that changes the game. */
 function changed() {
   // several at once get a panel of their own, as soon as nothing else is open
-  const now = fameLevel(state.fame); if (now == state.level + 1) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%`); state.level = now; }
+  const now = fameLevel(state.fame); if (now == state.level + 1) { sfx.fanfare(); toast(`Fame level ${now}! Sales +5%${state.band && now >= FIRST_PASS ? ', and a pass' : ''}`); state.level = now; }
   const done = (currentGoal(state)?.done ? 1 : 0) + board.ready(state); if (done > wasDone) sfx.tap(); wasDone = done;
   save(); notify();
 }
@@ -74,7 +76,9 @@ function comeBack() {
 function retune(change: () => boolean, sound = sfx.strum, show = true): boolean {
   const b = state.band!, before = band.sound(b), was = band.playing(b); if (!change()) return false;
   const more = band.sound(b) - before, now = band.playing(b); now && now != was ? sfx.good() : sound();
-  if (more && show) pop(`Sound ${more > 0 ? '+' : '-'}${Math.abs(more)}`, innerWidth / 2, innerHeight * .35);
+  // at the sound check it belongs by the total, and out of the way of the boxes
+  const total = ui.sheet?.kind == 'sound' ? document.querySelector('#sheet .top>.tag')?.getBoundingClientRect() : null, by = `${more > 0 ? '+' : '-'}${Math.abs(more)}`;
+  if (more && show) total ? pop(by, total.left - 26, total.top + 8) : pop('Sound ' + by, innerWidth / 2, innerHeight * .35);
   changed(); return true;
 }
 
@@ -105,11 +109,18 @@ export function tipNow(): Said | null {
   if (!heard(OPENED)) return s ? null : { id: OPENED, ...OPENING[ui.card]! };
   const id = ((): TipId | false | null => {
     if (s && s == saidOn) return null;
+    if (s?.kind == 'sound') {
+      if (!b || ui.dragging || ui.giving) return null;
+      const held = ui.hold && ui.hold[0] != 'p' ? check.boxAt(b, placeOf(ui.hold)) : null, all = check.allBoxes(b);
+      if (!heard('join') && (held ? check.hasTwin(b, held) : !ui.hold && all.some(x => check.hasTwin(b, x.box)))) return 'join';
+      return !ui.hold && all.filter(x => x.at.row != null).length > 1 && 'move';
+    }
     if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' && s.result.rush && !heard('rush') ? 'rush' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
     if (!b || performance.now() < quietUntil) return null;
     if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
     if (!onBand()) return null;
     if (b.stats.shows && !heard('stars')) return 'stars';
+    if (check.passes(state) > 0 && !b.check.drawn && !heard('pass') && ![b.show, b.writing, b.tour].some(t => t?.left == 0)) return 'pass';
     if (b.writing?.left == 0 && band.betterResting(b) && !heard('finish')) return 'finish';
     if (b.slots > 1 && band.nextOut(b) && !heard('queue')) return 'queue';
     const spot = band.nextSpot(b); return !b.tour && !!spot && fameLevel(state.fame) >= spot.level && band.wantsSpot(b) && band.onSofa(b).length > 0 && 'sofa';
@@ -205,8 +216,8 @@ export const game = {
     if (id == OPENED) { ui.card = 0; scene.humming = false; scene.glide(0); scene.crowd.firstCustomer(); }
     changed();
   },
-  /** Where the boxes are that can be moved. */
-  firstBox: () => garage?.firstBox() ?? null,
+  /** Where the crates are that can be moved. */
+  firstCrate: () => garage?.firstCrate() ?? null,
   /** A note on the goals page: the reward if it is done, or else who asked. */
   tapNote(note: Note) { const paid = board.claimNote(state, note); if (paid) return earned(paid); sfx.tap(); open({ kind: 'note', note }); },
   /** To where it can be done. */
@@ -257,9 +268,31 @@ export const game = {
   swap(id: string | null, other: string) { if (retune(() => id ? band.trade(state, id, other) : band.move(state, other), sfx.thud, false)) open(null); },
   tapSpot() { sfx.tap(); if (band.onSofa(state.band!).length) open({ kind: 'swap', id: null }); else toast(NOBODY); },
   openSpot() { if (!band.openSpot(state)) return; sfx.fanfare(); open(null); changed(); },
-  tapBox() { sfx.tap(); if (band.wantsSpot(state.band!)) open({ kind: 'spot' }); else toast(NOBODY); },
+  tapCrates() { sfx.tap(); if (band.wantsSpot(state.band!)) open({ kind: 'spot' }); else toast(NOBODY); },
   openSlot() { if (band.openSlot(state)) { sfx.fanfare(); changed(); } },
   buyGear(id: GearId) { if (!band.buyGear(state, id)) return; id == 'bus' ? sfx.honk() : id == 'amps' ? sfx.strum() : sfx.good(); changed(); },
+  /** What a pass brings. */
+  newBox() { if (!check.look(state, Math.random)) return; sfx.lift(2); open({ kind: 'offer' }); changed(); },
+  /** It goes straight into the hand, so the board shows where it can go. */
+  keepBox(k: string) { if (!check.take(state, k)) return; sfx.good(); open({ kind: 'sound' }); ui.hold = `s,${state.band!.check.spare.length - 1}`; changed(); },
+  /** Something is there to pick up. */
+  canHold: (at: string) => at[0] == 'p' ? +at.slice(2) < band.onStage(state.band!).length : !!check.boxAt(state.band!, placeOf(at)),
+  letGo() { ui.hold = ui.giving = null; notify(); },
+  /** A tap picks something up, and the next one says where it goes. */
+  tapPlace(at: string) {
+    const { giving, hold } = ui;
+    if (giving) { const i = +at.slice(2); if (at[0] != 's' || !this.canHold(at) || !giving.includes(i) && giving.length >= TRADE) return; sfx.tap(); ui.giving = giving.includes(i) ? giving.filter(x => x != i) : [...giving, i]; return notify(); }
+    // somebody else can always be looked at instead of putting a box down
+    if (hold && (hold[0] == 'p') == (at[0] == 'p')) return this.drop(hold, at);
+    if (this.canHold(at)) { sfx.tap(); ui.hold = at; } else ui.hold = null; notify();
+  },
+  /** Lets go of something here. In the same place, nothing happens. */
+  drop(from: string, to: string) {
+    ui.hold = null; ui.dragging = false; const b = state.band!; let how: ReturnType<typeof check.shift> = null;
+    if (from == to || !retune(() => from[0] == 'p' ? check.swapRows(b, +from.slice(2), +to.slice(2)) : !!(how = check.shift(b, placeOf(from), placeOf(to))), () => how == 'joined' ? sfx.good() : sfx.thud())) notify();
+  },
+  giveBoxes(yes: boolean) { sfx.tap(); ui.giving = yes ? [] : null; notify(); },
+  tradeBoxes() { if (!ui.giving || !check.tradeIn(state.band!, ui.giving)) return; sfx.fanfare(); ui.giving = null; changed(); },
   write() { if (band.write(state)) { sfx.good(); changed(); } },
   finishSong(score: band.Score) { const song = band.collectSong(state, Math.random, score); if (!song) return; song.stars >= HIT ? sfx.show(song.stars) : sfx.fanfare(); open({ kind: 'song', song }); changed(); },
   /** The song has been looked at. If an old one finished an album to make room, that comes next. */

@@ -11,13 +11,14 @@ import { BAND_GOALS } from '../src/content/goals.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { GRADES, SIGNED } from '../src/content/grades.ts';
 import { improve, order, sign, unlock } from '../src/sim/actions.ts';
-import { openDepartment } from './help.ts';
+import { openDepartment, plugIn } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, move, nextAlbum, nextOut, onSofa, onStage, openSlot, soundParts, openSpot, play, reward, songTries, sound, starsAt, starsNow, trade, wantsSpot, write, type Score,
+  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, memberSound, move, nextAlbum, nextOut, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, soundcheck, starsAt, starsNow, trade, wantsSpot, write, type Score,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
+import { placesIn } from '../src/sim/soundcheck.ts';
 import { deptDef, newGame, type State } from '../src/sim/state.ts';
 
 const MIN = 60, low = () => 0;
@@ -53,13 +54,21 @@ describe('Sound and stars', () => {
     const s = start(), b = s.band; b.songs = []; expect(sound(b)).toBe(4); member(s, 'dot').skill = 3; member(s, 'dot').grade = 2; expect(sound(b)).toBe(8);
     b.slots = 2; b.songs = [{ name: 'a', stars: 5, plays: 0 }]; expect(sound(b)).toBe(10); b.songs.push({ name: 'b', stars: 5, plays: 0 }); expect(sound(b)).toBe(12); member(s, 'dot').product = 'electric'; expect(sound(b)).toBe(10);
   });
-  it('gives the stars from the plan: 5, 4 and 1 at Sound 16', () => {
-    const s = start(), b = s.band; b.songs = []; member(s, 'dot').skill = 13; expect(sound(b)).toBe(16); expect(VENUES.slice(0, 3).map(v => starsAt(b, v))).toEqual([5, 4, 1]);
+  it('gives the stars from the plan: 5, 4 and 1 at Sound 30', () => {
+    const s = start(), b = s.band; b.songs = []; member(s, 'dot').skill = 27; expect(sound(b)).toBe(30); expect(VENUES.slice(0, 3).map(v => starsAt(b, v))).toEqual([5, 4, 1]);
     member(s, 'dot').product = 'electric'; b.members = [member(s, 'dot')]; const plain = (i: number, stars: number) => VENUES[i]!.cash * (1 + (stars - 1) / 2); expect([plain(0, 5), plain(1, 4), plain(2, 1)]).toEqual([150, 625, 1000]);
   });
   it('pays more for charm and quirks', () => { const s = start(); expect(reward(s.band, VENUES[0]!, 4)).toEqual({ cash: 131, fame: 56 }); expect(reward(s.band, VENUES[1]!, 1)).toEqual({ cash: 263, fame: 111 }); });
   it('follows the two rules for new venues', () => {
     for (let i = 1; i < VENUES.length; i++) { const v = VENUES[i]!, old = VENUES[i - 1]!; expect(v.sound[1]).toBeGreaterThan(old.sound[3]); const k = v.fame / v.time / (old.fame / old.time); expect(k).toBeGreaterThan(2.2); expect(k).toBeLessThan(2.8); }
+  });
+  it('shares the setlist out over the rows, and together they are still the whole band rounded down', () => {
+    const s = start(40), b = s.band; b.spots = 6; for (const id of ['gus', 'wim', 'cosima', 'vee', 'fergus', 'seraphina']) until(s, id); b.songs = [{ name: 'a', stars: 5, plays: 0 }, { name: 'b', stars: 4, plays: 6 }];
+    for (const quiet of [null, ...b.members.map(m => m.id)]) {
+      b.members.forEach(m => { m.stage = true; }); for (const m of b.members) if (m.id == quiet || onStage(b).length > 6) m.stage = false;
+      const { people, total } = soundcheck(b, 100), on = onStage(b), plain = on.reduce((n, m) => n + memberSound(m) + (m.id == 'vee' ? 3 : 0) + (on.some(x => x.id == 'seraphina') ? 1 : 0), 0);
+      expect(people.map(p => p.m)).toEqual(on); expect(people.reduce((n, p) => n + p.start, 0)).toBe(total); expect(total).toBe(Math.floor(plain * 1.4)); for (const p of people) expect(p.start).toBeGreaterThanOrEqual(Math.floor(memberSound(p.m) * 1.4));
+    }
   });
   it('counts quirks only on stage', () => {
     const s = start(8), b = s.band; b.songs = []; until(s, 'seraphina'); expect(sound(b, 100)).toBe(4); trade(s, 'vee', 'moe'); expect([sound(b, 40), sound(b, 100)]).toEqual([2 + 4, 2 + 4 + 3]);
@@ -69,7 +78,7 @@ describe('Sound and stars', () => {
 
 describe('shows', () => {
   it('open the next venue at 4 stars, once, and cost nothing', () => {
-    const s = start(); expect(play(s, 'yard')).toBe(false); member(s, 'dot').skill = 3; member(s, 'dot').grade = 3; member(s, 'moe').grade = 1; expect(gig(s).opened?.id).toBe('yard'); expect(gig(s).opened).toBeNull(); expect(s.band.venues).toBe(2);
+    const s = start(); expect(play(s, 'yard')).toBe(false); member(s, 'dot').skill = 3; member(s, 'dot').grade = 3; member(s, 'moe').grade = 3; expect(gig(s).opened?.id).toBe('yard'); expect(gig(s).opened).toBeNull(); expect(s.band.venues).toBe(2);
     s.cash = 0; expect(play(s, 'yard')).toBe(true); expect(play(s, 'floor')).toBe(false); expect(s.cash).toBe(0);
   });
   it('teach everyone on stage, up to their limit', () => {
@@ -234,7 +243,7 @@ describe('finding and swapping members', () => {
 describe('players from later shops', () => {
   it('Gus makes shows shorter, for the same practice', () => { const s = start(9); s.band.spots = 3; until(s, 'gus'); gig(s); expect(play(s, 'floor')).toBe(true); expect(s.band.show!.total).toBe(240); advance(s, 240); collectShow(s); expect(member(s, 'dot').skill).toBe(2); });
   it('make 5 stars possible at every venue in town, but at the last one only with a full stage. The rest are in tours.test.ts', () => {
-    const IN_TOWN = VENUES.slice(0, 8), s = start(9), b = s.band, best = (n: number, v = IN_TOWN.at(-1)!) => { b.members = CAST.map(m => ({ id: m.id, skill: MAX_SKILL, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `${i}`, stars: 5, plays: 0 })); b.slots = MAX_SLOTS; let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, v)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
+    const IN_TOWN = VENUES.slice(0, 8), s = start(9), b = s.band, best = (n: number, v = IN_TOWN.at(-1)!) => { b.members = CAST.map(m => ({ id: m.id, skill: MAX_SKILL, practice: 0, product: m.plays, grade: 3, stage: false })); b.songs = Array.from({ length: MAX_SLOTS }, (_, i) => ({ name: `${i}`, stars: 5, plays: 0 })); b.slots = MAX_SLOTS; b.spots = MAX_SPOTS; plugIn(b); let top = 0; const pick = (from: number, left: number) => { if (!left) { top = Math.max(top, starsAt(b, v)); return; } for (let i = from; i <= b.members.length - left; i++) { b.members[i]!.stage = true; pick(i + 1, left - 1); b.members[i]!.stage = false; } }; pick(0, n); return top; };
     expect(best(4)).toBeLessThan(4); for (const v of IN_TOWN) expect(best(MAX_SPOTS, v), v.id).toBe(5);
   });
 });
@@ -257,18 +266,17 @@ describe('signed instruments', () => {
 describe('gear for the garage', () => {
   it('costs more each time, stops at the last level, and needs a band', () => {
     const s = start(), prices = GEAR.map(({ id }) => { const paid: number[] = []; for (let i = 0; i < 7; i++) { const cash = s.cash; if (buyGear(s, id)) paid.push(cash - s.cash); } return paid; });
-    expect(prices).toEqual([[8000, 26000, 82000, 260000, 840000], [12000, 38000, 120000, 390000, 1300000], [10000, 32000, 100000, 330000, 1000000], [12000, 38000, 120000, 390000, 1300000], [60000, 600000]]); expect(buyGear(newGame(0), 'bus')).toBe(false);
+    expect(prices).toEqual([[8000, 26000, 82000, 260000, 840000], [12000, 38000, 120000, 390000, 1300000, 4000000], [10000, 32000, 100000, 330000, 1000000], [12000, 38000, 120000, 390000, 1300000], [60000, 600000]]); expect(buyGear(newGame(0), 'bus')).toBe(false);
     const poor = start(); poor.cash = 7999; const before = JSON.stringify(poor); expect(buyGear(poor, 'bus')).toBe(false); expect(JSON.stringify(poor)).toBe(before);
   });
   it('the bus makes shows shorter, together with Gus, but not the very first one', () => {
     const s = start(9); buyGear(s, 'bus'); buyGear(s, 'bus'); play(s, 'floor'); expect(s.band.show!.total).toBe(60); advance(s, 60); collectShow(s); play(s, 'floor'); expect(s.band.show!.total).toBe(264); advance(s, 264); collectShow(s);
     s.band.spots = 3; until(s, 'gus'); if (!member(s, 'gus').stage) trade(s, 'gus', 'moe'); play(s, 'floor'); expect(s.band.show!.total).toBe(Math.round(300 * .88 * .8));
   });
-  it('is all there is to Sound, together with the people and the setlist', () => {
-    const s = start(40), b = s.band; b.spots = 6; for (const id of ['gus', 'wim', 'cosima', 'vee', 'fergus', 'seraphina']) until(s, id); b.songs = [{ name: 'a', stars: 5, plays: 0 }, { name: 'b', stars: 4, plays: 6 }]; buyGear(s, 'amps');
-    for (const quiet of [null, ...b.members.map(m => m.id)]) { b.members.forEach(m => { m.stage = true; }); for (const m of b.members) if (m.id == quiet || onStage(b).length > 6) m.stage = false; const { people, stars, setlist, amps } = soundParts(b); expect(people.reduce((n, p) => n + p.adds, setlist + amps)).toBe(sound(b)); expect([stars, amps, people.length]).toEqual([8, 2, onStage(b).length]); expect(setlist).toBeGreaterThan(0); }
+  it('amps open a third place in one row after the other, and add no Sound of their own', () => {
+    const s = start(), b = s.band, open = () => b.check.cells.map((_, i) => placesIn(b, i)); b.spots = 6; const before = sound(b); expect(open()).toEqual([2, 2, 2, 2, 2, 2]); buyGear(s, 'amps'); expect(open()).toEqual([3, 2, 2, 2, 2, 2]); expect(sound(b)).toBe(before);
+    for (let i = 0; i < 5; i++) expect(buyGear(s, 'amps')).toBe(true); expect(open()).toEqual([3, 3, 3, 3, 3, 3]); expect(buyGear(s, 'amps')).toBe(false); b.spots = 2; expect(open()).toEqual([3, 3, 0, 0, 0, 0]);
   });
-  it('amps add 2 Sound a level after the setlist, up to 10', () => { const s = start(), b = s.band; b.songs = [{ name: 'a', stars: 5, plays: 0 }]; const before = sound(b); buyGear(s, 'amps'); expect(sound(b)).toBe(before + 2); for (let i = 0; i < 9; i++) buyGear(s, 'amps'); expect(sound(b)).toBe(before + 10); });
   it('posters bring 10% more fame a level and no cash, also bought while they are away', () => {
     const s = start(), plain = reward(s.band, VENUES[3]!, 3); play(s, 'floor'); advance(s, 60); for (let i = 0; i < 5; i++) buyGear(s, 'posters'); const now = reward(s.band, VENUES[3]!, 3); expect(now.cash).toBe(plain.cash); expect(now.fame / plain.fame).toBeCloseTo(1.5, 3);
     expect(collectShow(s)!.fame).toBe(33);

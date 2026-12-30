@@ -48,7 +48,7 @@ test('the first show: one star, and what gets more', async ({ page }) => {
   await page.getByRole('button', { name: 'They are back!' }).click(); await expect(sheet(page)).toContainText('The band is back!'); await expect(cat(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Unload the van' }).click(); await says(page, 'stars', ONE_STAR);
   // and that number can be tapped
-  await page.getByRole('button', { name: 'Sound 4' }).click(); await expect(sheet(page).locator('.parts>*>u')).toHaveText(['+2', '+2', '+0', '+0']);
+  await page.getByRole('button', { name: /^Sound 4/ }).click(); await expect(sheet(page).locator('.out')).toHaveText(['2', '2']);
 });
 
 test('a better first show gets no comment on the star', async ({ page }) => { await start(page, s => { garage(s); s.band!.stats.shows = 1; }); await tab(page, 'Band'); await says(page, 'stars'); });
@@ -121,10 +121,10 @@ test('what fame brings: only the next shop has a name, and the band is a rumor',
   await start(page); await page.getByRole('button', { name: /Fame level 1/ }).click(); await expect(sheet(page).locator('.opens h3')).toHaveText([named('Percussion'), 'Something in the garage', 'Another shop', 'Another shop']); await expect(sheet(page).locator('.renown')).toHaveText('0 of 40');
   expect(await sheet(page).evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
 });
-test('the meter at a venue, a full stage in the list of Sound, and the album that is filling up', async ({ page }) => {
+test('the meter at a venue, a full stage at the sound check, and the album that is filling up', async ({ page }) => {
   await start(page, s => { garage(s, 8); const b = s.band!; b.spots = 6; b.venues = 5; b.members.forEach((m, i) => { m.stage = i < 6; }); b.kept = [{ name: 'Soup Weather', stars: 4 }, { name: 'Reply All', stars: 2 }]; s.tips = []; s.board.next = 3600; s.board.notes = s.board.notes.map(() => ({ left: 3600, was: null })); }); await tab(page, 'Band');
   const fits = async () => expect(await sheet(page).evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].map(n => Math.max(0, n)))).toEqual([0, 0]);
   await page.getByRole('button', { name: 'Play a show' }).click(); await expect(sheet(page).getByRole('img', { name: /^Sound \d+ of \d+ for one more star$/ }).first()).toBeVisible(); await fits(); await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Sound/ }).click(); await expect(sheet(page).locator('.parts>*')).toHaveCount(8); await fits(); await sheet(page).getByRole('button', { name: /Dot/ }).click(); await expect(sheet(page)).toContainText('+4%'); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Sound/ }).click(); await expect(sheet(page).locator('.wire')).toHaveCount(6); await fits(); await sheet(page).getByRole('button', { name: /^Dot, brings/ }).click(); await page.getByRole('button', { name: /^Change what Dot plays/ }).click(); await expect(sheet(page)).toContainText('+4%'); await fits(); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   await tab(page, 'Book'); await page.getByRole('tab', { name: 'Albums' }).click(); await page.locator('.album').first().click(); await expect(sheet(page).locator('.lines>div')).toHaveCount(5); await expect(sheet(page)).toContainText('Old song 3'); await expect(sheet(page).locator('.worth')).toHaveText('+3%'); await expect(sheet(page).locator('.worth').getByRole('img', { name: '3 of 5 stars' })).toBeVisible(); await fits();
 });

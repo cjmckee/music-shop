@@ -4,6 +4,7 @@ import { artUrl, crowdUrl } from '../art/sprites.ts';
 import { bus } from '../art/buildings.ts';
 import { sfx } from '../audio/sound.ts';
 import { MEMBERS } from '../content/band.ts';
+import { FIRST_PASS } from '../content/boxes.ts';
 import { FAME_CROWD, FAME_SPEED } from '../content/fame.ts';
 import { ROUTE, ROUTES } from '../content/tours.ts';
 import { OPENS_NEXT, VENUES } from '../content/venues.ts';
@@ -54,6 +55,7 @@ export const Postcards = () => <>{ROUTES.map(r => { const have = state.band!.car
   return <div class="wall" key={r.id}><div class="top"><h3>{r.name}</h3><span>{have} / {r.cards.length}</span></div><div>{r.cards.slice(0, have >= 3 ? 6 : 3).map((c, card) => card < have ? <button key={card} data-card={r.id + card} aria-label={c.text} onClick={() => game.readCard({ route: r.id, card })}><img class="px" src={cardUrl(r.id, card)} alt="" /></button> : <i key={card} role="img" aria-label="Not here yet" />)}</div></div>; })}</>;
 
 /** Several Fame Levels at once. */
-export const LevelsSheet = ({ from, to }: { from: number; to: number }) => <><h2 id="sheet-title">Fame level {to}!</h2><div class="levels"><Pic id="fame" size={72} /><b><small>{from}</small><i class="to" role="img" aria-label=" to " />{to}</b></div>
+export const LevelsSheet = ({ from, to }: { from: number; to: number }) => { const passes = state.band ? to - Math.max(from, FIRST_PASS - 1) : 0; return <><h2 id="sheet-title">Fame level {to}!</h2><div class="levels"><Pic id="fame" size={72} /><b><small>{from}</small><i class="to" role="img" aria-label=" to " />{to}</b></div>
   <div class="row perk"><Pic id="coin" /><h3>Sales</h3><b>+{Math.round((to - from) * FAME_SPEED * 100)}%</b></div><div class="row perk"><img class="px" src={crowdUrl()} width={42} height={42} alt="" /><h3>Customers</h3><b>+{Math.round((to - from) * FAME_CROWD * 100)}%</b></div>
-  <button class="btn wide" onClick={() => open(null)}>Wave to everybody</button></>;
+  {passes > 0 && <div class="row perk"><Pic id="pass" /><h3>Backstage passes</h3><b>+{passes}</b></div>}
+  <button class="btn wide" onClick={() => open(null)}>Wave to everybody</button></>; };

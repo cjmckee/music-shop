@@ -17,6 +17,6 @@ function opensLater(level: number) {
 export function FameSheet() {
   const level = fameLevel(state.fame), from = FAME_LEVELS[level - 1]!, to = FAME_LEVELS[level], later = opensLater(level);
   return <><Title>Fame level {level}</Title>{to && <span class="meter renown"><span><i style={{ width: (state.fame - from) / (to - from) * 100 + '%' }} /></span><b>{big(Math.floor(state.fame))} of {big(to)}</b></span>}
-    <h3>Every level</h3><div class="two"><div class="row perk"><Pic id="coin" size={36} /><h3>Sales</h3><b>+{Math.round(FAME_SPEED * 100)}%</b></div><div class="row perk"><img class="px" src={crowdUrl()} width={30} height={30} alt="" /><h3>Customers</h3><b>+{Math.round(FAME_CROWD * 100)}%</b></div></div>
+    <h3>Every level</h3><div class="two"><div class="row perk"><Pic id="coin" size={36} /><h3>Sales</h3><b>+{Math.round(FAME_SPEED * 100)}%</b></div><div class="row perk"><img class="px" src={crowdUrl()} width={30} height={30} alt="" /><h3>Customers</h3><b>+{Math.round(FAME_CROWD * 100)}%</b></div>{state.band && <div class="row perk"><Pic id="pass" size={36} /><h3>Backstage pass</h3><b>+1</b></div>}</div>
     {later.length > 0 && <><h3>Opens later</h3><div class="ladder">{later.map(x => <div class="row opens" key={x.level + x.name}><Pic id={x.pic} size={40} locked={!x.known} /><h3><Words t={x.name} /></h3><b aria-label={`Fame level ${x.level}`} role="img">{x.level}</b></div>)}</div></>}</>;
 }

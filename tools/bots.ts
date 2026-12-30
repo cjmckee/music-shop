@@ -16,6 +16,8 @@ import { BAND_LEVEL, FAME_LEVELS } from '../src/content/fame.ts';
 import { OPENS_NEXT, VENUES, type Venue } from '../src/content/venues.ts';
 import * as band from '../src/sim/band.ts';
 import * as board from '../src/sim/board.ts';
+import * as check from '../src/sim/soundcheck.ts';
+import { TRADE, type Cell } from '../src/content/boxes.ts';
 import * as tours from '../src/sim/tours.ts';
 import { ALL_CARDS, ROUTES } from '../src/content/tours.ts';
 import { GENRES } from '../src/content/genres.ts';
@@ -65,15 +67,50 @@ function forNote(s: State): { parts: band.Part[]; v: Venue } | null {
     const parts = t.genre ? best : need.flatMap(p => band.partFor(s, p) ?? []); if (parts.length < need.length) return [];
     if (t.who) { const m = b.members.find(m => m.id == t.who)!; parts.push({ id: m.id, product: m.product, grade: m.grade }); }
     if (!t.genre) for (const p of best) if (parts.length < Math.min(t.most ?? 99, b.spots) && !parts.some(q => q.id == p.id) && p.product != t.without) parts.push(p);
-    const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
+    const as = { ...b, members: stageOf(b, parts) };
     if (!parts.length || t.find && !parts.some(p => p.grade == FOUND) || t.genre && band.playing(as)?.id != t.genre) return [];
     return VENUES.slice(0, b.venues).filter(v => (!t.venue || v.id == t.venue) && band.starsAt(as, v) >= (t.stars ?? 1)).slice(0, 1).map(v => ({ parts, v }));
   }).sort((x, y) => x.v.time - y.v.time)[0] ?? null;
 }
 
+/** Tries for a robot that moves its boxes about. It looks at the whole board now and then, not until nothing is left to gain. */
+const TIDY = 150;
+/** Spends every pass on the box that helps most right now, where it helps most. tidies: moves the others about as well, and joins what is alike. */
+function plugIn(s: State, rnd: () => number, tidies: boolean): void {
+  const b = s.band!, crowd = VENUES[b.venues - 1]!.crowd, { people } = band.soundcheck(b, crowd), n = people.length, c = b.check, now = () => check.work(people, check.heardCells(b, n)).total, any = (n: number) => Math.floor(rnd() * n);
+  const places = Array.from({ length: n }, (_, row) => Array.from({ length: check.placesIn(b, row) }, (_, at) => ({ row, at }))).flat();
+  /** The best place for a box like this one, joined with one like it if that is where it goes. */
+  const spot = (box: NonNullable<Cell>) => places.reduce((top, p) => { const was = c.cells[p.row]![p.at]!; c.cells[p.row]![p.at] = was && check.joins(was, box) ? check.join(was) : box; const total = now(); c.cells[p.row]![p.at] = was; return total > top.total ? { p, total } : top; }, { p: null as typeof places[number] | null, total: now() });
+  const tidy = () => {
+    let best = now();
+    for (let i = 0; i < TIDY; i++) {
+      const p = places[any(places.length)]!, q = any(4) || !c.spare.length ? places[any(places.length)]! : { row: null, at: any(c.spare.length) }, one = check.boxAt(b, p), other = check.boxAt(b, q); if (p == q || !one && !other || one && other && check.joins(one, other)) continue;
+      if (q.row == null) { if (!one) { c.cells[p.row]![p.at] = other; c.spare.splice(q.at, 1); } else { c.cells[p.row]![p.at] = other; c.spare[q.at] = one; } } else { c.cells[p.row]![p.at] = other; c.cells[q.row]![q.at] = one; }
+      const total = now(); if (total >= best) { best = total; continue; }
+      c.cells[p.row]![p.at] = one; if (q.row == null) { if (!one) c.spare.splice(q.at, 0, other!); else c.spare[q.at] = other!; } else c.cells[q.row]![q.at] = other;
+    }
+  };
+  while (check.passes(s) > 0) {
+    if (check.shelfFull(b)) check.tradeIn(b, c.spare.map((x, i) => ({ i, l: x.level })).sort((x, y) => x.l - y.l).slice(0, TRADE).map(x => x.i));
+    if (!check.look(s, rnd)) break;
+    const k = c.offer!.map(k => ({ k, ...spot({ k, level: 1 }) })).sort((x, y) => y.total - x.total)[0]!.k; check.take(s, k);
+    const from = { row: null, at: c.spare.length - 1 }, { p } = spot({ k, level: 1 }); if (p) check.shift(b, from, p);
+    if (tidies) tidy();
+  }
+  // spares that fit somewhere by now
+  for (let i = c.spare.length - 1; i >= 0; i--) { const { p } = spot(c.spare[i]!); if (p) check.shift(b, { row: null, at: i }, p); }
+  if (!tidies) return;
+  tidy();
+  for (let again = true; again;) {
+    again = false; const all = check.allBoxes(b), was = now();
+    for (const one of all) { const two = all.find(x => x != one && check.joins(x.box, one.box)); if (!two) continue; const before = structuredClone(b.check.cells), shelf = structuredClone(c.spare); check.shift(b, one.at, two.at); tidy(); if (now() >= was) { again = true; break; } c.cells = before; c.spare = shelf; }
+  }
+}
+
 /** How many shows were played in each genre, for tools/pace.ts. */
 export const showsBy: Record<string, number> = {};
-const stageOf = (b: NonNullable<State['band']>, parts: band.Part[]) => parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true }));
+/** In the rows where they would stand, because that is what the boxes listen to. */
+const stageOf = (b: NonNullable<State['band']>, parts: band.Part[]) => band.inRows(b, parts).map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true }));
 const fameOf = (b: NonNullable<State['band']>, p: { parts: band.Part[]; v: Venue }) => { const as = { ...b, members: stageOf(b, p.parts) }; return band.reward(as, p.v, band.starsAt(as, p.v)).fame; };
 export const toursBy = { tours: 0, shows: 0 };
 /** Runs the band like a player who looks in on it whenever something is ready. back: how long until the player is here again, if something takes this long. Returns whether it bought something. */
@@ -81,18 +118,19 @@ function runBand(s: State, rnd: () => number, helps: boolean, mark: (name: strin
   if (band.bandWaiting(s)) band.formBand(s, 'Robots');
   const b = s.band; if (!b) return false;
   const done = band.collectShow(s); if (done) toursBy.shows++; if (done?.opened) mark(done.opened.name); if (done?.route) mark(done.route.name);
-  if (tours.collectTour(s)) toursBy.tours++; if (tours.cardsHere(b) == ALL_CARDS) mark('Every postcard');
+  if (tours.collectTour(s)) toursBy.tours++; if (tours.cardsHere(b) == ALL_CARDS) mark('Every postcard'); if (b.stats.finale) mark('4 stars at the festival');
   const luck = helps ? rnd() : 0; band.collectSong(s, rnd, luck < .2 ? 0 : luck < .65 ? 1 : 2); band.write(s);
   while (claimBandGoal(s) || claimBookGoal(s)) { /* as above */ }
   if (band.canChange(b)) {
+    plugIn(s, rnd, helps);
     // the goals suggest a first show before anything else
     if (!b.stats.shows) band.play(s, 'floor'); else {
       // a stage that opens the next venue, or else the genre and venue that bring the most fame a minute
-      const plans = [null, ...band.genresFor(s)].flatMap(g => { const parts = band.lineup(s, g); return parts ? [parts] : []; }).flatMap(parts => {
-        const as = { ...b, members: parts.map(p => ({ ...b.members.find(m => m.id == p.id)!, ...p, stage: true })) };
+      const plans = [null, ...band.genresFor(s)].flatMap(g => { const parts = band.lineup(s, g); return parts ? [parts] : []; }).concat([band.onStage(b).map(({ id, product, grade }) => ({ id, product, grade }))]).flatMap(parts => {
+        const as = { ...b, members: stageOf(b, parts) };
         return VENUES.slice(0, b.venues).map((v, i) => { const stars = band.starsAt(as, v); return { parts, v, worth: band.reward(as, v, stars).fame / band.showTime(as, v) + (i == b.venues - 1 && (VENUES[b.venues] || !b.stats.finale) && stars >= OPENS_NEXT ? 1e9 : 0) }; });
       }).sort((x, y) => y.worth - x.worth);
-      const from = s.band!.venues >= LARGEST_FLYERS ? flyerFrom(s) : null, best = plans.find(p => p.v.id == from && band.starsAt({ ...b, members: p.parts.map(q => ({ ...b.members.find(m => m.id == q.id)!, ...q, stage: true })) }, p.v) >= FLYER_STARS) ?? (plans[0]!.worth < 1e9 ? forNote(s) : null) ?? plans[0]!, opens = best == plans[0] && plans[0]!.worth >= 1e9;
+      const from = s.band!.venues >= LARGEST_FLYERS ? flyerFrom(s) : null, opens = plans[0]!.worth >= 1e9, best = (opens ? plans[0] : null) ?? plans.find(p => p.v.id == from && band.starsAt({ ...b, members: stageOf(b, p.parts) }, p.v) >= FLYER_STARS) ?? forNote(s) ?? plans[0]!;
       // a show for a flyer or a goal is worth staying in town for, but not all night. A tour goes when it brings more, and new postcards count as well by the next time somebody looks
       const loud = plans.reduce((x, y) => fameOf(b, y) > fameOf(b, x) ? y : x), show = Math.max(...[best, ...plans].map(p => fameOf(b, p) / back(band.showTime({ ...b, members: stageOf(b, p.parts) }, p.v))));
       const soon = best != plans[0] && back(band.showTime({ ...b, members: stageOf(b, best.parts) }, best.v)) < 7.5 * 3600;

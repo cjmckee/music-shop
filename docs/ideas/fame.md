@@ -1,6 +1,6 @@
 # Something to do with fame: nine new ideas
 
-**Status: proposals from December 29, 2026. Nothing here is built or decided.** They stand beside the [first eight ideas](README.md), which stay on the list. Every name, text and price is a first guess.
+**Status: proposals from December 29, 2026. None of the nine is built.** The passes are, and they buy boxes for the [sound check](../soundcheck/README.md) instead. The ideas stand beside the [first eight ideas](README.md), which stay on the list. Every name, text and price is a first guess.
 
 ## In short
 

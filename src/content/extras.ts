@@ -17,15 +17,15 @@ export interface Extra<Id extends string> {
 }
 
 export type GearId = 'bus' | 'amps' | 'posters' | 'rhymes' | 'tape';
-/** Shows take this share less time, get this much more Sound, and bring this share more fame, for each level. */
-export const BUS_TIME = .06, AMP_SOUND = 2, POSTER_FAME = .1;
+/** Shows take this share less time and bring this share more fame for each level. Every amp opens one more place in the sound check. */
+export const BUS_TIME = .06, POSTER_FAME = .1;
 /** Added to the percent chance of one more star for each level, whatever the score of the songwriting game. Every level of the tape recorder is one more try. */
 export const RHYME_CHANCE = 5;
 export const GEAR_GROWTH = 3.2;
 const percent = (share: number) => Math.round(share * 100) + '%', plus = (n: string) => n.startsWith('0') ? n : '+' + n;
 export const SHOW_GEAR: Extra<GearId>[] = [
   { id: 'bus', name: 'Tour bus', cost: 8000, levels: 5, gain: l => percent(BUS_TIME * l), of: 'shorter' },
-  { id: 'amps', name: 'Amps', cost: 12000, levels: 5, gain: l => plus(`${AMP_SOUND * l}`), of: 'Sound' },
+  { id: 'amps', name: 'Amps', cost: 12000, levels: 6, gain: l => plus(`${l}`), of: 'room for boxes' },
   { id: 'posters', name: 'Posters', cost: 10000, levels: 5, gain: l => plus(percent(POSTER_FAME * l)), of: 'fame' },
 ];
 export const SONG_GEAR: Extra<GearId>[] = [

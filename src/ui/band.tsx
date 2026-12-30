@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
-import { BAND_NAMES, CHARM_FAME, FOUNDERS, HIT, MEMBERS, SCORES, TAKES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS, SONG_SOUND } from '../content/band.ts';
-import { GEAR, SHOW_GEAR, SONG_GEAR, type Extra, type GearId } from '../content/extras.ts';
+import { BAND_NAMES, CHARM_FAME, FOUNDERS, HIT, MEMBERS, SCORES, TAKES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
+import { SHOW_GEAR, SONG_GEAR, type Extra, type GearId } from '../content/extras.ts';
 import { GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES, type Venue } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, nextOut, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, soundParts, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, nextOut, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
 import { venuesAsked } from '../sim/board.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
+import { passes } from '../sim/soundcheck.ts';
 import { fameLevel, type BandMember, type Song } from '../sim/state.ts';
 import { open, state } from '../store.ts';
 import { AlbumIcon } from './albums.tsx';
@@ -39,8 +40,8 @@ export function MeetSheet() {
 }
 
 export function BandPanel() {
-  const b = state.band!, { show, writing, tour } = b, genre = playing(b), touring = !!tour && tour.left > 0;
-  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><button class="tag" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}>Sound {sound(b)}</button><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
+  const b = state.band!, { show, writing, tour } = b, genre = playing(b), touring = !!tour && tour.left > 0, ready = passes(state);
+  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><button class="tag" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}>Sound {sound(b)}{ready > 0 && <span class="passes"><Pic id="pass" size={20} alt=", passes: " />{ready}</span>}</button><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
     {touring ? <Trip /> : <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>}
     <div class={touring ? 'one' : 'two'}>
       {touring ? null : tour ? <button class="btn hot" onClick={() => game.collectTour()}>They are back!</button> : !show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
@@ -64,18 +65,10 @@ function Setlist() {
       {later > 0 && <span class="later" role="img" aria-label={`${later} more locked`}>{Array.from({ length: later }, (_, i) => <i key={i}><Lock /></i>)}</span>}</div>}</div>;
 }
 
-/** Everything Sound is made of. The numbers add up to it, and most lead to where they can go up. */
-export function SoundSheet() {
-  const b = state.band!, { people, stars, setlist, amps } = soundParts(b);
-  return <><Title tag={sound(b)}>Sound</Title><div class="parts">
-    {people.map(({ m, adds }) => <button key={m.id} onClick={() => { sfx.tap(); open({ kind: 'member', id: m.id }); }}><Portrait id={m.id} size={40} product={m.product} grade={m.grade} /><span><b>{MEMBERS[m.id]!.name}</b><Pips level={m.skill} of={MAX_SKILL} part={partOf(m)} /></span><Pic id={m.product} grade={m.grade} size={32} /><u>+{adds}</u></button>)}
-    <div><Pic id="note" size={36} /><span><b>Setlist</b><span class="sum">{stars}<Pic id="star" size={18} alt=" stars" /></span></span><small>+{stars * SONG_SOUND}%</small><u>+{setlist}</u></div>
-    <button onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={36} /><span><b>Amps</b><Pips level={b.gear.amps} of={GEAR.find(x => x.id == 'amps')!.levels} /></span><i /><u>+{amps}</u></button></div></>;
-}
 /** What a show or a song did to it. */
 export const SoundStep = ({ sound: [from, to] }: { sound: [number, number] }) => from == to ? null : <div class={'change' + (to < from ? ' down' : '')}><Pic id="amps" size={28} /><b>Sound</b>{from}<i class="to" role="img" aria-label=" to " />{to}</div>;
 /** Their Sound for this crowd, and what one more star takes. */
-const NextStar = ({ have, need }: { have: number; need: number }) => <span class="meter louder" role="img" aria-label={`Sound ${have} of ${need} for one more star`}><span><i style={{ width: have / need * 100 + '%' }} /></span><b>{have} of {need}</b></span>;
+export const NextStar = ({ have, need }: { have: number; need: number }) => <span class="meter louder" role="img" aria-label={`Sound ${have} of ${need} for one more star`}><span><i style={{ width: have / need * 100 + '%' }} /></span><b>{have} of {need}</b></span>;
 
 export function GearSheet() {
   const b = state.band!, list = (all: Extra<GearId>[]) => <Extras all={all} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} />;
@@ -149,13 +142,13 @@ const partOf = (m: BandMember) => m.skill < MAX_SKILL ? Math.min(1, m.practice /
 /** What somebody is good at. All of it only counts on stage. */
 const Good = ({ id, skill, part }: { id: string; skill: number; part?: number }) => { const { charm, quirkText } = MEMBERS[id]!; return <div class="stats"><h3>While on stage</h3><div><b>Skill</b><Pips level={skill} of={MAX_SKILL} part={part} /></div><div><b>Charm</b><Pips level={charm} of={charm} /><FameShare share={charm * CHARM_FAME} /></div><p>{quirkText}</p></div>; };
 
-export function MemberSheet({ id }: { id: string }) {
+export function MemberSheet({ id, back = false }: { id: string; back?: boolean }) {
   const b = state.band!, m = b.members.find(m => m.id == id);
   if (!m) return null;
   const def = MEMBERS[id]!, away = (b.show ?? b.tour)?.left, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
   // with nobody to take the last place on stage, there is nothing to choose
   const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
-  return <><Title>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><Good id={id} skill={m.skill} part={partOf(m)} /></div>
+  return <><Title leave={() => open(back ? { kind: 'sound' } : null)}>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><Good id={id} skill={m.skill} part={partOf(m)} /></div>
     <div class="say small">{def.line}</div>
     <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${nameOf(m)}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
       {others.map(c => <button key={c.product + c.grade} data-item={c.grade == FOUND ? 'find-' + c.product : c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${nameOf(c)}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product, c.grade)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
@@ -174,7 +167,7 @@ export function SpotSheet() {
   const next = nextSpot(state.band!);
   if (!next) return null;
   const ready = fameLevel(state.fame) >= next.level;
-  return <><Title>Move the boxes</Title><div class="center"><Pic id="crate" size={96} /></div>
+  return <><Title>Move the crates</Title><div class="center"><Pic id="crate" size={96} /></div>
     <button class="btn gold wide" disabled={!ready || state.cash < next.cost} onClick={() => game.openSpot()}>Make a stage spot<small><span>{money(next.cost)}</span>{!ready && <NeedsLevel n={next.level} />}</small></button></>;
 }
 

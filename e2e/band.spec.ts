@@ -112,7 +112,7 @@ test('a shop from before the band opens with everything in it, and hears the noi
 
 test('while the band is away, the button says when somebody can go on stage, and what they are good at only counts there', async ({ page }) => {
   await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 1, songs: [], total: 300, left: 200 }; }); await tab(page, 'Band');
-  await page.locator('.tag').click(); await page.locator('.parts button', { hasText: 'Dot' }).click(); await expect(page.getByRole('heading', { name: 'While on stage' })).toBeVisible(); await expect(page.locator('.stats')).toContainText('+5% fame');
+  await page.locator('.band .tag').click(); await page.locator('.who').first().click(); await page.getByRole('button', { name: /^Change what Dot plays/ }).click(); await expect(page.getByRole('heading', { name: 'While on stage' })).toBeVisible(); await expect(page.locator('.stats')).toContainText('+5% fame');
   const go = page.getByRole('button', { name: 'Rest on the sofa' }); await expect(go).toBeDisabled(); await expect(go).toContainText(/Back in\s*3:\d\d/);
 });
 
@@ -195,7 +195,7 @@ for (const [how, score] of [['touch', 'Great50%'], ['keyboard', 'Great50%'], ['h
 test('a new shop brings its musician, who then wants a stage spot', async ({ page }) => {
   await start(page, s => { named(s); s.fame = 3000; s.cash = 40_000; });
   await tab(page, 'Band');
-  await press(page, 'Boxes');
+  await press(page, 'Crates');
   await expect(page.locator('#toast')).toContainText('The next shop will bring someone');
   await expect(page.locator('#sheet')).toHaveCount(0);
   await tab(page, 'Shop');
@@ -204,7 +204,7 @@ test('a new shop brings its musician, who then wants a stage spot', async ({ pag
   await expect(page.getByRole('heading', { name: 'Gus joins the band!' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Welcome to the garage' }).click();
   await tab(page, 'Band');
-  await press(page, 'Boxes');
+  await press(page, 'Crates');
   await page.getByRole('button', { name: /^Make a stage spot/ }).click();
   await press(page, 'Gus');
   await expect(page.locator('#sheet .pick')).toHaveCount(2);
@@ -275,10 +275,10 @@ test('gear for the garage changes every show, and says by how much', async ({ pa
   // by tapping the posters on the wall
   const box = (await page.locator('#garage').boundingBox())!, up = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const k = Math.max(1, Math.floor(c.width / 178)), floor = Math.ceil(c.height / k) - 32; return (Math.max(16, Math.round(floor / 2) - 13) + 8) * k * c.clientWidth / c.width; });
   await page.touchscreen.tap(box.x + 40, box.y + up);
-  await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible(); await expect(page.locator('.row').nth(1)).toContainText('+2 Sound');
+  await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible(); await expect(page.locator('.row').nth(1)).toContainText('+1 room for boxes');
   for (const name of ['Tour bus, $8,000', 'Amps, $12,000', 'Posters, $10,000']) await page.getByRole('button', { name: `Upgrade: ${name}` }).click();
   await expect(page.locator('.row').first()).toContainText(/6%.*12% shorter/);
-  await page.getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.band')).toContainText('Sound 6');
+  await page.getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.band')).toContainText('Sound 4');
   await page.getByRole('button', { name: 'Play a show' }).click(); await expect(page.locator('.venue').first()).toContainText('4:42');
   expect((await saved(page)).band!.gear).toEqual({ bus: 1, amps: 1, posters: 1, rhymes: 0, tape: 0 });
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible();

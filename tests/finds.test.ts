@@ -11,7 +11,7 @@ import { bookGoal, claimBookGoal, currentGoal } from '../src/sim/goals.ts';
 import { saleRate } from '../src/sim/rules.ts';
 import { parseSave } from '../src/sim/save.ts';
 import { newGame, type State } from '../src/sim/state.ts';
-import { openDepartment } from './help.ts';
+import { openDepartment, plugIn } from './help.ts';
 
 type Game = State & { band: NonNullable<State['band']> };
 const start = (shops = 8): Game => {
@@ -32,9 +32,9 @@ describe('the flea market', () => {
     const s = start(); expect(marketKnown(s)).toBe(false);
     for (const v of VENUES) for (const stars of [1, 2, 3, 4, 5]) { s.finds.market = null; const t = TABLES.find(t => t.venues.includes(v.id)); expect(flyer(s, v.id, stars)?.id, v.id + stars).toBe(stars > 3 ? t?.id : undefined); expect(inTown(s)).toBe(stars > 3 && t ? t : null); }
   });
-  it('is part of what a show brings', () => { const s = start(); s.band.venues = 8; s.band.gear.amps = 5; arrange(s, lineup(s, null)); play(s, 'coffee'); advance(s, 4000); expect(s.finds.market).toBeNull(); expect(collectShow(s)!.flyer!.id).toBe('shoebox'); expect(s.finds.market).toBe('shoebox'); play(s, 'floor'); advance(s, 4000); expect(collectShow(s)!.flyer).toBeNull(); expect(s.finds.market).toBe('shoebox'); });
+  it('is part of what a show brings', () => { const s = start(); s.band.venues = 8; plugIn(s.band); arrange(s, lineup(s, null)); play(s, 'coffee'); advance(s, 4000); expect(s.finds.market).toBeNull(); expect(collectShow(s)!.flyer!.id).toBe('shoebox'); expect(s.finds.market).toBe('shoebox'); play(s, 'floor'); advance(s, 4000); expect(collectShow(s)!.flyer).toBeNull(); expect(s.finds.market).toBe('shoebox'); });
   it('says which table a show takes the place of, but only when it is another one and still for sale', () => {
-    const show = (market: string | null, paid = false) => { const s = start(); s.band.venues = 8; s.band.gear.amps = 5; arrange(s, lineup(s, null)); s.finds.market = market; s.finds.paid = paid; play(s, 'coffee'); advance(s, 4000); const r = collectShow(s)!; return [r.flyer?.id, r.instead?.id]; };
+    const show = (market: string | null, paid = false) => { const s = start(); s.band.venues = 8; plugIn(s.band); arrange(s, lineup(s, null)); s.finds.market = market; s.finds.paid = paid; play(s, 'coffee'); advance(s, 4000); const r = collectShow(s)!; return [r.flyer?.id, r.instead?.id]; };
     expect([show(null), show('shoebox'), show('estate'), show('estate', true)]).toEqual([['shoebox', undefined], ['shoebox', undefined], ['shoebox', 'estate'], [undefined, undefined]]);
   });
   it('waits, and a newer flyer brings its own table', () => { const s = start(); flyer(s, 'concert', 4); advance(s, 1e5); expect(inTown(s)!.id).toBe('estate'); flyer(s, 'bar', 4); expect(inTown(s)!.id).toBe('shoebox'); });

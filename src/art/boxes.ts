@@ -1,5 +1,5 @@
-// Every box of Sound check, 24 by 24, and the pass that buys them.
-import { GOLD, GOLD_DARK, INK, type Pen } from '../../src/art/draw.ts';
+// Every box of the sound check, from src/content/boxes.ts, and the pass that buys them. 24 by 24, like all sprites.
+import { GOLD, GOLD_DARK, INK, type Pen } from './draw.ts';
 
 const box = (color: string, face: (p: Pen) => void) => (p: Pen) => { p.r(3, 1, 18, 22, color); p.r(3, 1, 18, 1, '#ffffff66'); p.r(3, 19, 18, 4, '#0003'); p.r(1, 10, 2, 4, '#8d88a5'); p.r(21, 10, 2, 4, '#8d88a5'); face(p); };
 export const PICS: Record<string, (p: Pen) => void> = {

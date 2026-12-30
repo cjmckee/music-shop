@@ -9,6 +9,7 @@ import type { Album, NewSong, ShowResult } from './sim/band.ts';
 import { boardOpen } from './sim/board.ts';
 import { marketKnown, type Dig } from './sim/finds.ts';
 import type { Request } from './sim/requests.ts';
+import type { Place } from './sim/soundcheck.ts';
 import { isNewer, parseSave } from './sim/save.ts';
 import { newGame, type Note, type State } from './sim/state.ts';
 import { cardsHere, type NewCard, type TourResult } from './sim/tours.ts';
@@ -25,7 +26,8 @@ export type Sheet =
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'meet' }
   | { kind: 'shows' }
-  | { kind: 'member'; id: string }
+  /** back: opened from the sound check, which is where closing it leads. */
+  | { kind: 'member'; id: string; back?: true }
   /** Who changes places with this person. null: who takes the empty spot. */
   | { kind: 'swap'; id: string | null }
   | { kind: 'spot' }
@@ -63,12 +65,17 @@ export type Sheet =
   | { kind: 'settings' }
   /** What fame brings, and what opens next. */
   | { kind: 'fame' }
-  /** What Sound is made of. */
+  /** The sound check: what Sound is made of, and the boxes that add to it. */
   | { kind: 'sound' }
+  /** The boxes a pass brings. */
+  | { kind: 'offer' }
   /** How to get the icon on an iPhone. */
   | { kind: 'home' }
   /** The first time that icon is opened: bring the shop from the browser. */
   | { kind: 'bring' };
+
+/** A place at the sound check, as it is written on the screen. */
+export const placeOf = (at: string): Place => { const [row, i] = at.split(','); return { row: row == 's' ? null : +row!, at: +i! }; };
 
 export interface Pop { id: number; text: string; x: number; y: number; fame: boolean }
 
@@ -83,6 +90,9 @@ export const ui = {
   tab: 'shop' as 'shop' | 'band' | 'book', /** The page of the Book. */ page: 'goals' as Page,
   /** How far the opening has got. */ card: 0,
   sheet: null as Sheet | null, toast: '', /** The cat says it. */ byCat: false, pops: [] as Pop[],
+  /** In hand at the sound check: "row,place" for a box on the board, "s,place" for one on the shelf, "p,row" for a person. */
+  hold: null as string | null, /** And on its way to somewhere, under a finger. */ dragging: false,
+  /** The spares picked to trade in, while somebody is picking. */ giving: null as number[] | null,
   /** How loud, 0 to 1. 0 is off. */
   sound: START_VOLUME, music: START_VOLUME,
   /** Playtest only: how many game seconds pass per real second. */
@@ -125,7 +135,7 @@ export function replaceState(s: State) { state = s; save(); notify(); }
 export function takeNewerSave() { const s = loadSave(); if (ui.outdated) stop(); if (s && s.seen > state.seen) state = s; }
 
 /** Songwriting and repairs are played by ear, so the music makes room for them. */
-export function open(sheet: Sheet | null) { ui.sheet = sheet; hush(sheet?.kind == 'jam' || sheet?.kind == 'fix'); if (sheet) ui.toast = ''; notify(); }
+export function open(sheet: Sheet | null) { ui.sheet = sheet; ui.hold = ui.giving = null; ui.dragging = false; hush(sheet?.kind == 'jam' || sheet?.kind == 'fix'); if (sheet) ui.toast = ''; notify(); }
 
 /** The Band tab only exists once there is a band. */
 export const onBand = () => ui.tab == 'band' && !!state.band;
