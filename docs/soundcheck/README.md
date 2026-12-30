@@ -1,6 +1,6 @@
 # Sound check: the band's Sound as a small puzzle
 
-**Status: built.** Boxes are in `src/content/boxes.ts`, the rules in `src/sim/soundcheck.ts` and the screen in `src/ui/soundcheck.tsx`. The version to try that came before it is in the git history.
+**Status: built in v0.6.0.** Boxes are in `src/content/boxes.ts`, the rules in `src/sim/soundcheck.ts` and the screen in `src/ui/soundcheck.tsx`. The version to try that came before it is in the git history.
 
 **Decided by the owner:**
 
