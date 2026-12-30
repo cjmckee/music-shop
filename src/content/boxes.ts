@@ -24,7 +24,7 @@ type Three<T> = readonly [T, T, T];
 
 /** Where a box is, for working out what it adds. */
 export interface At { p: Player; row: number; col: number; /** 0 for level 1. */ l: number; cells: Cell[][]; /** What was added so far, row by row. */ added: number[][] }
-const near = (a: At) => [a.cells[a.row]![a.col - 1], a.cells[a.row]![a.col + 1], a.cells[a.row - 1]?.[a.col], a.cells[a.row + 1]?.[a.col]].filter(x => x != null).length;
+export const near = (a: Pick<At, 'row' | 'col' | 'cells'>) => [a.cells[a.row]![a.col - 1], a.cells[a.row]![a.col + 1], a.cells[a.row - 1]?.[a.col], a.cells[a.row + 1]?.[a.col]].filter(x => x != null).length;
 const before = (a: At) => a.cells[a.row]!.slice(0, a.col).filter(Boolean).length;
 const shops = (a: At) => new Set(a.cells.flat().flatMap(x => x && KINDS[x.k]!.shop ? [x.k] : [])).size;
 
@@ -32,7 +32,7 @@ export interface Kind { name: string; /** Whose box it is. It only turns up once
 const three = <T,>(f: (l: number) => T): Three<T> => [f(0), f(1), f(2)];
 
 /** Good in one case, and a little something in every other. */
-const GOOD = [3, 6, 10] as const, ELSE = [1, 2, 3] as const;
+export const GOOD = [3, 6, 10] as const, ELSE = [1, 2, 3] as const;
 const picky = (when: string, fits: (a: At) => boolean) => ({ says: three(l => `+${GOOD[l]} ${when}, or +${ELSE[l]}`), adds: (a: At) => (fits(a) ? GOOD : ELSE)[a.l]! });
 const own = (shop: string) => ({ shop, ...picky(`on ${shop}`, a => a.p.shop == shop) });
 /** So much for every one of something. */
@@ -65,7 +65,7 @@ export const KINDS: Record<string, Kind> = {
   choir: { name: 'Choir', from: 15, says: three(l => `+1 for every different shop box${MORE[l]}`), adds: a => shops(a) + 3 * a.l },
 
   toy: { name: 'Toy amp', from: 7, ...picky("on a shop's cheapest instrument", a => a.p.cheap) },
-  tower: { name: 'Speaker tower', from: 17, ...picky("on a shop's dearest instrument", a => a.p.dear) },
+  tower: { name: 'Speaker tower', from: 17, ...picky("on a shop's most expensive instrument", a => a.p.dear) },
   spotlight: { name: 'Spotlight', from: 13, says: three(l => `As much as their charm${MORE[l]}`), adds: a => a.p.charm + 3 * a.l },
   jukebox: { name: 'Jukebox', from: 17, says: three(l => `+${GOOD[l]} for somebody in the genre, or nothing`), adds: a => a.p.genre ? GOOD[a.l]! : 0 },
 };

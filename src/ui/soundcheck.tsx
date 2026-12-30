@@ -19,12 +19,12 @@ import { Lock, NeedsLevel, Pic, Stars, Title } from './bits.tsx';
 const Level = ({ n }: { n: number }) => <i class={'lv' + (n == TOP ? ' top' : '')}>Lv {n}</i>;
 const Change = ({ n }: { n: number }) => n ? <em class={n < 0 ? 'less' : ''}>{n > 0 ? '+' : '-'}{Math.abs(n)}</em> : null;
 
-/** A place for a box, with or without one. adds: only for a box that can be heard. */
-function Spot({ at, adds }: { at: string; adds?: number }) {
+/** A place for a box, with or without one. adds: only for a box that can be heard. earns: it is part of what the genre adds. */
+function Spot({ at, adds, earns }: { at: string; adds?: number; earns?: boolean }) {
   const b = state.band!, box = boxAt(b, placeOf(at)), held = ui.hold && ui.hold[0] != 'p' && ui.hold != at ? boxAt(b, placeOf(ui.hold)) : null, same = !!box && !!held && joins(box, held), giving = at[0] == 's' && ui.giving;
-  const look = [box ? '' : 'empty', ui.hold == at ? ui.dragging ? 'lifted' : 'held' : '', same ? 'same' : '', same || box && !ui.hold && hasTwin(b, box) ? 'pair' : '', box && giving ? giving.includes(+at.slice(2)) ? 'gone' : 'give' : ''].filter(Boolean).join(' ');
-  const name = box && [KINDS[box.k]!.name, box.level > 1 && `level ${box.level}`, adds != null && box.k != 'splitter' && `adds ${adds}`, same && 'join them'].filter(Boolean).join(', ');
-  return <button class={'spot ' + look} data-at={at} aria-label={name || 'Empty place'} aria-pressed={giving ? giving.includes(+at.slice(2)) : ui.hold == at} onClick={() => game.tapPlace(at)}>
+  const look = [box ? '' : 'empty', earns ? 'earns' : '', ui.hold == at ? ui.dragging ? 'lifted' : 'held' : '', same ? 'same' : '', same || box && !ui.hold && hasTwin(b, box) ? 'pair' : '', box && giving ? giving.includes(+at.slice(2)) ? 'gone' : 'give' : ''].filter(Boolean).join(' ');
+  const name = box && [KINDS[box.k]!.name, box.level > 1 && `level ${box.level}`, adds != null && box.k != 'splitter' && `adds ${adds}`, same && 'join them', earns && 'counts for the genre'].filter(Boolean).join(', ');
+  return <button class={'spot ' + look} data-at={at} aria-label={name || (earns ? 'Empty place, counts for the genre' : 'Empty place')} aria-pressed={giving ? giving.includes(+at.slice(2)) : ui.hold == at} onClick={() => game.tapPlace(at)}>
     {box && <Pic id={box.k} size={40} />}{box && box.level > 1 && <Level n={box.level} />}{box && adds != null && (box.k == 'splitter' ? <b class="down" /> : <b class={adds ? '' : 'none'}>{adds ? '+' + adds : 0}</b>)}</button>;
 }
 
@@ -73,18 +73,18 @@ function useDrag(root: { current: HTMLElement | null }) {
 const carries = () => !ui.hold ? '' : ui.hold[0] == 'p' ? ' people' : ui.hold[0] == 's' ? ' carry' : ' carry down';
 
 export function SoundSheet() {
-  const b = state.band!, { people, added, from, out, total } = soundcheck(b), v = VENUES[b.venues - 1]!, stars = starsAt(b, v), genre = playing(b), root = useRef<HTMLDivElement>(null);
-  const known = fameLevel(state.fame) >= FIRST_PASS; useDrag(root);
+  const b = state.band!, { people, added, from, extra, gains, out, total } = soundcheck(b), v = VENUES[b.venues - 1]!, stars = starsAt(b, v), genre = playing(b), met = !!genre && b.genres.includes(genre.id), root = useRef<HTMLDivElement>(null);
+  const known = fameLevel(state.fame) >= FIRST_PASS, earns = new Set(gains.flatMap(g => g.from.map(String))); useDrag(root);
   return <><Title tag={total}>Sound</Title>
     <div class={'check' + carries()} ref={root} onClick={e => { if (ui.hold && !(e.target as HTMLElement).closest('button')) { ui.hold = null; notify(); } }}>
       <div class="aim"><Pic id={v.id} size={32} alt={v.name} /><Stars n={stars} />{stars < v.sound.length && <NextStar have={sound(b, v.crowd)} need={v.sound[stars]!} />}</div>
-      <div class="rack"><div class="playing"><Pic id="record" size={22} alt="Genre: " /><span>{!genre ? 'No genre' : b.genres.includes(genre.id) ? genre.name : '?'}</span><Pic id="note" size={22} alt="Setlist: " /><b>+{setlistStars(b) * SONG_SOUND}%</b></div>
+      <div class="rack"><div class="playing"><Pic id="record" size={22} alt="Genre: " /><span>{!genre ? 'No genre' : met ? genre.name : '?'}</span><Pic id="note" size={22} alt="Setlist: " /><b>+{setlistStars(b) * SONG_SOUND}%</b>{known && met && <small>{genre.boost.says}</small>}</div>
         {Array.from({ length: b.spots }, (_, row) => { const p = people[row];
           return <div class={'wire' + (known ? '' : ' bare')} key={row}>
             {p ? <button class={'who' + (ui.hold == 'p,' + row ? ui.dragging ? ' lifted' : ' held' : '')} data-at={'p,' + row} aria-label={`${MEMBERS[p.m.id]!.name}, brings ${p.start}`} aria-pressed={ui.hold == 'p,' + row} onClick={() => game.tapPlace('p,' + row)}><Portrait id={p.m.id} size={42} product={p.m.product} grade={p.m.grade} />{p.genre && <i><Pic id="record" size={18} alt=" in the genre" /></i>}</button>
               : <button class="who nobody" aria-label="Free stage spot" onClick={() => game.tapSpot()} />}
-            {known ? <>{p ? <u>{p.start}<Change n={from[row]!} /></u> : <span />}
-              {Array.from({ length: PLACES }, (_, i) => i < placesIn(b, row) ? <Spot key={i} at={`${row},${i}`} adds={added[row]?.[i]} /> : row == b.gear.amps ? <button class="spot closed" key={i} aria-label="Opens with more amps" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Lock /></button> : <span class="spot closed" key={i}><Lock /></span>)}</>
+            {known ? <>{p ? <u>{p.start}<span><Change n={from[row]!} />{extra[row] ? <em class="boost">+{extra[row]}</em> : null}</span></u> : <span />}
+              {Array.from({ length: PLACES }, (_, i) => i < placesIn(b, row) ? <Spot key={i} at={`${row},${i}`} adds={added[row]?.[i]} earns={earns.has(`${row},${i}`)} /> : row == b.gear.amps ? <button class="spot closed" key={i} aria-label="Opens with more amps" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Lock /></button> : <span class="spot closed" key={i}><Lock /></span>)}</>
               : <b>{p && MEMBERS[p.m.id]!.name}</b>}
             {p && <u class="out">{out[row]}</u>}</div>; })}</div>
       {known && <div class="spares"><h3>Spare</h3><div>{Array.from({ length: SPARES }, (_, i) => <Spot key={i} at={`s,${i}`} />)}</div></div>}

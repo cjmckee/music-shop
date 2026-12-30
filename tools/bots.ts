@@ -77,7 +77,7 @@ function forNote(s: State): { parts: band.Part[]; v: Venue } | null {
 const TIDY = 150;
 /** Spends every pass on the box that helps most right now, where it helps most. tidies: moves the others about as well, and joins what is alike. */
 function plugIn(s: State, rnd: () => number, tidies: boolean): void {
-  const b = s.band!, crowd = VENUES[b.venues - 1]!.crowd, { people } = band.soundcheck(b, crowd), n = people.length, c = b.check, now = () => check.work(people, check.heardCells(b, n)).total, any = (n: number) => Math.floor(rnd() * n);
+  const b = s.band!, crowd = VENUES[b.venues - 1]!.crowd, { people } = band.soundcheck(b, crowd), n = people.length, c = b.check, boost = band.playing(b)?.boost, now = () => check.work(people, check.heardCells(b, n), boost).total, any = (n: number) => Math.floor(rnd() * n);
   const places = Array.from({ length: n }, (_, row) => Array.from({ length: check.placesIn(b, row) }, (_, at) => ({ row, at }))).flat();
   /** The best place for a box like this one, joined with one like it if that is where it goes. */
   const spot = (box: NonNullable<Cell>) => places.reduce((top, p) => { const was = c.cells[p.row]![p.at]!; c.cells[p.row]![p.at] = was && check.joins(was, box) ? check.join(was) : box; const total = now(); c.cells[p.row]![p.at] = was; return total > top.total ? { p, total } : top; }, { p: null as typeof places[number] | null, total: now() });

@@ -38,7 +38,7 @@
 | What matters | Boxes |
 |---|---|
 | **The instrument's shop** | One for each of the eight shops, such as *Cowbell* and *Plunger*: +1, or +3 for its own |
-| **The person** | *Toy amp*: +3 on a shop's cheapest instrument, or +1. *Speaker tower*: the same for the dearest. *Spotlight*: as much as their charm. *Jukebox*: +3 for somebody in the genre, or nothing |
+| **The person** | *Toy amp*: +3 on a shop's cheapest instrument, or +1. *Speaker tower*: the same for the most expensive one. *Spotlight*: as much as their charm. *Jukebox*: +3 for somebody in the genre, or nothing |
 | **The place** | *Big plug*: +3 in the first place, or +1. *Big finish*: +2 for every box before it. *Long cable*: +2 for every empty place in its row. *Goose*: +7, or nothing when something touches it |
 | **The boxes around it** | *Echo*: repeats the box before it. *Mirror*: repeats the box above it. *Power strip*: +1 for every box that touches it. *Splitter*: half of the row so far, for the row below. *Fuzz*: +4, and -1 for the rows above and below. *Choir*: +1 for every different shop box on the board |
 
@@ -102,7 +102,7 @@ The first one waits while the band is at the door or a song is finished.
 
 The Sound for 4 stars. The first targets were too low for a new band, so the owner asked for 20 to 25% more.
 
-| Venue | Before boxes | First targets | Now | More than the first |
+| Venue | Before boxes | First targets | Built in v0.6.0 | More than the first |
 |---|---|---|---|---|
 | Backyard party | 16 | 24 | 29 | 21% |
 | Coffee shop | 31 | 50 | 61 | 22% |
@@ -116,6 +116,21 @@ The Sound for 4 stars. The first targets were too low for a new band, so the own
 | Festival | 172 | 270 | 304 | 13% |
 
 **Why it eases off at the end.** With 22% more everywhere, the festival was out of reach for a long time. Nearly every place on the board is taken by then, so a new box adds less.
+
+### Since the genre boosts
+
+The [boosts of the genres](../genres/README.md#the-boosts) make the band louder, and with the targets above the festival opened on day 18 instead of day 25.5. So they went up a little. The Sound for 4 stars:
+
+| Bar | Club | Town hall | Fair | Concert hall | Stadium | Radio | Festival |
+|---|---|---|---|---|---|---|---|
+| 98 | 152 | 187 | 225 | 257 | 278 | 298 | 307 |
+
+**Measured again,** the middle of six runs, in days for somebody who looks in three times a day:
+
+| | Town hall | Concert hall | Stadium | Festival | 4 stars there | Shops complete |
+|---|---|---|---|---|---|---|
+| Before the boosts | 8.0 | 11.4 | 16.2 | 25.5 | 28.0 | 15.0 |
+| With them | 8.0 | 11.1 | 16.1 | 23.5 | 28.5 | 15.0 |
 
 ## The pace
 

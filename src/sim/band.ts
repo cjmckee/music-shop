@@ -57,9 +57,9 @@ export const memberSound = (m: BandMember) => m.skill + (m.grade == FOUND ? RARI
 /** All the stars in the setlist. */
 export const setlistStars = (b: BandState) => b.songs.reduce((n, x) => n + starsNow(x), 0);
 
-/** The sound check with everybody who is on stage. Each of them starts their row with what they bring, and the setlist makes that more. The boxes come on top. */
+/** The sound check with everybody who is on stage. Each of them starts their row with what they bring, and the setlist makes that more. The boxes and the genre's boost come on top. */
 export function soundcheck(b: BandState, crowd = 0) {
-  const on = onStage(b), each = on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.each ?? 0), 0), louder = 100 + SONG_SOUND * setlistStars(b), genre = playing(b)?.plays ?? [];
+  const on = onStage(b), each = on.reduce((n, m) => n + (MEMBERS[m.id]!.quirk.each ?? 0), 0), louder = 100 + SONG_SOUND * setlistStars(b), now = playing(b), genre = now?.plays ?? [];
   // rounded down on the way, from the sum so far, so that together they are exactly the whole band rounded down
   let sum = 0, told = 0;
   const people = on.map(m => {
@@ -67,7 +67,7 @@ export function soundcheck(b: BandState, crowd = 0) {
     const start = Math.floor(sum * louder / 100) - told; told += start;
     return { m, start, shop: shop.id, cheap: shop.products[0]!.id == m.product, dear: shop.products.at(-1)!.id == m.product, charm, genre: genre.includes(m.product) };
   }), cells = heardCells(b, people.length);
-  return { people, cells, ...work(people, cells) };
+  return { people, cells, ...work(people, cells, now?.boost) };
 }
 export const sound = (b: BandState, crowd = 0) => soundcheck(b, crowd).total;
 

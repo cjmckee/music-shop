@@ -3,6 +3,7 @@ import { sfx } from '../audio/sound.ts';
 import { portraitUrl } from '../art/player.ts';
 import { BAND_NAMES, CHARM_FAME, FOUNDERS, HIT, MEMBERS, SCORES, TAKES, MAX_SKILL, MAX_SLOTS, NAME_LENGTH, PRACTICE, SONG_LINES, SONG_SECONDS } from '../content/band.ts';
 import { SHOW_GEAR, SONG_GEAR, type Extra, type GearId } from '../content/extras.ts';
+import { FIRST_PASS } from '../content/boxes.ts';
 import { GENRES, genrePay, type Genre } from '../content/genres.ts';
 import { FIND, FLYER_STARS, FOUND } from '../content/finds.ts';
 import { GRADES } from '../content/grades.ts';
@@ -75,13 +76,16 @@ export function GearSheet() {
   return <><Title>The garage</Title><div class="ladder goods"><h3>Every show</h3>{list(SHOW_GEAR)}<h3>Stars for every song</h3>{list(SONG_GEAR)}</div></>;
 }
 
+/** A boost says nothing to somebody who has never seen a box. */
+const hasBoxes = () => fameLevel(state.fame) >= FIRST_PASS;
+
 /** Everything the open shops could play. Not played yet: no name, and only what the newest shop sells is not a shadow. */
 export function GenresSheet() {
-  const b = state.band!, now = playing(b);
+  const b = state.band!, now = playing(b), boxes = hasBoxes();
   return <><Title>Genres</Title><div class="top"><h3>While they are on stage</h3><span class="soft">{b.genres.length} / {GENRES.length}</span></div><div class="ladder">{genresFor(state).map(g => {
     const known = b.genres.includes(g.id), on = g == now;
     return <div key={g.id} class={'row style' + (on ? ' lit' : '')} data-genre={g.id}><span class="plays">{g.plays.map((p, i) => { const seen = known || on || i == g.plays.length - 1; return <span key={p} class={known && !on && !partFor(state, p) ? 'out' : ''}><Pic id={p} size={30} locked={!seen} alt={seen ? PRODUCTS[p]!.name : 'Something else'} /></span>; })}</span>
-      <div><h3>{known ? g.name : '?'}</h3><Bonus share={genrePay(g)} /></div>
+      <div><h3>{known ? g.name : '?'}</h3><Bonus share={genrePay(g)} />{known && boxes && <small>{g.boost.says}</small>}</div>
       {on ? <Act disabled>On stage</Act> : known && <Act kind="gold" time={b.show?.left || undefined} disabled={!canSetUp(state, g.id)} aria-label={`Set up: ${g.name}`} onClick={() => game.setUp(g.id)}>Set up</Act>}</div>;
   })}</div></>;
 }
@@ -106,7 +110,7 @@ export function ShowsSheet() {
 // What a show and a tour both bring home, besides cash and fame.
 export const Tired = ({ songs }: { songs: Song[] }) => songs.length ? <div class="lines tired">{songs.map(x => <div key={x.name}><b>{x.name}</b><Stars n={starsNow(x)} was={x.stars} /></div>)}</div> : null;
 export const Improved = ({ ids }: { ids: string[] }) => ids.length ? <div class={'row grew' + (ids.length > 4 ? ' many' : '')}>{ids.map(id => { const m = state.band!.members.find(m => m.id == id); return m && <div key={id}><Portrait id={id} size={48} product={m.product} grade={m.grade} /><span class="hidden">{MEMBERS[id]!.name}</span><Pips level={m.skill} of={MAX_SKILL} /><b class="up">+1</b></div>; })}</div> : null;
-export const FoundGenre = ({ genre }: { genre: Genre }) => <div class="row fresh"><Pic id="record" /><div><h3>{genre.name}</h3><Bonus share={genrePay(genre)} /></div><b>New!</b></div>;
+export const FoundGenre = ({ genre }: { genre: Genre }) => <div class="row fresh"><Pic id="record" /><div><h3>{genre.name}</h3><Bonus share={genrePay(genre)} />{hasBoxes() && <small>{genre.boost.says}</small>}</div><b>New!</b></div>;
 
 export function ReviewSheet({ result: r }: { result: ShowResult }) {
   const [line, who] = r.venue.reviews[r.stars - 1]!;

@@ -317,11 +317,13 @@ button.tag:has(.passes){display:flex;align-items:center;gap:8px;padding-block:2p
 .aim{display:flex;align-items:center;gap:9px}.aim .louder{flex:1;margin:0}.aim .louder span{height:11px}.aim .louder b{font:400 21px/1 var(--px)}
 .rack{display:grid;gap:5px;background:#3d3160;border:3px solid var(--line);border-radius:14px;padding:7px}
 .playing{display:flex;align-items:center;gap:6px;color:#fff;font:400 20px/1 var(--px);padding:0 4px}.playing span{flex:1}.playing b{font-weight:400}
+/* the genre's boost, in its own color: the line that says it, what it adds to a row, and the places that earned it */
+.playing{flex-wrap:wrap;row-gap:1px}.playing small{flex-basis:100%;font:400 17px/1 var(--px);color:#d9c2ff}.spot.earns:not(.held,.same){background:#b48cff59;box-shadow:inset 0 0 0 2px #cdb0ff}
 .wire{position:relative;display:grid;grid-template-columns:44px 32px repeat(3,56px) 42px;justify-content:space-between;align-items:center}.wire.bare{grid-template-columns:44px minmax(0,1fr) 42px;gap:12px}
 .wire:before{content:'';position:absolute;left:38px;right:16px;top:50%;height:4px;margin-top:-2px;background:#ff8fb8;box-shadow:0 2px 0 #2b2140}
 .wire>*{position:relative}.wire.bare>b{justify-self:start;padding:2px 9px;background:#3d3160;color:#fff;font:400 23px/1 var(--px)}
 .who{display:grid;place-items:center;border-radius:9px;touch-action:none}.who i{position:absolute;right:-3px;bottom:-1px}.nobody{height:46px;border:2px dashed #a99cd0;background:#3d3160}
-.wire u{text-decoration:none;font:400 25px/1 var(--px);color:#fff;text-align:center;background:#3d3160;padding:3px 0;display:grid}.wire u em{font:400 18px/1 var(--px);color:#7ff0b0}.wire u em.less{color:#ff9c8a}
+.wire u{text-decoration:none;font:400 25px/1 var(--px);color:#fff;text-align:center;background:#3d3160;padding:3px 0;display:grid}.wire u em{font:400 18px/1 var(--px);color:#7ff0b0}.wire u em.less{color:#ff9c8a}.wire u>span{display:flex;justify-content:center;gap:2px}.wire u em.boost{color:#d9c2ff}
 .wire .out{color:var(--ink);background:var(--gold);border:2px solid var(--line);border-radius:8px;padding:6px 0;min-height:36px}
 .spot{position:relative;display:grid;place-items:center;height:50px;border-radius:9px;touch-action:none;width:100%}
 .spot.empty{border:2px dashed #a99cd0}.spot.closed{color:#a99cd0;opacity:.75}.spot.closed svg{background:#3d3160;box-sizing:content-box;padding:3px}
@@ -337,7 +339,7 @@ button.tag:has(.passes){display:flex;align-items:center;gap:8px;padding-block:2p
 .soon{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:800;color:var(--fame)}
 .boxes .pick b{white-space:normal}.boxes .pick small{line-height:1.25;color:var(--ink)}.have{color:var(--god);font-size:14px;font-weight:800}
 @media(max-width:379px){.spares h3{display:none}.spares{grid-template-columns:1fr}.wire{grid-template-columns:40px 30px repeat(3,52px) 40px}}
-@media(max-height:640px){#sheet:has(.check){gap:6px;padding-top:8px;padding-bottom:6px}.check{gap:5px}.rack{gap:4px;padding:5px 7px}.playing{font-size:18px}.spot{height:41px}.spot>img{width:36px;height:36px}.who>img{width:36px;height:39px}.nobody{height:39px}.spares{padding-block:3px}.below{min-height:52px}.info{font-size:14px;line-height:1.2}.info .btn{min-height:46px}.check .spot{height:40px}.aim>.px{width:26px;height:26px}.wire u{padding:0;font-size:23px}.wire u em{font-size:16px}.wire .out{padding:4px 0;min-height:34px;font-size:25px}.below .btn{min-height:52px;padding-block:3px 6px}}
+@media(max-height:640px){#sheet:has(.check){gap:6px;padding-top:8px;padding-bottom:6px}.check{gap:5px}.rack{gap:3px;padding:4px 7px}.playing{font-size:18px}.playing small{font-size:15px}.spot{height:41px}.spot>img{width:36px;height:36px}.who>img{width:36px;height:39px}.nobody{height:39px}.spares{padding-block:3px}.below{min-height:52px}.info{font-size:14px;line-height:1.2}.info .btn{min-height:46px}.check .spot{height:40px}.aim>.px{width:26px;height:26px}.wire u{padding:0;font-size:23px}.wire u em{font-size:16px}.wire .out{padding:4px 0;min-height:34px;font-size:25px}.below .btn{min-height:52px;padding-block:3px 6px}}
 .louder{margin:0 0 2px}.louder i{background:var(--ink)}.louder b{white-space:nowrap}
 .change{display:flex;align-items:center;justify-content:center;gap:6px;font:400 25px/1 var(--px);color:var(--god)}.change b{font-weight:400;color:var(--ink)}.change.down{color:#b3282d}.change.down .to{border-left-color:#b3282d}
 /* the new song, and the album that is filling up */

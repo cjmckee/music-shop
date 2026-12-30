@@ -2,6 +2,7 @@ import { CAST } from '../src/content/band.ts';
 import type { Page } from '@playwright/test';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { GENRES } from '../src/content/genres.ts';
+import type { Box } from '../src/content/boxes.ts';
 import { arrange, formBand, lineup } from '../src/sim/band.ts';
 import { newDept, type State } from '../src/sim/state.ts';
 import { expect, press, saved, start, test } from './play.ts';
@@ -48,4 +49,42 @@ test('the band panel has room for a full setlist next to a genre', async ({ page
   await tab(page); await expect(page.locator('.genre')).toHaveText('Tuxedo Punk+30%'); expect(await page.locator('.band').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
   expect(await page.locator('#garage').evaluate(e => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(130);
   await page.locator('.genre').click(); const over = await page.locator('.style').evaluateAll(rows => rows.filter(r => r.scrollWidth > r.clientWidth || [...r.querySelectorAll('h3')].some(h => h.scrollWidth > h.clientWidth)).length); expect(over).toBe(0);
+});
+
+const box = (k: string, level = 1): Box => ({ k, level }), sheet = (page: Page) => page.locator('#sheet'), at = (page: Page, place: string) => page.locator(`#sheet [data-at="${place}"]`);
+/** Six people playing this genre, every amp, and these boxes, in rows of names. */
+const board = (id: string, rows: string[], found = true) => (s: State) => {
+  band(8, 6)(s); const b = s.band!; if (found) b.genres = [id]; b.songs = []; b.gear.amps = 6; arrange(s, lineup(s, GENRES.find(g => g.id == id)!));
+  rows.forEach((r, i) => r.split(' ').forEach((x, j) => { b.check.cells[i]![j] = x == '-' ? null : box(x.replace(/\d/, ''), +(x.match(/\d/)?.[0] ?? 1)); })); b.check.drawn = 99;
+};
+const sound = async (page: Page) => { await tab(page); await page.locator('.band .tag').click(); await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible(); await page.waitForTimeout(250); };
+const fits = async (page: Page) => expect(await sheet(page).evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].map(n => Math.max(0, n)))).toEqual([0, 0]);
+
+test('the boost of a genre is on the board: what it does, what it adds, and which boxes earn it', async ({ page }) => {
+  await start(page, board('robot', ['fuzz fuzz -', 'plug plug fuzz'])); await sound(page); const total = async () => +(await sheet(page).locator('.top .tag').textContent())!;
+  await expect(sheet(page).locator('.playing small')).toHaveText('+10 for three of the same box in a row'); await expect(sheet(page).locator('.earns,.boost')).toHaveCount(0); await fits(page); const before = await total(), row = async () => +(await sheet(page).locator('.out').first().textContent())!, was = await row();
+  await at(page, '1,2').click(); await at(page, '0,2').click(); await expect(sheet(page).locator('.earns')).toHaveCount(3); await expect(sheet(page).locator('.boost')).toHaveText('+10');
+  // the third fuzz adds 4 here instead of there, the genre 10, and the rows above and below where it was no longer lose 1
+  expect([await row() - was, await total() - before]).toEqual([15, 11]); await expect(at(page, '0,2')).toHaveAttribute('aria-label', 'Fuzz, adds 4, counts for the genre'); await fits(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/robot-${page.viewportSize()!.width}.png` });
+});
+test('what a box in hand can do stays green, also where the genre lights up', async ({ page }) => {
+  await start(page, board('goat', ['fuzz - fuzz', 'plug echo cable'])); await sound(page); const color = (place: string) => at(page, place).evaluate(e => getComputedStyle(e).backgroundColor), green = 'rgb(47, 143, 99)';
+  await expect(at(page, '0,1')).toHaveClass(/earns/); expect(await color('0,1')).not.toBe(green); await at(page, '1,0').click(); expect(await color('0,1')).toBe(green); await page.keyboard.press('Escape'); await expect(sheet(page).locator('.held')).toHaveCount(0);
+});
+test('two boxes that can join are green, and not the color of the genre', async ({ page }) => {
+  await start(page, board('garage', ['fuzz plug fuzz'])); await sound(page); await expect(sheet(page).locator('.earns')).toHaveCount(2); await at(page, '0,0').click(); await expect(at(page, '0,2')).toHaveClass(/same/); expect(await at(page, '0,2').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(47, 143, 99)');
+});
+test('a genre nobody has played yet adds its boost, but does not say what it is', async ({ page }) => {
+  await start(page, board('garage', ['fuzz'], false)); await sound(page); await expect(sheet(page).locator('.playing')).toContainText('?'); await expect(sheet(page).locator('.playing small')).toHaveCount(0); await expect(sheet(page).locator('.boost')).toHaveText('+3'); await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Play a show' }).click(); await page.getByRole('button', { name: /^Go to the shop floor/ }).click(); await skip(page); await page.getByRole('button', { name: 'They are back!' }).click(); await expect(page.locator('.fresh', { hasText: 'Garage Rock' })).toContainText('Every Fuzz adds 3 more');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/found-${page.viewportSize()!.width}.png` });
+  await page.getByRole('button', { name: 'Unload the van' }).click(); await page.locator('.genre').click(); await expect(page.locator('[data-genre=garage] small')).toHaveText('Every Fuzz adds 3 more'); await expect(page.locator('.style small')).toHaveCount(1);
+});
+for (const g of GENRES) test(`${g.name}: its boost fits on a full board and in the list`, async ({ page }) => {
+  await start(page, s => { board(g.id, ['plug3 choir2 echo', 'cowbell2 strip fuzz', 'reed fuzz jukebox', 'metronome fuzz goose', 'spotlight fuzz toy', 'button tower3 -'])(s); s.band!.genres = GENRES.map(x => x.id); s.band!.check.spare = ['choir2', 'cable', 'tower', 'plug', 'rosin', 'bellows'].map(x => box(x.replace(/\d/, ''), +(x.match(/\d/)?.[0] ?? 1))); }); await sound(page); await expect(sheet(page).locator('.playing small')).toHaveText(g.boost.says); await expect(sheet(page).locator('.wire')).toHaveCount(6);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/full-${g.id}-${page.viewportSize()!.width}.png` });
+  await fits(page); expect(await sheet(page).locator('.playing small').evaluate(e => e.clientHeight), 'on one line').toBeLessThan(24); await at(page, 's,0').click(); await expect(sheet(page).locator('.then')).toBeVisible(); await fits(page); await page.keyboard.press('Escape');
+  if (g != GENRES[0]) return; await page.getByRole('button', { name: 'Close' }).click(); await page.locator('.genre').click(); await expect(page.locator('.style small')).toHaveCount(GENRES.length); expect(await page.locator('.style').evaluateAll(rows => rows.filter(r => r.scrollWidth > r.clientWidth).length)).toBe(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/list-${page.viewportSize()!.width}.png` });
 });

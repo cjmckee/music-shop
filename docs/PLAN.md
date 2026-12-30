@@ -124,7 +124,7 @@ Every fame level from 6 on brings a backstage pass, and a pass buys a box to plu
 
 Every venue lists the Sound it needs for each star. Stars set the cash, the fame and a joke review, and there is no luck involved. A show with 3 stars or more also makes the shop sell what the band played 50% faster for 10 minutes.
 
-**Lineup bonuses** (M3) make strange bands worthwhile. Any mix works, and certain mixes unlock a named genre with a small bonus: tuba + synth + banjo is *Swamp Rave*. Finding genres is its own collection.
+**Lineup bonuses** (M3) make strange bands worthwhile. Any mix works, and certain mixes unlock a named genre with a small bonus: tuba + synth + banjo is *Swamp Rave*. Finding genres is its own collection, and each has a [boost of its own](genres/README.md#the-boosts) at the sound check.
 
 ### Venue ladder
 
@@ -294,7 +294,7 @@ Each one ends with something playable and a check-in before the next.
 
 ### Later
 
-A unique result for each genre, crafting, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label. Ideas that are written out but not decided: [the later hours](ideas/README.md) and [something to do with fame](ideas/fame.md).
+Crafting, awards night, world tours, custom song playback, seasonal events, and prestige as either a new city or a record label. Ideas that are written out but not decided: [the later hours](ideas/README.md) and [something to do with fame](ideas/fame.md).
 
 ## Shop look: Instrument Street
 

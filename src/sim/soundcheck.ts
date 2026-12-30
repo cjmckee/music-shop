@@ -1,4 +1,5 @@
 import { FIRST_PASS, FIRST_PLACES, KINDS, OFFER, PLACES, ROWS, SPARES, SPLIT, TOP, TRADE, type Box, type Cell, type Player } from '../content/boxes.ts';
+import type { Boost } from '../content/genres.ts';
 import { DEPARTMENTS } from '../content/departments.ts';
 import { MEMBERS } from '../content/band.ts';
 import { fameLevel, type BandState, type CheckState, type State } from './state.ts';
@@ -11,8 +12,8 @@ export const newCheck = (): CheckState => ({ cells: Array.from({ length: ROWS },
 
 // ---- Adding it up ----
 
-/** What every box adds, what other rows do to a row, and what every row and all of them come to. Rows can have different lengths. */
-export function work(people: Player[], cells: Cell[][]) {
+/** What every box adds, what other rows and the genre's boost do to a row, and what every row and all of them come to. Rows can have different lengths. */
+export function work(people: Player[], cells: Cell[][], boost: Boost | null = null) {
   const added = cells.map(r => r.map(() => 0)), from = people.map(() => 0);
   people.forEach((p, row) => cells[row]!.forEach((b, col) => {
     if (!b) return; const l = b.level - 1;
@@ -20,8 +21,9 @@ export function work(people: Player[], cells: Cell[][]) {
     if (b.k == 'fuzz') for (const x of [row - 1, row + 1]) if (x >= 0 && x < people.length) from[x]! -= 1;
     if (b.k == 'splitter' && row + 1 < people.length) from[row + 1]! += Math.floor(added[row]!.slice(0, col).reduce((n, x) => n + x, 0) * SPLIT[l]!);
   }));
-  const out = people.map((p, i) => Math.max(0, p.start + from[i]! + added[i]!.reduce((n, x) => n + x, 0)));
-  return { added, from, out, total: out.reduce((n, x) => n + x, 0) };
+  const gains = boost?.gains({ people, cells, added }) ?? [], extra = people.map((_, i) => gains.reduce((n, g) => n + (g.row == i ? g.n : 0), 0));
+  const out = people.map((p, i) => Math.max(0, p.start + from[i]! + extra[i]! + added[i]!.reduce((n, x) => n + x, 0)));
+  return { added, from, /** What the boost adds to every row. */ extra, gains, out, total: out.reduce((n, x) => n + x, 0) };
 }
 
 /** How many places a row has. None while there is no spot on stage for it. */

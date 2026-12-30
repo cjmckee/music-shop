@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { isFavorite, MAX_SKILL } from '../src/content/band.ts';
+import type { Cell, Player } from '../src/content/boxes.ts';
 import { DEPARTMENTS, PRODUCTS } from '../src/content/departments.ts';
 import { GENRE, GENRES, genrePay } from '../src/content/genres.ts';
 import { VENUES } from '../src/content/venues.ts';
 import { advance } from '../src/sim/advance.ts';
-import { arrange, buyGear, canSetUp, collectShow, formBand, genresFor, lineup, onStage, play, playing, reward, setUp, sound, starsAt } from '../src/sim/band.ts';
+import { arrange, buyGear, canSetUp, collectShow, formBand, genresFor, lineup, onStage, play, playing, reward, setUp, sound, soundcheck, starsAt } from '../src/sim/band.ts';
+import { work } from '../src/sim/soundcheck.ts';
 import { newGame, type State } from '../src/sim/state.ts';
 import { openDepartment } from './help.ts';
 
@@ -31,7 +33,7 @@ describe('the list of genres', () => {
 });
 
 describe('a genre', () => {
-  it('adds its share to the cash and fame of a show, and changes neither Sound, stars nor the shops', () => {
+  it('adds its share to the cash and fame of a show, and leaves Sound alone while there are no boxes', () => {
     const v = VENUES[5]!;
     for (const g of GENRES) {
       const s = start(); s.band.genres = [g.id]; expect(setUp(s, g.id), g.name).toBe(true); expect(playing(s.band)).toBe(g); expect(g.plays.every(p => names(s).includes(p))).toBe(true);
@@ -55,6 +57,44 @@ describe('a genre', () => {
     expect(collectShow(s)!.found).toBe(GENRE.garage); expect(s.band.genres).toEqual(['garage']); expect(gig(s).found).toBeNull(); expect(s.band.genres).toEqual(['garage']);
   });
   it('is no luck: the founders with their favorites play nothing special', () => { const s = start(2, 2); expect(playing(s.band)).toBeNull(); expect(gig(s).found).toBeNull(); });
+});
+
+describe('its boost', () => {
+  const player = (more: Partial<Player> = {}): Player => ({ shop: 'strings', cheap: true, dear: false, charm: 2, genre: false, start: 10, ...more });
+  /** What it adds to every row, and the places that earned it. Boxes are written as in tests/soundcheck.test.ts. */
+  const boost = (id: string, rows: string[], people = rows.map(() => player())) => {
+    const cells = rows.map(r => r.split(' ').map((x): Cell => x == '-' ? null : { k: x.replace(/\d/, ''), level: +(x.match(/\d/)?.[0] ?? 1) })), plain = work(people, cells), w = work(people, cells, GENRE[id]!.boost);
+    // it comes on top, and changes nothing else
+    expect([w.added, w.from, w.total - plain.total]).toEqual([plain.added, plain.from, w.extra.reduce((n, x) => n + x, 0)]); return { extra: w.extra, from: w.gains.flatMap(g => g.from.map(String)) };
+  };
+  it('is different for every genre, short enough for the board, and nothing without boxes', () => {
+    expect(new Set(GENRES.map(g => g.boost.says)).size).toBe(GENRES.length); for (const g of GENRES) { expect(g.boost.says.length, g.name).toBeLessThanOrEqual(55); expect(boost(g.id, ['- - -', '- -', '- - -', '- - -', '- -', '- - -']).extra, g.name).toEqual([0, 0, 0, 0, 0, 0]); }
+  });
+  it('makes one sort of box better', () => {
+    expect(boost('campfire', ['echo echo2 fuzz', 'plug - echo3'])).toEqual({ extra: [6, 3], from: ['0,0', '0,1', '1,2'] }); expect(boost('garage', ['fuzz echo fuzz3', '-']).extra).toEqual([6, 0]);
+    expect(boost('picnic', ['toy toy2', 'toy'], [player(), player({ cheap: false })])).toEqual({ extra: [8, 0], from: ['0,0', '0,1'] }); expect(boost('harp', ['tower', 'tower plug'], [player(), player({ dear: true })])).toEqual({ extra: [0, 10], from: ['1,0'] });
+    expect(boost('swamp', ['plug strip', '- plug', 'strip -'])).toEqual({ extra: [4, 0, 0], from: ['0,1'] }); expect(boost('noise', ['plug3 plug2 echo3', 'plug'])).toEqual({ extra: [12, 0], from: ['0,0', '0,2'] });
+  });
+  it('lets shop boxes work for everybody, as well as they do for their own', () => {
+    expect(boost('parade', ['plunger strings plug', 'plunger2 cowbell3'])).toEqual({ extra: [2, 11], from: ['0,0', '1,0', '1,1'] });
+    for (const l of [1, 2, 3]) { const own = work([player()], [[{ k: 'strings', level: l }]]).total, other = work([player()], [[{ k: 'rosin', level: l }]], GENRE.parade!.boost).total; expect(other).toBe(own); }
+  });
+  it('looks for a pattern in a row of three', () => {
+    expect(boost('robot', ['fuzz fuzz2 fuzz', 'fuzz fuzz', 'fuzz fuzz plug'])).toEqual({ extra: [10, 0, 0], from: ['0,0', '0,1', '0,2'] }); expect(boost('school', ['plug2 echo fuzz3', 'plug echo2 fuzz2', 'plug echo2']).extra).toEqual([10, 0, 0]);
+    expect(boost('tuxedo', ['plug2 echo2 fuzz2', 'plug echo fuzz2', 'plug echo', 'plug echo -']).extra).toEqual([4, 0, 0, 0]); expect(boost('train', ['strings plunger2 reed', 'strings strings reed', 'strings plunger plug', 'strings plunger']).extra).toEqual([7, 0, 0, 0]);
+  });
+  it('looks for a pattern in a column, and counts no box twice', () => {
+    expect(boost('elevator', ['- plug', 'echo plug2', '- plug'])).toEqual({ extra: [0, 0, 10], from: ['0,1', '1,1', '2,1'] }); const n = (rows: number) => boost('elevator', Array.from({ length: rows }, () => 'plug')).extra.reduce((a, b) => a + b, 0); expect([2, 3, 4, 5, 6].map(n)).toEqual([0, 10, 10, 10, 20]);
+    expect(boost('elevator', ['plug', '-', 'plug', 'plug']).extra).toEqual([0, 0, 0, 0]);
+  });
+  it('counts the ends of a row, also of a short one, and the one place that was left empty', () => {
+    expect(boost('lounge', ['plug - plug2', 'plug plug', 'plug plug echo', '- plug -'])).toEqual({ extra: [5, 5, 0, 0], from: ['0,0', '0,2', '1,0', '1,1'] });
+    expect(boost('goat', ['plug - plug', '- plug', '- - plug', 'plug plug', '- -'])).toEqual({ extra: [5, 5, 0, 0, 0], from: ['0,1', '1,0'] });
+  });
+  it('counts before anybody knows its name, for whoever is on stage, and only where the board is open', () => {
+    const s = start(2, 2), b = s.band; b.check.cells[0] = [{ k: 'fuzz', level: 1 }, null, { k: 'fuzz', level: 1 }]; b.check.cells[4]![0] = { k: 'fuzz', level: 1 }; expect(soundcheck(b).extra).toEqual([0, 0]);
+    arrange(s, lineup(s, GENRE.garage!)); expect(b.genres).toEqual([]); expect(soundcheck(b).extra).toEqual([3, 0]); expect(soundcheck(b).gains).toHaveLength(1); expect(sound(b)).toBe(soundcheck(b).out.reduce((n, x) => n + x, 0));
+  });
 });
 
 describe('setting one up', () => {
