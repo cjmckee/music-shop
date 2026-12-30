@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, jam, press, saved, start, tapStreet, test } from './play.ts';
 import { CAST } from '../src/content/band.ts';
+import { TOLD } from '../src/content/cat.ts';
 import { DEPARTMENTS } from '../src/content/departments.ts';
 import { formBand } from '../src/sim/band.ts';
 import { welcome } from '../src/sim/roster.ts';
@@ -112,7 +113,7 @@ test('a shop from before the band opens with everything in it, and hears the noi
 
 test('while the band is away, the button says when somebody can go on stage, and what they are good at only counts there', async ({ page }) => {
   await start(page, s => { named(s); s.band!.show = { venue: 'floor', stars: 1, songs: [], total: 300, left: 200 }; }); await tab(page, 'Band');
-  await page.locator('.band .tag').click(); await page.locator('.who').first().click(); await page.getByRole('button', { name: /^Change what Dot plays/ }).click(); await expect(page.getByRole('heading', { name: 'While on stage' })).toBeVisible(); await expect(page.locator('.stats')).toContainText('+5% fame');
+  await page.locator('.band .loud').click(); await page.locator('.who').first().click(); await page.getByRole('button', { name: /^Change what Dot plays/ }).click(); await expect(page.getByRole('heading', { name: 'While on stage' })).toBeVisible(); await expect(page.locator('.stats')).toContainText('+5% fame');
   const go = page.getByRole('button', { name: 'Rest on the sofa' }); await expect(go).toBeDisabled(); await expect(go).toContainText(/Back in\s*3:\d\d/);
 });
 
@@ -123,7 +124,7 @@ test('a better instrument changes Sound and the shelf, but not during a show', a
   const before = await saved(page), sold = before.stats.sold;
   await page.locator('.pick.good').click();
   await expect(page.locator('.pick.now')).toContainText('Sound 4');
-  await expect(page.locator('.tag')).toHaveText('Sound 6');
+  await expect(page.locator('.loud b')).toHaveText('Sound 6');
   const after = await saved(page), dot = after.band!.members[0]!;
   // the old ukulele goes back, so the shelf is only down by what was sold meanwhile
   expect([dot.grade, after.depts[0]!.shelves[0]!.stock, after.band!.stats.gifts]).toEqual([2, 200 - after.stats.sold + sold, 1]);
@@ -207,7 +208,7 @@ test('a new shop brings its musician, who then wants a stage spot', async ({ pag
   await press(page, 'Crates');
   await page.getByRole('button', { name: /^Make a stage spot/ }).click();
   await press(page, 'Gus');
-  await expect(page.locator('#sheet .pick')).toHaveCount(2);
+  await expect(page.locator('#sheet .pick:not(.sold-out)')).toHaveCount(2);
   await page.getByRole('button', { name: 'Go on stage' }).click();
   await expect(page.locator('#sheet')).toHaveCount(0);
   expect((await saved(page)).band!.members.map(m => [m.id, m.stage])).toEqual([['dot', true], ['moe', true], ['gus', true]]);
@@ -273,7 +274,7 @@ test('gear for the garage changes every show, and says by how much', async ({ pa
   await start(page, s => { named(s); s.cash = 100_000; s.band!.stats.shows = 1; });
   await tab(page, 'Band'); await expect(page.locator('.band')).toContainText('Sound 4');
   // by tapping the posters on the wall
-  const box = (await page.locator('#garage').boundingBox())!, up = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const k = Math.max(1, Math.floor(c.width / 178)), floor = Math.ceil(c.height / k) - 32; return (Math.max(16, Math.round(floor / 2) - 13) + 8) * k * c.clientWidth / c.width; });
+  const box = (await page.locator('#garage').boundingBox())!, up = await page.locator('#garage').evaluate((c: HTMLCanvasElement) => { const k = Math.max(1, Math.floor(c.width / 178)), floor = Math.ceil(c.height / k) - 36; return (Math.max(16, Math.round(floor / 2) - 13) + 8) * k * c.clientWidth / c.width; });
   await page.touchscreen.tap(box.x + 40, box.y + up);
   await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible(); await expect(page.locator('.row').nth(1)).toContainText('+1 room for boxes');
   for (const name of ['Tour bus, $8,000', 'Amps, $12,000', 'Posters, $10,000']) await page.getByRole('button', { name: `Upgrade: ${name}` }).click();
@@ -281,5 +282,17 @@ test('gear for the garage changes every show, and says by how much', async ({ pa
   await page.getByRole('button', { name: 'Close' }).click(); await expect(page.locator('.band')).toContainText('Sound 4');
   await page.getByRole('button', { name: 'Play a show' }).click(); await expect(page.locator('.venue').first()).toContainText('4:42');
   expect((await saved(page)).band!.gear).toEqual({ bus: 1, amps: 1, posters: 1, rhymes: 0, tape: 0 });
-  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Gear for the garage' }).click(); await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible();
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Upgrades' }).click(); await expect(page.getByRole('heading', { name: 'Every show' })).toBeVisible();
+});
+
+/** Where something in the picture of the garage is on the page, from its left and its bottom. */
+const inGarage = (page: Page, x: (w: number) => number, up: number) => page.locator('#garage').evaluate((c: HTMLCanvasElement, [part, off, up]) => { const scale = Math.max(1, Math.floor(c.width / 178)), k = c.width / c.clientWidth / scale, r = c.getBoundingClientRect(), w = Math.ceil(c.width / scale); return [r.left + (part! * w + off!) / k, r.bottom - up! / k] as [number, number]; }, [x(1) - x(0), x(0), up]);
+test('the sign on the next crates sells a stage spot', async ({ page }) => {
+  await start(page, s => { named(s); s.fame = 3000; s.cash = 40_000; s.depts.push(newDept('brass', 8)); welcome(s); }); await tab(page, 'Band'); await page.waitForTimeout(300);
+  const [x, y] = await inGarage(page, w => 46 + (w - 52) / 6 * 2.5, 41); await page.touchscreen.tap(x, y); await expect(page.getByRole('heading', { name: 'Move the crates' })).toBeVisible(); await page.getByRole('button', { name: /^Make a stage spot/ }).click(); expect((await saved(page)).band!.spots).toBe(3);
+});
+test('an instrument that is out of stock is shown, and the cat says why once', async ({ page }) => {
+  await start(page, s => { named(s); s.tips = Object.keys(TOLD).filter(id => id != 'stock'); s.depts[0]!.shelves.forEach((x, i) => { x.open = i < 2; x.stock = 0; x.grade = 1; }); }); await tab(page, 'Band'); await press(page, 'Dot');
+  await expect(page.getByRole('dialog', { name: 'The cat', exact: true })).toContainText('No stock, no solo'); await page.getByRole('button', { name: 'I will order more' }).click(); await expect(page.locator('.sold-out')).toHaveText(['Out of stock', 'Out of stock', 'Not sold yet']); await expect(page.getByRole('img', { name: /Acoustic guitar: out of stock/i })).toBeVisible(); expect(await page.locator('#sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await page.keyboard.press('Escape'); await press(page, 'Dot'); await expect(page.locator('.sold-out')).toHaveCount(3); await expect(page.getByRole('dialog', { name: 'The cat', exact: true })).toHaveCount(0);
 });

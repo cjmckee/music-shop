@@ -14,7 +14,7 @@ import { improve, order, sign, unlock } from '../src/sim/actions.ts';
 import { openDepartment, plugIn } from './help.ts';
 import { advance, catchUp } from '../src/sim/advance.ts';
 import {
-  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, memberSound, move, nextAlbum, nextOut, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, soundcheck, starsAt, starsNow, trade, wantsSpot, write, type Score,
+  albumFame, albums, bandWaiting, buyGear, choices, collectShow, collectSong, formBand, give as hand, jamScore, jamShare, memberSound, move, nextAlbum, missing, nextOut, onSofa, onStage, openSlot, openSpot, play, reward, songTries, sound, soundcheck, starsAt, starsNow, trade, wantsSpot, write, type Score,
 } from '../src/sim/band.ts';
 import { bandGoal, claimBandGoal } from '../src/sim/goals.ts';
 import { saleRate, signCost, signer, unitPrice } from '../src/sim/rules.ts';
@@ -207,6 +207,12 @@ describe('instruments', () => {
     const s = start(), uke = s.depts[0]!.shelves[0]!; uke.grade = 1; uke.stock = 1; expect(choices(s, 'dot').length).toBe(3); expect(give(s, 'dot', 'ukulele', 'ukulele')).toBe(false); uke.stock = 0; expect(give(s, 'dot', 'ukulele')).toBe(false); uke.stock = 1;
     play(s, 'floor'); const before = JSON.stringify(s); expect([give(s, 'dot', 'ukulele'), move(s, 'dot'), trade(s, 'dot', 'moe')]).toEqual([false, false, false]); expect(JSON.stringify(s)).toBe(before);
     advance(s, 60); expect(give(s, 'dot', 'electric')).toBe(false); collectShow(s); expect(give(s, 'dot', 'electric')).toBe(true);
+  });
+  it('are named when the shop has none, and when it has none of the better ones', () => {
+    const s = start(), [uke, acoustic, electric] = s.depts[0]!.shelves, gone = () => missing(s, 'dot').map(c => [c.product, c.grade, c.known]); s.depts[0]!.shelves.forEach(x => { x.open = true; x.grade = 1; x.stock = 2; });
+    expect(gone()).toEqual([]); acoustic!.stock = 0; electric!.open = false; electric!.stock = 0; expect(gone()).toEqual([['acoustic', 1, true], ['electric', 1, false]]);
+    // what they hold is worse than what is sold out, and then just as good
+    uke!.stock = 0; expect(gone()[0]).toEqual(['ukulele', 1, true]); member(s, 'dot').grade = 1; expect(gone().map(c => c[0])).toEqual(['acoustic', 'electric']);
   });
   it('go back safely when the shop does not sell them yet', () => {
     const s = newGame(0); s.fame = 740; s.cash = 1e6; openDepartment(s); formBand(s, 'x'); expect(give(s, 'moe', 'tambourine')).toBe(true); const sh = s.depts[1]!.shelves[1]!; expect([sh.open, sh.stock]).toEqual([false, 1]); unlock(s, 1, 1); expect(sh.stock).toBe(16);

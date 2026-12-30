@@ -26,13 +26,13 @@ export type Sheet =
   | { kind: 'visitor'; actor: Actor; id: VisitorId; offer: Offer | null }
   | { kind: 'meet' }
   | { kind: 'shows' }
-  /** back: opened from the sound check, which is where closing it leads. */
+  /** back, also for gear: opened from the sound check, which is where closing it leads. */
   | { kind: 'member'; id: string; back?: true }
   /** Who changes places with this person. null: who takes the empty spot. */
   | { kind: 'swap'; id: string | null }
   | { kind: 'spot' }
   /** What can be bought for the garage. */
-  | { kind: 'gear' }
+  | { kind: 'gear'; back?: true }
   | { kind: 'genres' }
   | { kind: 'kiosk' }
   /** Someone came with a new shop. */

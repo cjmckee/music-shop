@@ -115,7 +115,7 @@ export function tipNow(): Said | null {
       if (!heard('join') && (held ? check.hasTwin(b, held) : !ui.hold && all.some(x => check.hasTwin(b, x.box)))) return 'join';
       return !ui.hold && all.filter(x => x.at.row != null).length > 1 && 'move';
     }
-    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' && s.result.rush && !heard('rush') ? 'rush' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
+    if (s) return s.kind == 'jam' ? 'jam' : s.kind == 'member' ? band.missing(state, s.id).some(c => c.known) && 'stock' : s.kind == 'song' ? !!s.song.kept.length && 'album' : s.kind == 'review' && s.result.rush && !heard('rush') ? 'rush' : s.kind == 'review' || s.kind == 'tour' ? !!s.result.tired.length && 'tired' : s.kind == 'dig' ? !s.found && !!s.dig.open.length && 'dig' : s.kind == 'find' && !finds.anyPlaced(state) && 'find';
     if (!b || performance.now() < quietUntil) return null;
     if (onBook()) return ui.page == 'goals' && board.boardOpen(state) && (!!state.board.request || state.board.notes.some(n => !board.isGap(n))) && 'board';
     if (!onBand()) return null;

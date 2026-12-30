@@ -111,7 +111,7 @@ Minutes played, the middle of five runs: before genres, and with them built. The
 | The genres and what they pay | `src/content/genres.ts` |
 | The boosts | `boost` in `src/content/genres.ts`, added up by `work` in `src/sim/soundcheck.ts` |
 | Which one is on stage, and *Set up* | `playing`, `lineup` and `setUp` in `src/sim/band.ts` |
-| The record in the band's panel, and the list | `BandPanel` and `GenresSheet` in `src/ui/band.tsx` |
+| The record in the band's panel, with what the genre pays and the Sound its boost adds right now, and the list | `GenreTile` and `GenresSheet` in `src/ui/band.tsx` |
 | The tests | `tests/genres.test.ts` and `e2e/genres.spec.ts` |
 
 - **Two genres as big as each other:** the one that has not been played yet counts, so it can be found.

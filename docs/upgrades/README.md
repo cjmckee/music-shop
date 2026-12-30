@@ -191,7 +191,7 @@ All five steps.
 | Rows called *Juno* and *On their own* | *While you play* and *While away* | It says when each one works |
 | Nothing in the away report | Everybody who restocked is shown with the number of crates | So training can be seen to work |
 | A second order next to the first | A list of orders, one for each van | Nothing can forget to look at the second one |
-| The garage opens by tapping the amps or posters | Also with a gold button next to Sound | Nobody would guess that a wall can be tapped |
+| The garage opens by tapping the amps or posters | Also with a gold *Upgrades* button beside the name of the band | Nobody would guess that a wall can be tapped |
 | Lamps and benches at the kiosk | Also along the street: each level puts them at one more shop | Every shop, so it shows at every shop |
 | People stroll past the garage | They walk on past the kiosk too, with one more on the street | Otherwise they vanish in front of it |
 | Version 8 for everything | A new save version with every step, 8 to 12 | A playtest save made between two steps must carry over too |

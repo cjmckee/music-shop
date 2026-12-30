@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '../audio/sound.ts';
 import { MEMBERS, SONG_SOUND } from '../content/band.ts';
 import { FIRST_PASS, KINDS, PLACES, SPARES, TOP, TRADE, type Box } from '../content/boxes.ts';
@@ -32,12 +32,13 @@ function Spot({ at, adds, earns }: { at: string; adds?: number; earns?: boolean 
 const Says = ({ box }: { box: Box }) => { const k = KINDS[box.k]!, next = hasTwin(state.band!, box) ? join(box) : null;
   return <><b>{k.name}</b>{box.level > 1 && <Level n={box.level} />}<span>{k.says[box.level - 1]}</span>{next && <span class="then"><Level n={next.level} /> {k.says[next.level - 1]}</span>}</>; };
 
-/** Whatever is in hand, or else what to do next. */
-function Below() {
+/** Whatever is in hand, or else what to do next. locked: the row of a lock that was tapped. */
+function Below({ locked }: { locked: number | null }) {
   const b = state.band!, { hold, giving } = ui, box = hold && hold[0] != 'p' ? boxAt(b, placeOf(hold)) : null, n = passes(state), m = hold?.[0] == 'p' ? soundcheck(b).people[+hold.slice(2)]?.m : null, spare = b.check.spare.length;
   if (box) return <div class="info" aria-live="polite"><Says box={box} /></div>;
   if (m) return <div class="info" aria-live="polite"><b>{MEMBERS[m.id]!.name}</b><span>Charm {MEMBERS[m.id]!.charm}</span><button class="btn alt" aria-label={`Change what ${MEMBERS[m.id]!.name} plays: ${PRODUCTS[m.product]!.name}`} onClick={() => { sfx.tap(); open({ kind: 'member', id: m.id, back: true }); }}><Pic id={m.product} grade={m.grade} size={34} />Change</button></div>;
   if (giving) return <div class="two"><button class="btn alt" onClick={() => game.giveBoxes(false)}>Keep them</button><button class="btn gold" disabled={giving.length < TRADE} onClick={() => game.tradeBoxes()}>Trade {giving.length} of {TRADE}<small><Pic id="pass" size={20} />for a pass</small></button></div>;
+  if (locked != null) return <div class="info why" aria-live="polite"><Lock /><span>Amps level {locked + 1} opens this.</span><button class="btn gold" onClick={() => { sfx.tap(); open({ kind: 'gear', back: true }); }}><Pic id="amps" size={26} />Upgrades</button></div>;
   if (shelfFull(b)) return <button class="btn gold wide" onClick={() => game.giveBoxes(true)}>Shelf full<small>Trade {TRADE} for <Pic id="pass" size={20} alt="a pass" /></small></button>;
   if (n > 0) return <button class="btn gold wide" onClick={() => game.newBox()}>New box<small><Pic id="pass" size={20} alt="Passes: " />{n} left</small></button>;
   const next = <div class="soon"><Pic id="pass" size={30} alt="Next pass:" /><NeedsLevel n={Math.max(FIRST_PASS, fameLevel(state.fame) + 1)} /></div>;
@@ -73,10 +74,10 @@ function useDrag(root: { current: HTMLElement | null }) {
 const carries = () => !ui.hold ? '' : ui.hold[0] == 'p' ? ' people' : ui.hold[0] == 's' ? ' carry' : ' carry down';
 
 export function SoundSheet() {
-  const b = state.band!, { people, added, from, extra, gains, out, total } = soundcheck(b), v = VENUES[b.venues - 1]!, stars = starsAt(b, v), genre = playing(b), met = !!genre && b.genres.includes(genre.id), root = useRef<HTMLDivElement>(null);
+  const b = state.band!, { people, added, from, extra, gains, out, total } = soundcheck(b), v = VENUES[b.venues - 1]!, stars = starsAt(b, v), genre = playing(b), met = !!genre && b.genres.includes(genre.id), root = useRef<HTMLDivElement>(null), [locked, lock] = useState<number | null>(null);
   const known = fameLevel(state.fame) >= FIRST_PASS, earns = new Set(gains.flatMap(g => g.from.map(String))); useDrag(root);
   return <><Title tag={total}>Sound</Title>
-    <div class={'check' + carries()} ref={root} onClick={e => { if (ui.hold && !(e.target as HTMLElement).closest('button')) { ui.hold = null; notify(); } }}>
+    <div class={'check' + carries()} ref={root} onClick={e => { if (!(e.target as HTMLElement).closest('.closed')) lock(null); if (ui.hold && !(e.target as HTMLElement).closest('button')) { ui.hold = null; notify(); } }}>
       <div class="aim"><Pic id={v.id} size={32} alt={v.name} /><Stars n={stars} />{stars < v.sound.length && <NextStar have={sound(b, v.crowd)} need={v.sound[stars]!} />}</div>
       <div class="rack"><div class="playing"><Pic id="record" size={22} alt="Genre: " /><span>{!genre ? 'No genre' : met ? genre.name : '?'}</span><Pic id="note" size={22} alt="Setlist: " /><b>+{setlistStars(b) * SONG_SOUND}%</b>{known && met && <small>{genre.boost.says}</small>}</div>
         {Array.from({ length: b.spots }, (_, row) => { const p = people[row];
@@ -84,11 +85,11 @@ export function SoundSheet() {
             {p ? <button class={'who' + (ui.hold == 'p,' + row ? ui.dragging ? ' lifted' : ' held' : '')} data-at={'p,' + row} aria-label={`${MEMBERS[p.m.id]!.name}, brings ${p.start}`} aria-pressed={ui.hold == 'p,' + row} onClick={() => game.tapPlace('p,' + row)}><Portrait id={p.m.id} size={42} product={p.m.product} grade={p.m.grade} />{p.genre && <i><Pic id="record" size={18} alt=" in the genre" /></i>}</button>
               : <button class="who nobody" aria-label="Free stage spot" onClick={() => game.tapSpot()} />}
             {known ? <>{p ? <u>{p.start}<span><Change n={from[row]!} />{extra[row] ? <em class="boost">+{extra[row]}</em> : null}</span></u> : <span />}
-              {Array.from({ length: PLACES }, (_, i) => i < placesIn(b, row) ? <Spot key={i} at={`${row},${i}`} adds={added[row]?.[i]} earns={earns.has(`${row},${i}`)} /> : row == b.gear.amps ? <button class="spot closed" key={i} aria-label="Opens with more amps" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Lock /></button> : <span class="spot closed" key={i}><Lock /></span>)}</>
+              {Array.from({ length: PLACES }, (_, i) => i < placesIn(b, row) ? <Spot key={i} at={`${row},${i}`} adds={added[row]?.[i]} earns={earns.has(`${row},${i}`)} /> : <button class={'spot closed' + (row == b.gear.amps ? ' next' : '') + (locked == row ? ' asked' : '')} key={i} aria-label={`Locked: Amps level ${row + 1} opens this place`} onClick={() => { if (ui.giving) return; sfx.tap(); ui.hold = null; lock(row); notify(); }}>{row == b.gear.amps && <Pic id="amps" size={30} />}<Lock /></button>)}</>
               : <b>{p && MEMBERS[p.m.id]!.name}</b>}
             {p && <u class="out">{out[row]}</u>}</div>; })}</div>
       {known && <div class="spares"><h3>Spare</h3><div>{Array.from({ length: SPARES }, (_, i) => <Spot key={i} at={`s,${i}`} />)}</div></div>}
-      <div class="below"><Below /></div>
+      <div class="below"><Below locked={locked} /></div>
     </div></>;
 }
 

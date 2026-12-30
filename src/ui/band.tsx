@@ -10,7 +10,7 @@ import { GRADES } from '../content/grades.ts';
 import { PRODUCTS } from '../content/departments.ts';
 import { OPENS_NEXT, RUSH_SPEED, VENUES, type Venue } from '../content/venues.ts';
 import { game } from '../game.ts';
-import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, nextOut, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, sound, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
+import { canChange, canMove, canSetUp, cleanName, genresFor, isAway, memberSound, nextOut, partFor, playing, choices, gearCost, nextSpot, onSofa, onStage, reward, showTime, slotCost, missing, sound, soundcheck, stageSkill, starsAt, starsNow, type Go, type NewSong, type ShowResult } from '../sim/band.ts';
 import { venuesAsked } from '../sim/board.ts';
 import { tableFrom } from '../sim/finds.ts';
 import { gradeOfProduct } from '../sim/requests.ts';
@@ -20,7 +20,6 @@ import { open, state } from '../store.ts';
 import { AlbumIcon } from './albums.tsx';
 import { Act, Bonus, CrowdSize, Extras, Fame, FameGain, FameShare, Lock, NeedsLevel, Pic, Pips, Stars, Time, Title } from './bits.tsx';
 import { duration, money } from './format.ts';
-import { Trip } from './tours.tsx';
 
 const any = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 
@@ -40,18 +39,31 @@ export function MeetSheet() {
     <button class="btn wide" disabled={!cleanName(value)} onClick={() => game.nameBand(value)}>Welcome to the garage</button></>;
 }
 
+/** The way to the sound check. It looks like the board behind it, and says when a pass can be spent. */
+function SoundTile() {
+  const ready = passes(state);
+  return <button class="tile loud" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}><Pic id="tower" size={30} /><span><b>Sound {sound(state.band!)}</b>{ready > 0 ? <small class="passes"><Pic id="pass" size={18} />{ready} new {ready > 1 ? 'boxes' : 'box'}</small> : <small>{hasBoxes() ? 'Arrange boxes' : 'See the band'}</small>}</span></button>;
+}
+/** What they play, and both things it does: what it pays, and what its boost adds to Sound right now. */
+function GenreTile() {
+  const b = state.band!, genre = playing(b), adds = soundcheck(b).extra.reduce((n, x) => n + x, 0);
+  return <button class={'tile genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={30} /><span><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>
+    {genre ? <small><Bonus share={genrePay(genre)} />{adds > 0 && <span class="adds" role="img" aria-label={`, ${adds} Sound`}>+{adds}<Pic id="tower" size={18} /></span>}</small> : <small>{b.genres.length} / {GENRES.length}</small>}</span></button>;
+}
+
 export function BandPanel() {
-  const b = state.band!, { show, writing, tour } = b, genre = playing(b), touring = !!tour && tour.left > 0, ready = passes(state);
-  return <section class={'band' + (touring ? ' touring' : '')} aria-label="The band"><div class="top"><h2>{b.name}</h2><button class="tag" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}>Sound {sound(b)}{ready > 0 && <span class="passes"><Pic id="pass" size={20} alt=", passes: " />{ready}</span>}</button><button class="gear" aria-label="Gear for the garage" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={24} /></button></div>
-    {touring ? <Trip /> : <button class={'genre' + (genre ? ' lit' : '')} onClick={() => { sfx.tap(); open({ kind: 'genres' }); }}><Pic id="record" size={28} /><b>{!genre ? 'Genres' : b.genres.includes(genre.id) ? genre.name : '?'}</b>{genre ? <Bonus share={genrePay(genre)} /> : <span>{b.genres.length} / {GENRES.length}</span>}</button>}
-    <div class={touring ? 'one' : 'two'}>
-      {touring ? null : tour ? <button class="btn hot" onClick={() => game.collectTour()}>They are back!</button> : !show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
+  const b = state.band!, { show, writing, tour } = b, touring = !!tour && tour.left > 0;
+  // what happens most often comes first, and nothing changes place while they are away
+  return <section class="band" aria-label="The band"><div class="top"><h2>{b.name}</h2><button class="gear" onClick={() => { sfx.tap(); open({ kind: 'gear' }); }}><Pic id="amps" size={22} />Upgrades</button></div>
+    <div class="two">
+      {touring ? <button class="btn" disabled aria-label={`On tour, ${duration(tour.left)}`}><Pic id="van" size={24} /><small><Time s={tour.left} words /></small></button> : tour ? <button class="btn hot" onClick={() => game.collectTour()}>They are back!</button> : !show ? <button class="btn hot" onClick={() => open({ kind: 'shows' })}>Play a show</button>
         : show.left ? <button class="btn" disabled aria-label={`Playing a show, ${duration(show.left)}`}><Pic id="van" size={24} /><small><Time s={show.left} /></small></button>
           : <button class="btn hot" onClick={() => game.collectShow()}>They are back!</button>}
       {!writing ? <button class="btn gold" onClick={() => game.write()}>Write a song<small><Time s={SONG_SECONDS} /></small></button>
         : writing.left ? <button class="btn" disabled aria-label={`Writing a song, ${duration(writing.left)}`}><Pic id="note" size={24} /><small><Time s={writing.left} /></small></button>
           : <button class="btn gold" onClick={() => open({ kind: 'jam' })}>Finish the song</button>}
     </div>
+    <div class="two"><SoundTile /><GenreTile /></div>
     <Setlist />
   </section>;
 }
@@ -71,9 +83,10 @@ export const SoundStep = ({ sound: [from, to] }: { sound: [number, number] }) =>
 /** Their Sound for this crowd, and what one more star takes. */
 export const NextStar = ({ have, need }: { have: number; need: number }) => <span class="meter louder" role="img" aria-label={`Sound ${have} of ${need} for one more star`}><span><i style={{ width: have / need * 100 + '%' }} /></span><b>{have} of {need}</b></span>;
 
-export function GearSheet() {
+/** back: opened from a lock at the sound check, which is where closing it leads. */
+export function GearSheet({ back }: { back?: boolean }) {
   const b = state.band!, list = (all: Extra<GearId>[]) => <Extras all={all} level={id => b.gear[id]} cost={id => gearCost(b, id)} buy={id => game.buyGear(id)} />;
-  return <><Title>The garage</Title><div class="ladder goods"><h3>Every show</h3>{list(SHOW_GEAR)}<h3>Stars for every song</h3>{list(SONG_GEAR)}</div></>;
+  return <><Title leave={() => open(back ? { kind: 'sound' } : null)}>Upgrades</Title><div class="ladder goods"><h3>Every show</h3>{list(SHOW_GEAR)}<h3>Stars for every song</h3>{list(SONG_GEAR)}</div></>;
 }
 
 /** A boost says nothing to somebody who has never seen a box. */
@@ -149,13 +162,14 @@ const Good = ({ id, skill, part }: { id: string; skill: number; part?: number })
 export function MemberSheet({ id, back = false }: { id: string; back?: boolean }) {
   const b = state.band!, m = b.members.find(m => m.id == id);
   if (!m) return null;
-  const def = MEMBERS[id]!, away = (b.show ?? b.tour)?.left, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth));
+  const def = MEMBERS[id]!, away = (b.show ?? b.tour)?.left, now = memberSound(m), worth = (c: { product: string; grade: number }) => memberSound({ ...m, ...c }), others = choices(state, id).sort((x, y) => worth(y) - worth(x)), best = Math.max(now + 1, ...others.map(worth)), gone = missing(state, id), many = others.length + gone.length > 2;
   // with nobody to take the last place on stage, there is nothing to choose
   const stuck = !canMove(b, id) && !(m.stage ? onSofa(b) : onStage(b)).length;
   return <><Title leave={() => open(back ? { kind: 'sound' } : null)}>{def.name}</Title><div class="ask"><Portrait id={id} size={90} product={m.product} grade={m.grade} /><Good id={id} skill={m.skill} part={partOf(m)} /></div>
     <div class="say small">{def.line}</div>
-    <div class={'picks' + (others.length > 2 ? ' four' : '')}><div class="pick now" aria-label={`Now: ${nameOf(m)}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {now}</b></div>
-      {others.map(c => <button key={c.product + c.grade} data-item={c.grade == FOUND ? 'find-' + c.product : c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${nameOf(c)}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product, c.grade)}><Pic id={c.product} grade={c.grade} size={others.length > 2 ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}</div>
+    <div class={'picks' + (many ? ' four' : '')}><div class="pick now" aria-label={`Now: ${nameOf(m)}, Sound ${now}`} role="img"><Pic id={m.product} grade={m.grade} size={many ? 48 : 72} /><b>Sound {now}</b></div>
+      {others.map(c => <button key={c.product + c.grade} data-item={c.grade == FOUND ? 'find-' + c.product : c.product} class={'pick' + (worth(c) == best ? ' good' : '')} disabled={!canChange(b)} aria-label={`${nameOf(c)}, Sound ${worth(c)}`} onClick={() => game.give(id, c.product, c.grade)}><Pic id={c.product} grade={c.grade} size={many ? 48 : 72} /><b>Sound {worth(c)}</b></button>)}
+      {gone.map(c => <div key={c.product} data-gone={c.product} class="pick sold-out" role="img" aria-label={`${nameOf(c)}: ${c.known ? 'out of stock' : 'not sold yet'}`}><Pic id={c.product} grade={c.grade} size={many ? 48 : 72} /><small>{c.known ? 'Out of stock' : 'Not sold yet'}</small></div>)}</div>
     <button class="btn alt wide" disabled={!canChange(b) || stuck} onClick={() => game.move(id)}>{m.stage ? 'Rest on the sofa' : 'Go on stage'}{away != null && <small>{away ? <>Back in <Time s={away} words={!!b.tour} /></> : 'They are back!'}</small>}</button></>;
 }
 

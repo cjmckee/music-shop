@@ -86,6 +86,8 @@ const MIGRATIONS: Record<number, (old: any) => any> = {
   22: old => ({ ...old, v: 23 }),
   // 24: the sound check. Nobody has spent a pass, so there is one for every Fame Level so far, and an amp that added Sound now opens a place
   23: old => ({ ...old, v: 24, band: old.band && { ...old.band, check: null } }),
+  // 25: the cat explains why somebody cannot have an instrument. Nothing did before, so everybody hears it
+  24: old => ({ ...old, v: 25 }),
 };
 /** What a player of version 20 has found out without the cat. */
 function heard(old: any): string[] {

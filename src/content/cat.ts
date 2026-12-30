@@ -19,7 +19,7 @@ export const CRATES = 'crates';
 /** Saves remember these ids. When each one is told is in tipNow in src/game.ts. */
 export const TIPS = {
   /** On the Band tab, after the first show. */
-  stars: { text: 'A louder band gets more stars: better instruments, better songs, more practice.', reply: 'Louder. Got it', at: '.band .tag' },
+  stars: { text: 'A louder band gets more stars: better instruments, better songs, more practice.', reply: 'Louder. Got it', at: '.band .loud' },
   /** Before the first songwriting game, which waits. */
   jam: { text: 'Tap a color when it reaches the line. Tapping wildly makes it worse. I have paws. I know.', reply: 'I am ready', at: '.pads' },
   /** The first song to leave the setlist. */
@@ -29,13 +29,15 @@ export const TIPS = {
   /** The first star a song loses. */
   tired: { text: 'Songs get tired after a few shows. So do I. Write a new one.', reply: 'Sleep well', at: '.tired' },
   /** The first pass, on the Band tab. */
-  pass: { text: 'A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty.', reply: 'One box, please', at: '.band .tag' },
+  pass: { text: 'A fan sent a pass. It buys a box, and boxes make the band louder. I prefer them empty.', reply: 'One box, please', at: '.band .loud' },
   /** The first time two boxes at the sound check can be joined, most often with the second one in hand. */
   join: { text: 'You have two of these! Put one on the other and it gets better. Level 3 is the best there is, not counting me.', reply: 'Join them', at: '#sheet .pair' },
   /** With two boxes on the board and nothing in hand. */
   move: { text: 'Nothing is glued down. Move a box and watch its number. I do this with glasses.', reply: 'Let me try', at: '#sheet .rack' },
   /** The first musician the stage has no room for. */
   sofa: { text: 'Somebody is on my sofa. Move a crate and they fit on the stage.', reply: 'Sorry about your sofa', at: CRATES },
+  /** The first time somebody could play something their shop has run out of. */
+  stock: { text: 'Everybody plays what their own shop sells. Out of stock there? Then they cannot have one. No stock, no solo.', reply: 'I will order more', at: '#sheet .sold-out' },
   /** At the flea market, once the first thing has been lifted. */
   dig: { text: 'Less dust means you are close. Do not try this at home. You would never stop.', reply: 'Keep digging', at: '.junk button:disabled' },
   /** The first find, until one has a place. The player has to pick one of the two. */

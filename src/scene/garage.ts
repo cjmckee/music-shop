@@ -3,7 +3,8 @@ import { person } from '../art/people.ts';
 import { player } from '../art/player.ts';
 import { art } from '../art/sprites.ts';
 import { MAX_SPOTS, MEMBERS } from '../content/band.ts';
-import { isAway, onSofa, onStage } from '../sim/band.ts';
+import { isAway, memberSound, nextSpot, onSofa, onStage, wantsSpot } from '../sim/band.ts';
+import { fameLevel } from '../sim/state.ts';
 import type { State } from '../sim/state.ts';
 import { timeOfDay, type Hit } from './street.ts';
 
@@ -14,6 +15,9 @@ export interface GarageTaps { member(id: string): void; spot(): void; crates(): 
 
 /** Paper and picture. */
 const POSTERS: [string, string][] = [['#ff8fb8', 'ukulele'], ['#8fe0a0', 'bongos'], ['#7dd3f8', 'tuba'], ['#cbb8ff', 'cat'], ['#ffe08a', 'star']];
+
+/** Short enough for a sign on a crate. */
+const price = (n: number) => '$' + (n >= 1e6 ? n / 1e6 + 'M' : n / 1e3 + 'k');
 
 const SKY = { day: ['#7dd3f8', '#c8f0fb'], dusk: ['#8a62b8', '#f59a8a'], night: ['#1b1a4b', '#3a3080'] } as const;
 
@@ -37,8 +41,10 @@ export class Garage {
     const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const E = (cx: number, cy: number, rx: number, ry: number, col: string) => { for (let y = -ry; y <= ry; y++) { const v = Math.floor(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(cx - v, cy + y, v * 2, 1, col); } };
     const T = (t: string, x: number, y: number, size: number, col: string) => { g.font = `400 ${size}px "Jersey 10",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
+    // a small raised button, so what can be tapped looks like it
+    const plate = (t: string, cx: number, y: number, col = '#fff', ink = INK, least = 15) => { g.font = '400 10px "Jersey 10",Impact,sans-serif'; const wide = Math.max(least, Math.ceil(g.measureText(t).width) + 6), x = Math.round(Math.min(w - wide - 1, Math.max(1, cx - wide / 2))); R(x + 1, y, wide - 2, 11, INK); R(x, y + 1, wide, 9, INK); R(x + 1, y + 1, wide - 2, 9, col); R(x + 1, y + 8, wide - 2, 2, '#0003'); T(t, x + wide / 2, y + 5, 10, ink); };
     g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; this.hits = []; this.crate = null;
-    const floor = h - 32, away = isAway(b), sky = SKY[timeOfDay(new Date().getHours())];
+    const floor = h - 36, away = isAway(b), sky = SKY[timeOfDay(new Date().getHours())];
     R(0, 0, w, floor, '#6b4a8f'); for (let y = 8; y < floor; y += 9) R(0, y, w, 1, '#5c3e7d'); R(0, floor - 3, w, 3, '#47305f'); R(0, floor, w, h - floor, '#8a5a3c'); for (let x = 0; x < w; x += 18) R(x, floor, 1, h - floor, '#754a30'); R(0, floor, w, 1, '#a87350');
     // string lights, posters, a window and amps
     const wave = (x: number) => 5 * Math.sin(x / w * Math.PI * 3) ** 2;
@@ -66,15 +72,20 @@ export class Garage {
     resting.slice(0, SEATS).forEach((m, i) => { g.drawImage(person(MEMBERS[m.id]!.look), 5 + i * SEAT, floor - 27); if (!many) this.hits.push([5 + i * SEAT, floor - 34, SEAT, 46, () => this.taps.member(m.id)]); });
     if (many) this.hits.push([2, floor - 40, SOFA_W, 52, () => this.taps.sofa()]);
     R(2, floor - 8, SOFA_W, 11, INK); R(3, floor - 7, SOFA_W - 2, 9, '#38a79d'); for (let i = 2; i < SEATS; i += 2) R(5 + i * SEAT, floor - 7, 1, 9, '#2f8f86'); for (const x of [2, SOFA_W - 4]) { R(x, floor - 12, 6, 15, INK); R(x + 1, floor - 11, 4, 13, '#38a79d'); }
+    if (many) plate(`${resting.length} resting`, 26, floor - 8); else resting.forEach((m, i) => plate(`${memberSound(m)}`, 13 + i * SEAT, floor - 8));
     // the rug and the stage
     const left = 46, half = (w - left - 6) / 2, gap = half * 2 / MAX_SPOTS, mid = left + half; E(mid, h - 13, Math.floor(half + 2), 10, '#47305f'); E(mid, h - 14, Math.floor(half), 9, '#c94f6d'); E(mid, h - 14, Math.floor(half - 5), 6, '#e0738c');
-    const on = away ? [] : onStage(b);
+    const on = away ? [] : onStage(b), next = wantsSpot(b) ? nextSpot(b) : null, ready = !!next && fameLevel(s.fame) >= next.level, buy = ready && s.cash >= next.cost;
+    let sign: (() => void) | null = null;
     for (let i = 0; i < MAX_SPOTS; i++) {
-      const x = Math.round(left + gap * (i + .5)), y = h - 10 + (i % 2 ? -2 : 1), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
-      if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i > (MAX_SPOTS - 1) / 2, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); hit(() => this.taps.member(m.id)); }
-      else if (i >= b.spots) { this.crate ??= [x - 10, y - 21, 20, 24]; R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.crates()); }
-      else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); T('+', x, y - 9, 20, '#fff'); hit(() => this.taps.spot()); }
+      const x = Math.round(left + gap * (i + .5)), y = h - 14 + (i % 2 ? -2 : 0), m = on[i], hit = (tap: () => void) => this.hits.push([x - gap / 2, y - 27, gap, 40, tap]);
+      if (m) { player(g, MEMBERS[m.id]!.look, m.product, m.grade, x, y, i > (MAX_SPOTS - 1) / 2, still ? 0 : Math.floor(time * 1.6 + i * .7) % 2); plate(`${memberSound(m)}`, x, y + 2); hit(() => this.taps.member(m.id)); }
+      else if (i >= b.spots) { this.crate ??= [x - 10, y - 21, 20, 24]; R(x - 9, y - 11, 18, 12, INK); R(x - 8, y - 10, 16, 10, '#d9924a'); R(x - 8, y - 6, 16, 1, '#a8622c'); R(x - 6, y - 19, 13, 9, INK); R(x - 5, y - 18, 11, 7, '#f2b872'); R(x - 1, y - 18, 3, 7, '#d9924a'); hit(() => this.taps.crates());
+        // only the next one is for sale, and its sign moves once it can be bought
+        if (next && i == b.spots) { const up = buy && !still ? Math.round(Math.sin(time * 5) * 1.4) : 0; sign = () => plate(ready ? price(next.cost) : `Lv ${next.level}`, x, y - 32 + up, buy ? '#ffc53d' : '#d9d5e6', buy ? INK : '#5f5578'); this.hits.push([x - 14, y - 34, 28, 48, () => this.taps.crates()]); } }
+      else if (!away) { R(x - 6, y - 1, 13, 2, '#8d3550'); plate('+', x, y - 12, '#ffc53d'); hit(() => this.taps.spot()); }
     }
+    (sign as (() => void) | null)?.();
     // a song in the making
     if (b.writing && b.writing.left > 0) for (let i = 0; i < 3; i++) { const q = still ? i / 3 : (time * .45 + i / 3) % 1; g.globalAlpha = 1 - q; g.drawImage(art('note'), Math.round(mid - gap + i * 12 + Math.sin(q * 6) * 4), Math.round(floor - 12 - q * 30), 14, 14); g.globalAlpha = 1; }
   }

@@ -25,7 +25,7 @@ import { hasBook, onBand, onBook, open, show, state, ui, useGame, type Sheet } f
 import { BandPanel, GearSheet, GenresSheet, JoinedSheet, MeetSheet, MemberSheet, NewSongSheet, ReviewSheet, SofaSheet, SpotSheet, SwapSheet } from './band.tsx';
 import { Fame, Gets, Pic, Words } from './bits.tsx';
 import { clock, hours, money } from './format.ts';
-import { CardSheet, LevelsSheet, PlaySheet, TourSheet } from './tours.tsx';
+import { CardSheet, LevelsSheet, PlaySheet, TourSheet, Trip } from './tours.tsx';
 import { CatSays } from './cat.tsx';
 import { FameSheet } from './fame.tsx';
 import { OfferSheet, SoundSheet } from './soundcheck.tsx';
@@ -80,7 +80,7 @@ function Content({ s }: { s: Sheet }) {
     case 'joined': return <JoinedSheet id={s.id} />;
     case 'sofa': return <SofaSheet />;
     case 'kiosk': return <KioskSheet />;
-    case 'gear': return <GearSheet />;
+    case 'gear': return <GearSheet back={s.back} />;
     case 'genres': return <GenresSheet />;
     case 'spot': return <SpotSheet />;
     case 'review': return <ReviewSheet result={s.result} />;
@@ -112,7 +112,7 @@ function SheetFrame({ s }: { s: Sheet }) {
     const key = (e: KeyboardEvent) => {
       // whatever the cat says lies on top of this, and has keys of its own
       if (tipNow()) return;
-      if (e.key == 'Escape') return jam ? game.finishSong(0) : mustPlace(s) ? undefined : ui.hold || ui.giving ? game.letGo() : open(s.kind == 'offer' || s.kind == 'member' && s.back ? { kind: 'sound' } : null); if (e.key != 'Tab' || !box.current) return;
+      if (e.key == 'Escape') return jam ? game.finishSong(0) : mustPlace(s) ? undefined : ui.hold || ui.giving ? game.letGo() : open(s.kind == 'offer' || (s.kind == 'member' || s.kind == 'gear') && s.back ? { kind: 'sound' } : null); if (e.key != 'Tab' || !box.current) return;
       const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')], first = all[0], last = all.at(-1), now = document.activeElement;
       if (e.shiftKey && (now == first || now == box.current)) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && now == last) { e.preventDefault(); first?.focus(); }
     };
@@ -147,7 +147,7 @@ function Game() {
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     <div id="scene"><canvas id="street" class={band || book ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
-      {!band && !book && <Pills />}
+      {!band && !book && <Pills />}{band && !!state.band!.tour?.left && <Trip />}
       {book ? <BookPanel /> : band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.tour && (!state.band!.show || !m.stage)).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}
         {!isAway(state.band!) && onStage(state.band!).length < state.band!.spots && <button onClick={() => game.tapSpot()}>Free stage spot</button>}{nextSpot(state.band!) && <button onClick={() => game.tapCrates()}>Crates</button>}<button onClick={() => open({ kind: 'gear' })}>Amps and posters</button></nav>
         : <nav class="keys" aria-label="Shop controls"><button onClick={() => game.serveNext()}>Help a customer</button><button onClick={() => game.tapGarage()}>Garage</button>{!!state.band?.mail.length && <button onClick={() => game.openMail()}>Mailbox</button>}{kioskOpen(state) && <button onClick={() => open({ kind: 'kiosk' })}>Kiosk</button>}{inTown(state) && <button onClick={() => game.tapMarket()}>Flea market</button>}{state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i })}>Manage {deptDef(d).name}</button>)}{staffOffered(state) && state.depts.map((d, i) => <button key={d.id} onClick={() => open({ kind: 'dept', dept: i, tab: 'staff' })}>Staff: {STAFF[i]!.name}</button>)}{nextDepartment(state) && <button onClick={() => game.tapLot()}>Build next shop</button>}</nav>}</div>

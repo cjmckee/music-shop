@@ -13,7 +13,7 @@ import { cardsAhead, isOpen, tourPays, tourTime, type NewCard, type TourResult }
 import { isAway } from '../sim/band.ts';
 import { open, show, state } from '../store.ts';
 import { FoundGenre, Improved, Portrait, ShowsSheet, SoundStep, Tired } from './band.tsx';
-import { Act, Fame, FameGain, Pic, Time, Title } from './bits.tsx';
+import { Act, Fame, FameGain, Pic, Title } from './bits.tsx';
 import { hours, money } from './format.ts';
 
 // Tours: choosing one, the way there, and the postcards that come from it.
@@ -33,10 +33,10 @@ function Tours() {
   })}</div></>;
 }
 
-/** The way there, with the bus on it, and the postcards it still brings. */
+/** The way there, with the bus on it, and the postcards it still brings. It hangs in the garage, which is empty until they are back. */
 export function Trip() {
   const b = state.band!, t = b.tour!, done = 1 - t.left / t.total, look = bus(b.gear.bus);
-  return <div class="trip"><h3>{ROUTE[t.route]!.name}</h3><Time s={t.left} words /><span class="road" aria-hidden="true">{cardsAhead(b) > 0 && [.5, 1].map(at => <img key={at} class={'px stop' + (done >= at ? '' : ' off')} src={artUrl('postcard')} width={26} height={26} style={{ left: at * 100 + '%' }} alt="" />)}<img class="px" src={busUrl(b.gear.bus)} width={Math.round(look.width * .62)} height={Math.round(look.height * .92 * .7)} style={{ left: done * 100 + '%' }} alt="" /></span></div>;
+  return <div class="trip"><h3>{ROUTE[t.route]!.name}</h3><span class="road" aria-hidden="true">{cardsAhead(b) > 0 && [.5, 1].map(at => <img key={at} class={'px stop' + (done >= at ? '' : ' off')} src={artUrl('postcard')} width={26} height={26} style={{ left: at * 100 + '%' }} alt="" />)}<img class="px" src={busUrl(b.gear.bus)} width={Math.round(look.width * .62)} height={Math.round(look.height * .92 * .7)} style={{ left: done * 100 + '%' }} alt="" /></span></div>;
 }
 const buses = new Map<number, string>();
 const busUrl = (level: number) => { let u = buses.get(level); if (!u) buses.set(level, u = bus(level).toDataURL()); return u; };

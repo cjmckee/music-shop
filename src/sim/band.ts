@@ -234,6 +234,13 @@ export function choices(s: State, id: string, held: string | null = null): { pro
     return [...(grade >= 0 && (product != m.product || grade != m.grade) ? [{ product, grade }] : []), ...(s.finds.owned.includes(product) && (product != m.product || m.grade != FOUND) ? [{ product, grade: FOUND }] : [])]; });
 }
 
+/** What their own shop sells but has none of, unless they have one at least as good already. known: whether the shop sells it yet. */
+export function missing(s: State, id: string): { product: string; grade: number; known: boolean }[] {
+  const m = find(s.band, id), i = shopOf(id), shop = m && s.depts[i]; if (!m || !shop) return [];
+  const have = [m, ...choices(s, id)].filter(c => c.grade != FOUND);
+  return DEPARTMENTS[i]!.products.flatMap(({ id: product }, n) => { const sh = shop.shelves[n]!; return have.some(c => c.product == product && (!sh.open || c.grade >= sh.grade)) || sh.open && sh.stock ? [] : [{ product, grade: sh.grade, known: sh.open }]; });
+}
+
 /** They play what they had before the find again. */
 export function putBack(m: BandMember): void { Object.assign(m, m.spare); delete m.spare; }
 

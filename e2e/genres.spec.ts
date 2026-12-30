@@ -57,7 +57,7 @@ const board = (id: string, rows: string[], found = true) => (s: State) => {
   band(8, 6)(s); const b = s.band!; if (found) b.genres = [id]; b.songs = []; b.gear.amps = 6; arrange(s, lineup(s, GENRES.find(g => g.id == id)!));
   rows.forEach((r, i) => r.split(' ').forEach((x, j) => { b.check.cells[i]![j] = x == '-' ? null : box(x.replace(/\d/, ''), +(x.match(/\d/)?.[0] ?? 1)); })); b.check.drawn = 99;
 };
-const sound = async (page: Page) => { await tab(page); await page.locator('.band .tag').click(); await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible(); await page.waitForTimeout(250); };
+const sound = async (page: Page) => { await tab(page); await page.locator('.band .loud').click(); await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible(); await page.waitForTimeout(250); };
 const fits = async (page: Page) => expect(await sheet(page).evaluate(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].map(n => Math.max(0, n)))).toEqual([0, 0]);
 
 test('the boost of a genre is on the board: what it does, what it adds, and which boxes earn it', async ({ page }) => {
@@ -74,6 +74,13 @@ test('what a box in hand can do stays green, also where the genre lights up', as
 });
 test('two boxes that can join are green, and not the color of the genre', async ({ page }) => {
   await start(page, board('garage', ['fuzz plug fuzz'])); await sound(page); await expect(sheet(page).locator('.earns')).toHaveCount(2); await at(page, '0,0').click(); await expect(at(page, '0,2')).toHaveClass(/same/); expect(await at(page, '0,2').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(47, 143, 99)');
+});
+for (const away of [false, true]) test(`the band's page: Sound, the genre and upgrades fit at their longest${away ? ', on tour' : ''}`, async ({ page }) => {
+  await start(page, s => { board('noise', Array(6).fill('plug3 plug3 plug3'))(s); const b = s.band!; b.check.drawn = 0; b.slots = 5; b.songs = ['Mild Thunder', 'The Fridge Hum', 'Soup Weather', 'Goose on a Train', 'Left Sock'].map(name => ({ name, stars: 5, plays: 0 })); if (away) b.tour = { route: 'lake', cash: 1, fame: 1, songs: [], mailed: false, total: 7200, left: 5000 }; }); await tab(page);
+  await expect(page.locator('.loud')).toContainText(/Sound \d{3}20 new boxes/); { await expect(page.locator('.genre')).toContainText('Noise Complaint+30%+108'); await expect(page.locator('.genre .adds')).toHaveAttribute('aria-label', ', 108 Sound'); }
+  expect(await page.locator('.tile').evaluateAll(all => all.filter(e => [...e.querySelectorAll('*')].some(x => x.getBoundingClientRect().right > e.getBoundingClientRect().right - 5)).length)).toBe(0); expect(await page.locator('.band').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/band-${away ? 'tour-' : ''}${page.viewportSize()!.width}.png` });
+  await page.locator('.loud').click(); await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible();
 });
 test('a genre nobody has played yet adds its boost, but does not say what it is', async ({ page }) => {
   await start(page, board('garage', ['fuzz'], false)); await sound(page); await expect(sheet(page).locator('.playing')).toContainText('?'); await expect(sheet(page).locator('.playing small')).toHaveCount(0); await expect(sheet(page).locator('.boost')).toHaveText('+3'); await page.getByRole('button', { name: 'Close' }).click();

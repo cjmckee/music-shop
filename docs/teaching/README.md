@@ -103,6 +103,7 @@ It is there already: it sits on the first counter, closes up at night, turns up 
 | First time the setlist is full with more than one song. Lights up the dashed one | The dashed song is next to go. Oldest first, even a hit. I am older than all of them, and yet I stay. |
 | First star a song loses | Songs get tired after a few shows. So do I. Write a new one. |
 | First musician on the sofa | Somebody is on my sofa. Move a box and they fit on the stage. |
+| First time somebody could play something that is sold out | Everybody plays what their own shop sells. Out of stock there? Then they cannot have one. No stock, no solo. |
 | First dig | Less dust means you are close. Do not try this at home. You would never stop. |
 | First find, until one has a place | A rare find! There is only one. Let the band play it to get louder, or show it in the window to sell more. |
 | The goals page opens | People pin favors here. Do the ones you like. They pay. |

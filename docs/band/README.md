@@ -57,8 +57,11 @@ Dot and Moe are fixed, so everyone gets the same first scene. They are also **th
 The Band tab is the inside of the garage. **Tap a person to manage them.** There is no separate list of members.
 
 - **Sound** is the one number that matters. More Sound means more stars at every venue.
-- **Two big buttons:** play a show and write a song. Both can run at the same time.
-- **Boxes on the rug** are stage spots you have not opened yet. Tap one to open it.
+- **Four buttons, most used first.** *Play a show* and *Write a song* are on top, and both can run at the same time. *Sound* and the genre come below. *Upgrades* sits beside the name. Simulated players who look in every 45 minutes write 22 songs and leave for 12 shows or tours a day, change genre 3 times and buy 1 or 2 upgrades.
+- **Buttons never change places.** While the band is on tour, the way there hangs in the empty garage, and the show button counts down as it does for a show.
+- **What can be tapped in the picture looks like a button.** Everybody has a raised plate with the Sound they bring before songs and boxes, as in their list of instruments, so people on stage and on the sofa compare. A free spot has a gold plus.
+- **Crates on the rug** are stage spots you have not opened yet. The next ones have a sign with the price, or the fame level they need. It turns gold and moves once you can buy the spot, and there is none while nobody is waiting for a place.
+- **Every instrument of their shop is in the list,** also when there is none to have. Those are gray and say *Out of stock* or *Not sold yet*. The first time, the cat explains it.
 - **The setlist shows every slot:** songs in the filled ones, a dashed *Free slot* where a new song can go, the next one with a lock and its price, and a small lock for each one after that. (The pictures are older.)
 - **The sofa** has room for everybody who is resting.
 - **A red dot on the tab** means something is ready.

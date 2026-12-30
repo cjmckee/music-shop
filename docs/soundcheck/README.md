@@ -95,6 +95,8 @@ The first one waits while the band is at the door or a song is finished.
 - **The board stays as it is when people change.** Rows are places on the stage. Whoever comes in takes the row of whoever left, and rows without anybody go quiet and keep their boxes.
 - People can trade rows, by dragging or with two taps. The button below somebody leads to their instruments and back.
 - **It can be changed while the band is away.** The stars of a show are settled when the band leaves.
+- **A closed place says what opens it.** The next one is gold with an amp on it. A tap on any of them says which Amps level it takes, with a button to the upgrades, and closing those leads back to the board.
+- People and boxes sit on raised tiles, so they look like something to pick up.
 - The three boxes of a pass stay the same until one is kept, so closing the panel is no way to draw again.
 - The boxes on the spots of the stage that are not open yet are called *crates* now.
 
