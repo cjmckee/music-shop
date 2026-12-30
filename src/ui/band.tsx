@@ -42,7 +42,7 @@ export function MeetSheet() {
 /** The way to the sound check. It looks like the board behind it, and says when a pass can be spent. */
 function SoundTile() {
   const ready = passes(state);
-  return <button class="tile loud" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}><Pic id="tower" size={30} /><span><b>Sound {sound(state.band!)}</b>{ready > 0 ? <small class="passes"><Pic id="pass" size={18} />{ready} new {ready > 1 ? 'boxes' : 'box'}</small> : <small>{hasBoxes() ? 'Arrange boxes' : 'See the band'}</small>}</span></button>;
+  return <button class="tile loud" onClick={() => { sfx.tap(); open({ kind: 'sound' }); }}><Pic id="tower" size={30} /><span><b>Sound {sound(state.band!)}</b>{ready > 0 ? <small class="passes"><Pic id="pass" size={18} />{ready} new {ready > 1 ? 'boxes' : 'box'}</small> : hasBoxes() && <small>Arrange boxes</small>}</span></button>;
 }
 /** What they play, and both things it does: what it pays, and what its boost adds to Sound right now. */
 function GenreTile() {

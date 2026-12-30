@@ -124,7 +124,7 @@ test('a better instrument changes Sound and the shelf, but not during a show', a
   const before = await saved(page), sold = before.stats.sold;
   await page.locator('.pick.good').click();
   await expect(page.locator('.pick.now')).toContainText('Sound 4');
-  await expect(page.locator('.loud b')).toHaveText('Sound 6');
+  await expect(page.locator('.loud')).toHaveText('Sound 6');
   const after = await saved(page), dot = after.band!.members[0]!;
   // the old ukulele goes back, so the shelf is only down by what was sold meanwhile
   expect([dot.grade, after.depts[0]!.shelves[0]!.stock, after.band!.stats.gifts]).toEqual([2, 200 - after.stats.sold + sold, 1]);
