@@ -52,7 +52,7 @@ const test = base.extend<{ site: Site }, { builds: string }>({
 });
 test.beforeEach(({}, info) => { test.skip(info.project.name != 'phone', 'the same at every size'); });
 
-const cash = (page: Page) => page.locator('#cash'), update = (page: Page) => page.getByRole('button', { name: 'Update' }), isNext = (page: Page) => page.locator('#hud[data-next]');
+const cash = (page: Page) => page.locator('#cash'), update = (page: Page) => page.getByRole('button', { name: 'Update', exact: true }), banner = (page: Page) => page.getByText('A new version is ready'), check = (page: Page) => page.getByRole('button', { name: 'Check for updates' }), isNext = (page: Page) => page.locator('#hud[data-next]');
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)!) as State, SAVE);
 /** Resolves when the game is on the phone. */
 const kept = (page: Page) => page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -61,7 +61,7 @@ const caches_ = (page: Page) => page.evaluate(async () => { const all: string[] 
 async function play(page: Page, site: Site, change: (s: State) => void = () => {}) {
   const s = newGame(Date.now()); s.cash = 4321; s.tips = Object.keys(TOLD); change(s);
   await page.addInitScript(([key, value]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem(key!, value!); } }, [SAVE, JSON.stringify(s)]);
-  await page.goto(site.url); await expect(cash(page)).toContainText('4,321'); await kept(page);
+  await page.goto(site.url); await expect(cash(page)).toContainText('4,321'); if (await page.evaluate(() => 'serviceWorker' in navigator)) await kept(page);
 }
 
 test('opened once, it starts without a connection, and the shop earned as usual', async ({ page, site }) => {
@@ -95,6 +95,47 @@ test('an update never comes in the middle of play, but the next time the game op
   // the files of the old version are gone, and the new one works offline
   expect(new Set((await caches_(page)).map(f => f.split(' ')[0])).size).toBe(1);
   site.live = null; await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+/** Leaves the game for a moment and comes back. */
+const comeBack = (page: Page) => page.evaluate(() => { for (const h of [true, false]) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); } });
+
+for (const visit of ['first', 'second']) test(`a game left open since the ${visit} visit says that a new version is ready, and Update starts it with the same shop`, async ({ page, site }) => {
+  await play(page, site); if (visit == 'second') await page.reload();
+  await comeBack(page); await page.waitForTimeout(500); await expect(banner(page)).toHaveCount(0);
+  site.live = 'next'; await comeBack(page); await expect(banner(page)).toBeVisible(); await expect(isNext(page)).toHaveCount(0);
+  // closed, it stays away, and Settings still has it
+  await page.getByRole('button', { name: 'Not now' }).click(); await comeBack(page); await page.waitForTimeout(500); await expect(banner(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Settings' }).click(); await page.getByRole('button', { name: 'Update to the new version' }).click();
+  await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321'); await expect(banner(page)).toHaveCount(0);
+});
+
+test('the banner starts the new version without a connection, and keeps what was earned since the last save', async ({ page, site }) => {
+  await play(page, site); await page.reload(); site.live = 'next'; await comeBack(page); await expect(banner(page)).toBeVisible();
+  site.live = null; const before = await saved(page); await update(page).click();
+  await expect(isNext(page)).toBeVisible(); await expect(banner(page)).toHaveCount(0);
+  const after = await saved(page); expect(after.cash).toBeGreaterThanOrEqual(before.cash); expect(after.seen).toBeGreaterThan(before.seen);
+});
+
+test('an open game looks for a new version by itself', async ({ page, site }) => {
+  await page.clock.install(); await play(page, site); await page.reload(); await expect(cash(page)).toBeVisible();
+  site.live = 'next'; await page.clock.fastForward(31 * 60_000); await expect(banner(page)).toBeVisible();
+});
+
+test('Check for updates: nothing new, no connection, and a new version', async ({ page, site }) => {
+  await play(page, site); await page.reload(); await page.getByRole('button', { name: 'Settings' }).click();
+  await check(page).click(); await expect(page.locator('#toast')).toContainText('You have the newest version');
+  site.live = null; await check(page).click(); await expect(page.locator('#toast')).toContainText('No connection'); await expect(check(page)).toBeEnabled();
+  site.live = 'next'; await check(page).click(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
+});
+
+test('browsers without a worker, as inside some apps, get the banner and the check too', async ({ browser, site }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 760 } }), page = await context.newPage();
+  await page.addInitScript(() => { delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker; });
+  await play(page, site); expect(await page.evaluate(() => 'serviceWorker' in navigator)).toBe(false);
+  await page.getByRole('button', { name: 'Settings' }).click(); await check(page).click(); await expect(page.locator('#toast')).toContainText('You have the newest version');
+  await page.keyboard.press('Escape'); site.live = 'next'; await comeBack(page); await expect(banner(page)).toBeVisible();
+  await update(page).click(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321'); await expect(banner(page)).toHaveCount(0); await context.close();
 });
 
 test('Settings shows the version, and the new one after an update', async ({ page, site }) => {
