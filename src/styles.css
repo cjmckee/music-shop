@@ -209,6 +209,11 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:32px
 /* taller to a finger than it looks, without spreading the lines */
 .credit a{position:relative;padding:13px 4px;margin:0 -4px;color:inherit;white-space:nowrap}
 
+/* a row of its own under the numbers, so it never covers anything */
+#game:has(>#update){grid-template-rows:auto auto minmax(0,1fr) auto}
+#update{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;background:var(--ink);color:#fff;font:400 22px/1.1 var(--px)}
+#update b{flex:1;font-weight:400}#update .btn{min-height:44px}#update .not-now{width:44px;height:44px;display:grid;place-items:center}
+
 #version{font-size:14px;color:var(--soft);text-align:center}
 
 /* home screen: clear of the notch above and the home bar below */

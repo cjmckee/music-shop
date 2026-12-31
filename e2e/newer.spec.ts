@@ -10,7 +10,7 @@ const SAVE = 'music-shop-save';
 const newer = () => JSON.stringify({ ...newGame(Date.now() + 1000), v: SAVE_VERSION + 1, cash: 98765, finds: ['kazoo'] });
 const stored = (page: Page) => page.evaluate(key => localStorage.getItem(key), SAVE);
 const store = (page: Page, value: string) => page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [SAVE, value]);
-const update = (page: Page) => page.getByRole('button', { name: 'Update' });
+const update = (page: Page) => page.getByRole('button', { name: 'Update', exact: true });
 /** Longer than the time between two saves. */
 const A_WHILE = 6500;
 

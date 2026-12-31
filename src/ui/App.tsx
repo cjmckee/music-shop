@@ -31,7 +31,7 @@ import { FameSheet } from './fame.tsx';
 import { OfferSheet, SoundSheet } from './soundcheck.tsx';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
-import { BringSheet, HomeSheet, UpdateButton } from './home.tsx';
+import { BringSheet, HomeSheet, UpdateBanner, UpdateButton } from './home.tsx';
 import { bringShop, keepSave } from '../offline/home.ts';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, KioskSheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
@@ -146,6 +146,7 @@ function Game() {
     keepSave();
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
+    {ui.fresh && !ui.later && !tip && <UpdateBanner />}
     <div id="scene"><canvas id="street" class={band || book ? 'off' : ''} ref={street} aria-hidden="true" /><canvas id="garage" class={band ? '' : 'off'} ref={inside} aria-hidden="true" />
       {!band && !book && <Pills />}{band && !!state.band!.tour?.left && <Trip />}
       {book ? <BookPanel /> : band ? <nav class="keys" aria-label="Band members">{state.band!.members.filter(m => !state.band!.tour && (!state.band!.show || !m.stage)).map(m => <button key={m.id} onClick={() => open({ kind: 'member', id: m.id })}>{MEMBERS[m.id]!.name}</button>)}

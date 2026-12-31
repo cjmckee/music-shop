@@ -1,14 +1,27 @@
 import { useRef, useState } from 'preact/hooks';
 import { game } from '../game.ts';
-import { update } from '../offline/update.ts';
+import { check, update } from '../offline/update.ts';
 import { fromCode, toCode } from '../sim/save.ts';
-import { open, state, toast } from '../store.ts';
+import { notify, open, state, toast, ui } from '../store.ts';
 import { Title } from './bits.tsx';
 import { money } from './format.ts';
 
 export function UpdateButton() {
   const [busy, setBusy] = useState(false);
   return <button class="btn wide" disabled={busy} onClick={async () => { setBusy(true); await update(); setBusy(false); }}>Update</button>;
+}
+
+/** Over the street, the band and the Book. Closing it is only for this visit: the next time the game opens, it is the new version anyway. */
+export function UpdateBanner() {
+  const [busy, setBusy] = useState(false);
+  return <div id="update" role="status"><b>A new version is ready</b><button class="btn gold" disabled={busy} onClick={async () => { setBusy(true); await update(); setBusy(false); }}>Update</button>
+    <button class="not-now" aria-label="Not now" onClick={() => { ui.later = true; notify(); }}><svg viewBox="0 0 7 7" width="21" height="21" aria-hidden="true"><path d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z" fill="currentColor" /></svg></button></div>;
+}
+
+/** In Settings. */
+export function CheckButton() {
+  const [busy, setBusy] = useState(false);
+  return <button class={`btn ${ui.fresh ? 'gold' : 'alt'} wide`} disabled={busy} onClick={async () => { setBusy(true); await check(); setBusy(false); }}>{busy ? 'Checking...' : ui.fresh ? 'Update to the new version' : 'Check for updates'}</button>;
 }
 
 export function CopyCode() {

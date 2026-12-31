@@ -101,6 +101,7 @@ export const ui = {
   saving: true,
   /** The save belongs to a newer version of the game. Everything stops, and nothing is saved any more. */
   outdated: false,
+  /** A newer version of the game is ready to start. */ fresh: false, /** And the player closed the banner that says so. */ later: false,
 };
 
 function loadSave(): State | null {

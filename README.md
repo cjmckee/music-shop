@@ -26,6 +26,12 @@ The bottom of Settings shows the version, which comes from `package.json`. Every
 
 Pushes that only touch docs, tests or tools leave it alone. The deploy checks this against the last version that went live, and stops if the game or its packages changed and the version did not go up. `npm run version-check` says the same before you push, once everything is committed. It stays at v0.X.Y until the owner decides on 1.0.
 
+### How players get a new version
+
+The game looks for one when it opens, when the player comes back to it, and every half hour while it stays open. Once it has been fetched, a banner offers *Update*. Without a tap, the new version starts the next time the game opens. *Check for updates* in Settings does the same at once.
+
+Never tell players to clear cookies or site data: their shop is kept there and would be deleted.
+
 ## Where things are
 
 - `src/content/`: products, prices, clues, goals, upgrades, staff, band members, venues, tunes. Most additions start here.
