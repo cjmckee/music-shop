@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -19,10 +19,15 @@ function offline(): Plugin {
   };
 }
 
+/** Every song's code, which changes with its content, and its size. See src/offline/songs.ts. */
+const MUSIC = new URL('public/music/', import.meta.url);
+const songs = Object.fromEntries(readdirSync(MUSIC).filter(f => f.endsWith('.mp3')).map(f => { const song = readFileSync(new URL(f, MUSIC)); return [f, [createHash('sha256').update(song).digest('hex').slice(0, 8), song.length]]; }));
+
 // Relative base, so the same build works on GitHub Pages, itch.io and as an artifact.
 export default defineConfig({
   base: './',
   plugins: [offline()],
+  define: { __SONGS__: JSON.stringify(songs) },
   build: { target: 'es2022', assetsInlineLimit: 0 },
   // the crowd and pacing tests play for hours, which takes a while on a busy machine
   test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },

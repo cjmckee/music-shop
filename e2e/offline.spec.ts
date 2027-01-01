@@ -1,4 +1,6 @@
 import { TOLD } from '../src/content/cat.ts';
+import { TRACKS } from '../src/content/music.ts';
+import { readFile } from 'node:fs/promises';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -14,7 +16,7 @@ import { newGame, SAVE_VERSION, type State } from '../src/sim/state.ts';
 
 const { version } = pack, SAVE = 'music-shop-save', TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 type Build = 'now' | 'next' | 'gone';
-interface Site { url: string; /** What is live. null: no connection. */ live: Build | null }
+interface Site { url: string; /** What is live. null: no connection. */ live: Build | null; /** Songs that were sent. */ asked: string[]; /** Songs that will not come. */ missing: string[] }
 
 /** The next version writes saves this one cannot read, as step 2 of the plan will. */
 const next = { name: 'next', enforce: 'pre' as const, transform(code: string, id: string) {
@@ -35,11 +37,12 @@ const test = base.extend<{ site: Site }, { builds: string }>({
     await use(root);
   }, { scope: 'worker', timeout: 60_000 }],
   site: async ({ builds }, use) => {
-    const site: Site = { url: '', live: 'now' };
+    const site: Site = { url: '', live: 'now', asked: [], missing: [] };
     const server: Server = createServer((q, a) => {
       if (!site.live) return void q.socket.destroy();
       const path = new URL(q.url!, 'http://x').pathname.replace(/^\/music-shop\//, '') || 'index.html', file = join(builds, site.live, path);
-      if (!existsSync(file) || !statSync(file).isFile()) { a.writeHead(404); return void a.end(); }
+      const song = /^music\/(.+)/.exec(path)?.[1]; if (song) site.asked.push(song);
+      if (song && site.missing.includes(song) || !existsSync(file) || !statSync(file).isFile()) { a.writeHead(404); return void a.end(); }
       const size = statSync(file).size, part = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? ''), from = +(part?.[1] ?? 0), to = part?.[2] ? +part[2] : size - 1;
       // ten minutes in the browser's own cache, as on GitHub Pages
       a.writeHead(part ? 206 : 200, { 'content-type': TYPES[extname(file)] ?? 'text/plain', 'cache-control': 'max-age=600', 'accept-ranges': 'bytes', 'content-length': to - from + 1, ...part && { 'content-range': `bytes ${from}-${to}/${size}` } });
@@ -73,17 +76,59 @@ test('opened once, it starts without a connection, and the shop earned as usual'
   await expect(page.locator('#sheet')).toContainText('While you were away'); await page.getByRole('button', { name: 'Open the shop' }).click();
   await expect.poll(async () => (await saved(page)).cash).toBeGreaterThan(4321);
   expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status == 'loaded').length; })).toBe(3);
-  // a tap starts the music, which cannot load, and the game carries on
+  // a tap starts the music, which cannot load so soon after the first visit, and the game carries on
   await page.getByRole('button', { name: 'Settings' }).click(); await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await page.goto(site.url + 'index.html?from=a-friend'); await expect(cash(page)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('songs are left alone: never kept, and still sent in pieces', async ({ page, site }) => {
-  await play(page, site); await page.reload(); await expect(cash(page)).toBeVisible();
-  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  expect(await page.evaluate(async () => { const r = await fetch('music/boardwalk-in-rio.mp3', { headers: { range: 'bytes=100-199' } }); return [r.status, (await r.arrayBuffer()).byteLength]; })).toEqual([206, 100]);
-  const files = await caches_(page); expect(files).toHaveLength(6); expect(files.join()).not.toContain('music/');
+const FILES = TRACKS.map(t => t.file).sort();
+const songs = async (page: Page) => (await caches_(page)).filter(f => f.startsWith('music-alley-music ')).map(f => f.split('/').at(-1)!).sort();
+const songsAre = (page: Page, files: string[]) => expect.poll(() => songs(page), { timeout: 20_000 }).toEqual([...files].sort());
+/** The song that is playing, and whether it comes from the phone. */
+const hear = async (page: Page) => { let was = { file: '', kept: false }; await expect(async () => { const p = await page.evaluate(() => (window as unknown as { decks: HTMLAudioElement[] }).decks.filter(d => !d.paused && d.src.includes('/music/') && d.currentTime > .1).map(d => d.src)); expect(p).toHaveLength(1); was = { file: p[0]!.split('/').at(-1)!.split('?')[0]!, kept: p[0]!.includes('?kept=') }; }).toPass({ timeout: 10_000 }); return was; };
+const listen = (page: Page) => page.addInitScript(() => { const w = window as unknown as { decks: HTMLAudioElement[] }; w.decks = []; const Real = window.Audio; window.Audio = function (src?: string) { const a = new Real(src); w.decks.push(a); return a; } as unknown as typeof Audio; });
+/** No connection, and nothing in the browser's own cache either. */
+async function unplug(page: Page, site: Site) { site.live = null; await (await page.context().newCDPSession(page)).send('Network.clearBrowserCache'); await page.context().setOffline(true); }
+const settings = (page: Page) => page.getByRole('button', { name: 'Settings' }).click(), keep = (page: Page) => page.getByRole('switch', { name: 'Keep music offline' });
+
+test('songs are fetched once, and every one plays without a connection', async ({ page, site }) => {
+  await listen(page); await play(page, site); await songsAre(page, FILES); expect(site.asked.sort()).toEqual(FILES);
+  await unplug(page, site); await page.reload(); await settings(page); await expect(page.locator('#sheet')).toContainText(`All ${FILES.length} songs are on this device (12 MB).`);
+  const heard = new Set<string>();
+  for (const _ of FILES) { const h = await hear(page); expect(h.kept).toBe(true); heard.add(h.file); await page.getByRole('button', { name: 'Next song' }).click(); await page.waitForTimeout(600); }
+  expect([...heard].sort()).toEqual(FILES);
+});
+test('the worker sends the piece that was asked for, and leaves other songs to the browser', async ({ page, site }) => {
+  await play(page, site); await songsAre(page, FILES); await page.reload(); await expect(cash(page)).toBeVisible();
+  const name = FILES[0]!, bytes = await readFile(new URL('../public/music/' + name, import.meta.url)), n = bytes.length;
+  const ask = (range?: string) => page.evaluate(async ([name, range]) => { const key = (await (await caches.open('music-alley-music')).keys()).find(r => r.url.includes(name!))!.url, r = await fetch(key, range ? { headers: { range } } : {}), b = new Uint8Array(await r.arrayBuffer()); return [r.status, r.headers.get('content-range'), b.length, b[0], b.at(-1)]; }, [name, range]);
+  const piece = (from: number, to: number) => [206, `bytes ${from}-${to}/${n}`, to - from + 1, bytes[from], bytes[to]];
+  expect(await ask('bytes=0-1')).toEqual(piece(0, 1)); expect(await ask('bytes=5000-')).toEqual(piece(5000, n - 1)); expect(await ask('bytes=-500')).toEqual(piece(n - 500, n - 1)); expect(await ask()).toEqual([200, null, n, bytes[0], bytes[n - 1]]); expect((await ask(`bytes=${n}-`))[0]).toBe(416);
+  expect(await page.evaluate(async name => { const r = await fetch('music/' + name, { headers: { range: 'bytes=100-199' } }); return [r.status, (await r.arrayBuffer()).byteLength]; }, name)).toEqual([206, 100]);
+});
+test('with only some of the songs, those play, and the rest come later', async ({ page, site }) => {
+  const some = FILES.slice(0, 2); site.missing = FILES.slice(2); await listen(page); await play(page, site); await songsAre(page, some);
+  await unplug(page, site); await page.reload(); await settings(page); await expect(page.locator('#sheet')).toContainText(`2 of ${FILES.length} songs are on this device. The rest download when there's a connection.`);
+  for (let i = 0; i < 4; i++) { const h = await hear(page); expect(some).toContain(h.file); expect(h.kept).toBe(true); await page.getByRole('button', { name: 'Next song' }).click(); await page.waitForTimeout(600); }
+  site.live = 'now'; site.missing = []; site.asked = []; await page.context().setOffline(false); await page.evaluate(() => { dispatchEvent(new Event('online')); }); await songsAre(page, FILES); expect(site.asked).not.toContain(some[0]);
+});
+test('a song that the phone has cleared comes from the internet', async ({ page, site }) => {
+  await listen(page); await play(page, site); await songsAre(page, FILES); await page.reload(); await expect(cash(page)).toBeVisible(); await page.evaluate(() => caches.delete('music-alley-music'));
+  await settings(page); expect((await hear(page)).kept).toBe(false);
+});
+test('updates keep the songs, and other games are left alone', async ({ page, site }) => {
+  await play(page, site); await songsAre(page, FILES); await page.reload(); await page.evaluate(() => caches.open('doku-music')); site.asked = []; site.live = 'next'; await comeBack(page); await update(page).click(); await expect(isNext(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => (await caches.keys()).length)).toBe(3); await songsAre(page, FILES); await page.waitForTimeout(5000); expect(site.asked).toEqual([]); expect(await page.evaluate(() => caches.has('doku-music'))).toBe(true);
+});
+test('Keep music offline: off clears the songs and is remembered, and on fetches them again', async ({ page, site }) => {
+  await play(page, site); await songsAre(page, FILES); await settings(page); await expect(keep(page)).toHaveAttribute('aria-checked', 'true'); await keep(page).click(); await expect(page.locator('#sheet')).toContainText('Songs need a connection. Keeping them here takes 12 MB.'); await songsAre(page, []);
+  await page.reload(); await page.waitForTimeout(5000); await songsAre(page, []); await settings(page); await expect(keep(page)).toHaveAttribute('aria-checked', 'false'); await keep(page).click(); await songsAre(page, FILES);
+});
+test('nothing is fetched while the phone saves data or music is off, until the player asks for it', async ({ page, site }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true } }); if (!localStorage.getItem('music-shop-settings')) localStorage.setItem('music-shop-settings', '{"music":0}'); });
+  await play(page, site); await page.waitForTimeout(5000); expect(site.asked).toEqual([]); await settings(page); await expect(keep(page)).toHaveCount(0);
+  await page.getByRole('slider', { name: 'Music' }).fill('50'); await expect(keep(page)).toHaveAttribute('aria-checked', 'false'); await page.waitForTimeout(500); expect(await songs(page)).toEqual([]); await keep(page).click(); await songsAre(page, FILES);
 });
 
 test('an update never comes in the middle of play, but the next time the game opens', async ({ page, site }) => {
@@ -93,7 +138,7 @@ test('an update never comes in the middle of play, but the next time the game op
   await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
   expect((await saved(page)).v).toBe(SAVE_VERSION + 1);
   // the files of the old version are gone, and the new one works offline
-  expect(new Set((await caches_(page)).map(f => f.split(' ')[0])).size).toBe(1);
+  expect(new Set((await caches_(page)).map(f => f.split(' ')[0]).filter(n => n != 'music-alley-music')).size).toBe(1);
   site.live = null; await page.reload(); await expect(isNext(page)).toBeVisible(); await expect(cash(page)).toContainText('4,321');
 });
 
@@ -164,8 +209,10 @@ test('Update fetches a version this copy has not heard of yet, and says so when 
 test('the way back: a version without a worker clears everything it kept', async ({ page, site }) => {
   await play(page, site); await page.evaluate(() => caches.open('another-game')); site.live = 'gone';
   await page.reload(); await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['another-game']);
-  await page.reload(); await expect(cash(page)).toContainText('4,321');
+  site.asked = []; await page.reload(); await expect(cash(page)).toContainText('4,321');
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+  // and no songs are fetched for nothing
+  await page.waitForTimeout(5000); expect(site.asked).toEqual([]); expect(await page.evaluate(() => caches.keys())).toEqual(['another-game']);
 });
 
 test('Android: the row in Settings asks the browser, once', async ({ page, site }) => {

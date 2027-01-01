@@ -23,6 +23,7 @@ import { comingTo, deliveryTime, gradeCost, helpPrice, kioskCost, orderSize, quo
 import { findsOf } from '../sim/finds.ts';
 import { asleep, staffCost, staffOffered } from '../sim/staff.ts';
 import { deptDef, fameLevel, newGame } from '../sim/state.ts';
+import { offline } from '../offline/songs.ts';
 import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
 import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title, Words } from './bits.tsx';
 import { Window } from './finds.tsx';
@@ -159,6 +160,7 @@ function Volume({ name, of, after }: { name: string; of: 'sound' | 'music'; afte
   const percent = Math.round(ui[of] * 100), says = percent ? `${percent}%` : 'Off';
   return <label><b>{name}</b><input id={`${of}-volume`} type="range" min="0" max="100" step="5" value={percent} aria-valuetext={says} style={{ '--at': `${percent}%` }} onInput={e => { ui[of] = +e.currentTarget.value / 100; saveSettings(); notify(); }} onChange={after} /><span>{says}</span></label>;
 }
+const OfflineSongs = () => <div class="offline"><button role="switch" aria-checked={offline.on} aria-describedby="songs-here" onClick={() => { ui.offline = !offline.on; saveSettings(); sfx.tap(); notify(); }}><b>Keep music offline</b><i /></button><small id="songs-here" role="status">{offline.says}</small></div>;
 const Skip = ({ back, onClick }: { back?: boolean; onClick: () => void }) => <button class="skip" aria-label={back ? 'Previous song' : 'Next song'} onClick={onClick}><svg viewBox="0 0 9 9" width="27" height="27" aria-hidden="true"><path d="M1 0h1v1h1v1h1v1h1v1h1V0h2v9H6V5H5v1H4v1H3v1H2v1H1z" fill="currentColor" transform={back ? 'matrix(-1 0 0 1 9 0)' : undefined} /></svg></button>;
 function Music() {
   const now = nowPlaying(), [all, setAll] = useState(false);
@@ -174,6 +176,7 @@ export function SettingsSheet() {
   const [sure, setSure] = useState(false), home = addHome();
   return <><Title>Settings</Title>
     <div class="volumes"><Volume name="Sound" of="sound" after={() => { wake(); sfx.coin(); }} /><Volume name="Music" of="music" after={wakeMusic} /></div>
+    {ui.music > 0 && offline.able && <OfflineSongs />}
     <Music />
     {home && <button class="btn gold wide" onClick={() => home == 'ask' ? askHome() : open({ kind: 'home' })}>Add to home screen</button>}
     {!ui.saving && <p class="warn">This browser is not letting the game save. Copy a save code.</p>}

@@ -39,7 +39,7 @@ Never tell players to clear cookies or site data: their shop is kept there and w
 - `src/art/`: sprites, drawn in code. Every product and department id needs one.
 - `src/scene/`: the street, customers, camera and the inside of the garage.
 - `src/ui/`: menus. `src/game.ts` connects taps to the rules, and `src/store.ts` holds the running game.
-- `src/offline/`: keeping the game on the phone, updates and the home screen icon. `vite.config.ts` turns `worker.js` into `sw.js`. If that ever breaks the game, release a build made with `REMOVE_WORKER=1`: it removes itself and everything it kept.
+- `src/offline/`: keeping the game on the phone, updates and the home screen icon. `vite.config.ts` turns `worker.js` into `sw.js`. If that ever breaks the game, release a build made with `REMOVE_WORKER=1`: it removes itself and everything it kept. `songs.ts` keeps the songs there too, in a cache that updates leave alone, unless the phone saves data or the player turns off *Keep music offline*.
 - `src/content/music.ts`: the background songs and their credit. The files are in `public/music/`, and `src/audio/music.ts` plays them.
 - `docs/ADDING_A_SHOP.md`: how to add the next building.
 - `docs/mockup/`: the early prototype. Reference only.

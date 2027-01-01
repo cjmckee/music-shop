@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from 'preact/hooks';
+import { chooseSongs, offline } from './offline/songs.ts';
 import { hush, onMusicChange, setMusic } from './audio/music.ts';
 import { setSound, START_VOLUME } from './audio/sound.ts';
 import type { VisitorId } from './content/visitors.ts';
@@ -95,6 +96,8 @@ export const ui = {
   /** The spares picked to trade in, while somebody is picking. */ giving: null as number[] | null,
   /** How loud, 0 to 1. 0 is off. */
   sound: START_VOLUME, music: START_VOLUME,
+  /** Keep the songs on the phone. Missing until the player chooses, see offline/songs.ts. */
+  offline: undefined as boolean | undefined,
   /** Playtest only: how many game seconds pass per real second. */
   speed: 1,
   /** False when this browser refuses to store the save. */
@@ -118,19 +121,19 @@ export const hadSave = read(SAVE_KEY) != null;
 export let state: State = loadSave() ?? newGame(Date.now());
 /** Before there were sliders, sound was only on or off. */
 const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
-try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); } catch { /* defaults */ }
-setSound(ui.sound); setMusic(ui.outdated ? 0 : ui.music);
+try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); if (typeof v.offline == 'boolean') ui.offline = v.offline; } catch { /* defaults */ }
+setSound(ui.sound); setMusic(ui.outdated ? 0 : ui.music); chooseSongs(ui.offline, !ui.outdated && ui.music > 0);
 
 const listeners = new Set<() => void>();
 export const notify = () => listeners.forEach(f => f());
-onMusicChange(notify);
+onMusicChange(notify); offline.listen(notify);
 export function useGame() { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); listeners.add(f); return () => { listeners.delete(f); }; }, []); return state; }
 
 /** Another tab may be running a newer version, so look before every write. */
 const newerStored = () => { try { return isNewer(JSON.parse(read(SAVE_KEY) ?? 'null')); } catch { return false; } };
-function stop() { ui.outdated = true; ui.sheet = null; ui.toast = ''; setMusic(0); notify(); }
+function stop() { ui.outdated = true; ui.sheet = null; ui.toast = ''; setMusic(0); chooseSongs(ui.offline, false); notify(); }
 export function save() { if (ui.outdated) return; if (newerStored()) return stop(); ui.saving = write(SAVE_KEY, JSON.stringify(state)); }
-export function saveSettings() { setSound(ui.sound); setMusic(ui.music); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound, music: ui.music })); }
+export function saveSettings() { setSound(ui.sound); setMusic(ui.music); chooseSongs(ui.offline, ui.music > 0); write(SETTINGS_KEY, JSON.stringify({ sound: ui.sound, music: ui.music, offline: ui.offline })); }
 export function replaceState(s: State) { state = s; save(); notify(); }
 /** Another tab may have played on while this one was hidden. Take over from it, not from an old copy. */
 export function takeNewerSave() { const s = loadSave(); if (ui.outdated) stop(); if (s && s.seen > state.seen) state = s; }
