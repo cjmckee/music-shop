@@ -1,5 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { game } from '../game.ts';
+import { able, look } from '../offline/backup.ts';
+import { readCode } from '../offline/code.ts';
 import { check, update } from '../offline/update.ts';
 import { fromCode, toCode } from '../sim/save.ts';
 import { notify, open, state, toast, ui } from '../store.ts';
@@ -32,9 +34,9 @@ export function CopyCode() {
 
 /** sure: asks before it replaces a shop. */
 export function PasteCode({ sure: ask }: { sure: boolean }) {
-  const [code, setCode] = useState(''), [sure, setSure] = useState(false), loaded = code.trim() ? fromCode(code) : null;
+  const [code, setCode] = useState(''), [sure, setSure] = useState(false), loaded = code.trim() ? fromCode(code) : null, short = able ? readCode(code) : null;
   return <><textarea id="code" rows={3} value={code} placeholder="Paste a save code" aria-label="Paste a save code" onInput={e => { setCode(e.currentTarget.value); setSure(false); }} />
-    {code.trim() && (loaded == 'newer' ? <><p class="warn">That code is from a newer version.</p><UpdateButton /></> : !loaded ? <p class="warn">That code is not complete.</p>
+    {code.trim() && (short ? <button class="btn gold wide" onClick={() => look(short, ask ? 'code' : 'lost')}>Find my shop</button> : loaded == 'newer' ? <><p class="warn">That code is from a newer version.</p><UpdateButton /></> : !loaded ? <p class="warn">That code is not complete.</p>
       : sure ? <button class="btn hot wide" onClick={() => { game.replace(loaded); toast('Welcome back!'); }}>Yes, replace this shop</button>
       : <button class="btn gold wide" onClick={() => { if (ask) return setSure(true); game.replace(loaded); toast('Welcome back!'); }}>Load shop with {money(loaded.cash)}</button>)}</>;
 }

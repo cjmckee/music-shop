@@ -371,3 +371,5 @@ body .book:has(.wall){grid-auto-rows:max-content;grid-template-rows:none}
 /* sells faster for a while, in the same gold as the clock on the street */
 .goodie{position:relative;display:block}.goodie b{position:absolute;left:-6px;top:-5px;padding:2px 5px;border:2px solid var(--line);border-radius:7px;background:var(--gold);font:400 17px/1 var(--px)}
 .fresh small{display:block;text-wrap:balance}
+/* the recovery code */
+.row.code{grid-template-columns:minmax(0,1fr) auto}.row.code h3{font-size:26px;white-space:nowrap}.big-code{font:400 38px/1 var(--px);text-align:center;white-space:nowrap;background:var(--tint);border-radius:12px;padding:16px 6px;user-select:all;-webkit-user-select:all}

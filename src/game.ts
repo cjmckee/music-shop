@@ -28,6 +28,7 @@ import { hire, train } from './sim/staff.ts';
 import * as tours from './sim/tours.ts';
 import { coffee, rave, rushDelivery, sellShelf, teacherOffers, type Offer } from './sim/visitors.ts';
 import { notify, onBand, onBook, onStreet, open, placeOf, pop, replaceState, save, show, state, takeNewerSave, toast, ui, type Sheet } from './store.ts';
+import { replaced } from './offline/backup.ts';
 import { money } from './ui/format.ts';
 
 // Connects the rules to the screen: runs the clock, applies taps and plays the reactions.
@@ -298,5 +299,6 @@ export const game = {
   /** The song has been looked at. If an old one finished an album to make room, that comes next. */
   keepSong(song: band.NewSong) { if (song.album) sfx.fanfare(); open(song.album ? { kind: 'album', album: song.album, fresh: true } : null); },
   tapLot() { sfx.tap(); if (act.nextDepartment(state)) open({ kind: 'build' }); else if (NEXT_LOT) toast(`${NEXT_LOT.name} is still being tuned. Coming soon.`); },
-  replace(s: State) { const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); scene.goHome(); open(null); },
+  /** backed: the shop that was here is on the server already. */
+  replace(s: State, backed = false) { if (!backed) replaced(); const now = { ...s, seen: Date.now() }; ui.tab = 'shop'; replaceState(now); scene.goHome(); open(null); },
 };

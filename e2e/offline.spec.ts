@@ -31,6 +31,8 @@ const test = base.extend<{ site: Site }, { builds: string }>({
     const root = join(info.project.outputDir, `builds-${info.workerIndex}`);
     for (const name of ['now', 'next', 'gone'] as Build[]) {
       if (name == 'gone') process.env.REMOVE_WORKER = '1';
+      // never the real server of the backups
+      process.env.VITE_BACKUP = '';
       await build({ logLevel: 'error', plugins: name == 'next' ? [next] : [], build: { outDir: join(root, name), emptyOutDir: true } });
       delete process.env.REMOVE_WORKER;
     }

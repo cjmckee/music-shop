@@ -8,3 +8,5 @@ export function duration(s: number): string {
 export const hours = (s: number) => s >= 3600 && s % 3600 < 60 ? `${Math.floor(s / 3600)} h` : duration(s);
 /** Fame, which has no end: 893,925 and then 27.7M. */
 export const big = (n: number) => { const [k, unit] = n >= 1e12 ? [1e12, 'T'] : n >= 1e9 ? [1e9, 'B'] : n >= 1e6 ? [1e6, 'M'] : [1, '']; const m = n / k; return unit ? m.toFixed(m < 9.995 ? 2 : m < 99.95 ? 1 : 0) + unit : Math.floor(n).toLocaleString('en-US'); };
+/** How long ago something was, for people: nobody counts the seconds. */
+export function ago(ms: number): string { const m = Math.floor(ms / 60_000), h = Math.floor(m / 60), d = Math.floor(h / 24); return m < 1 ? 'Just now' : h < 1 ? `${m} min ago` : d < 1 ? `${h} h ago` : d == 1 ? 'Yesterday' : `${d} days ago`; }

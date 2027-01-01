@@ -32,7 +32,9 @@ import { OfferSheet, SoundSheet } from './soundcheck.tsx';
 import { FixSheet } from './fix.tsx';
 import { JamSheet } from './song.tsx';
 import { BringSheet, HomeSheet, UpdateBanner, UpdateButton } from './home.tsx';
+import { startBackup } from '../offline/backup.ts';
 import { bringShop, keepSave } from '../offline/home.ts';
+import { CodeSheet, ShopsSheet } from './backup.tsx';
 import { AwaySheet, BuildSheet, DeptSheet, EmptySheet, KioskSheet, RequestSheet, SettingsSheet, VisitorSheet } from './sheets.tsx';
 
 /** Counts towards the real amount so money visibly pours in. */
@@ -100,6 +102,8 @@ function Content({ s }: { s: Sheet }) {
     case 'settings': return <SettingsSheet />;
     case 'home': return <HomeSheet />;
     case 'bring': return <BringSheet />;
+    case 'code': return <CodeSheet />;
+    case 'shops': return <ShopsSheet s={s} />;
   }
 }
 
@@ -144,6 +148,7 @@ function Game() {
       new Garage(inside.current!, { member: id => { sfx.tap(); open({ kind: 'member', id }); }, spot: () => game.tapSpot(), crates: () => game.tapCrates(), sofa: () => { sfx.tap(); open({ kind: 'sofa' }); }, gear: () => { sfx.tap(); open({ kind: 'gear' }); } }));
     if (bringShop()) open({ kind: 'bring' });
     keepSave();
+    startBackup(() => !ui.sheet && !tipNow() && !ui.dragging);
   }, []);
   return <main id="game" class={`${state.band ? 'has-tabs' : ''}${band ? ' on-band' : ''}`}><Hud />
     {ui.fresh && !ui.later && !tip && <UpdateBanner />}

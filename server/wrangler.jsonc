@@ -1,0 +1,12 @@
+{
+  "name": "music-alley-backup",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // where the game is played. Anybody else is turned away, separated by spaces
+  "vars": { "ORIGINS": "https://cjmckee.github.io" },
+  // the id comes from `wrangler d1 create`, see README.md
+  "d1_databases": [{ "binding": "DB", "database_name": "music-alley-backup", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  // for each address, so that nobody can try codes until one fits
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+}

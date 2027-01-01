@@ -28,6 +28,7 @@ import { notify, open, saveSettings, state, toast, ui } from '../store.ts';
 import { Act, Extras, Face, FameGain, NeedsLevel, Pic, Pips, Step, Time, Title, Words } from './bits.tsx';
 import { Window } from './finds.tsx';
 import { duration, money } from './format.ts';
+import { Backup } from './backup.tsx';
 import { CheckButton, CopyCode, PasteCode } from './home.tsx';
 import { addHome, askHome } from '../offline/home.ts';
 import { version } from '../../package.json';
@@ -180,6 +181,7 @@ export function SettingsSheet() {
     <Music />
     {home && <button class="btn gold wide" onClick={() => home == 'ask' ? askHome() : open({ kind: 'home' })}>Add to home screen</button>}
     {!ui.saving && <p class="warn">This browser is not letting the game save. Copy a save code.</p>}
+    <Backup />
     <h3>Move to another device</h3>
     <CopyCode /><PasteCode sure />
     {import.meta.env.VITE_PLAYTEST && <><h3>Playtest</h3><div class="picks">{[1, 10, 60].map(n => <button key={n} class={'btn ' + (ui.speed == n ? 'gold' : 'alt')} aria-pressed={ui.speed == n} onClick={() => { ui.speed = n; open(ui.sheet); }}>{n}x</button>)}</div>

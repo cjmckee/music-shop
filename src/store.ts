@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from 'preact/hooks';
+import type { Copy } from './offline/backup.ts';
 import { chooseSongs, offline } from './offline/songs.ts';
 import { hush, onMusicChange, setMusic } from './audio/music.ts';
 import { setSound, START_VOLUME } from './audio/sound.ts';
@@ -73,7 +74,11 @@ export type Sheet =
   /** How to get the icon on an iPhone. */
   | { kind: 'home' }
   /** The first time that icon is opened: bring the shop from the browser. */
-  | { kind: 'bring' };
+  | { kind: 'bring' }
+  /** The recovery code, once there is a shop that would be missed. */
+  | { kind: 'code' }
+  /** The shops a recovery code finds, newest first. Null while looking. lost: there is no shop here. both: there is one here as well, and another device saved one too. */
+  | { kind: 'shops'; why: 'lost' | 'both' | 'older' | 'code'; code: string; copies: Copy[] | null };
 
 /** A place at the sound check, as it is written on the screen. */
 export const placeOf = (at: string): Place => { const [row, i] = at.split(','); return { row: row == 's' ? null : +row!, at: +i! }; };
@@ -118,7 +123,10 @@ function loadSave(): State | null {
 
 /** False for somebody who has never played here. */
 export const hadSave = read(SAVE_KEY) != null;
-export let state: State = loadSave() ?? newGame(Date.now());
+const loaded = loadSave();
+/** There was no shop here, or none that could be read. */
+export const startedNew = !loaded && !ui.outdated;
+export let state: State = loaded ?? newGame(Date.now());
 /** Before there were sliders, sound was only on or off. */
 const volume = (v: unknown) => v === false ? 0 : typeof v == 'number' ? Math.min(1, Math.max(0, v)) : START_VOLUME;
 try { const v = JSON.parse(read(SETTINGS_KEY) ?? '{}'); ui.sound = volume(v.sound); ui.music = volume(v.music); if (typeof v.offline == 'boolean') ui.offline = v.offline; } catch { /* defaults */ }
